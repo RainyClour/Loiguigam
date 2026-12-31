@@ -35,10 +35,14 @@ import {
 } from 'lucide-react';
 import {
   auth,
+  clearAuthInProgress,
+  completeRedirectSignIn,
   db,
   handleFirestoreError,
+  isAuthInProgress,
   OperationType,
   signInWithGoogle,
+  signInWithGoogleRedirect,
   signOutUser,
 } from './firebase';
 import {
@@ -75,8 +79,8 @@ function toMillis(ts: unknown): number {
 export const App: React.FC = () => {
   const canvasRef = useRef<CayNeuCanvasHandle | null>(null);
 
-  // Opening intro state (cute goat loading -> explosive climax before login)
-  const [introActive, setIntroActive] = useState(true);
+  // Opening intro state: plays on fresh visit, automatically skipped when returning from OAuth login
+  const [introActive, setIntroActive] = useState<boolean>(() => !isAuthInProgress());
 
   // Scene & minimal HUD state
   const [scene, setScene] = useState<SceneMode>('cay-neu');
@@ -92,6 +96,7 @@ export const App: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authFallbackUrl, setAuthFallbackUrl] = useState<string | null>(null);
   const [authBannerMsg, setAuthBannerMsg] = useState<string | null>(null);
+  const [authCanRedirect, setAuthCanRedirect] = useState(false);
 
   // Realtime Firestore state
   const [wishes, setWishes] = useState<Wish[]>([]);
@@ -217,10 +222,26 @@ export const App: React.FC = () => {
     return () => unsub();
   }, []);
 
-  // 3. Auth state listener + user profile sync + user's own blessings listener
+  // 3. Auth state listener + redirect completion + user profile sync + user's own blessings listener
   useEffect(() => {
     let unsubProfile: Unsubscribe | null = null;
     let unsubBlessings: Unsubscribe | null = null;
+    let cancelled = false;
+
+    completeRedirectSignIn().then((outcome) => {
+      if (cancelled) return;
+      if (outcome.user) {
+        setUser(outcome.user);
+        setAuthReady(true);
+        setIntroActive(false);
+        setAuthBannerMsg(null);
+        setAuthCanRedirect(false);
+        showToast(`Chào ${outcome.user.displayName || 'bạn'}, bạn đã đăng nhập.`);
+      } else if (outcome.errorMessage) {
+        setAuthBannerMsg(outcome.errorMessage);
+        setAuthCanRedirect(true);
+      }
+    });
 
     const unsubAuth = onAuthStateChanged(auth, async (currentUser) => {
       unsubProfile?.();
@@ -236,6 +257,10 @@ export const App: React.FC = () => {
         setBlessedWishIds(new Set());
         return;
       }
+
+      clearAuthInProgress();
+      setAuthBannerMsg(null);
+      setAuthCanRedirect(false);
 
       // Sync user profile doc for fast returning login & account storage
       const userRef = doc(db, 'users', currentUser.uid);
@@ -296,11 +321,12 @@ export const App: React.FC = () => {
     });
 
     return () => {
+      cancelled = true;
       unsubAuth();
       unsubProfile?.();
       unsubBlessings?.();
     };
-  }, []);
+  }, [showToast]);
 
   const isAdmin = useMemo(() => {
     if (!user) return false;
@@ -314,17 +340,27 @@ export const App: React.FC = () => {
   );
 
   const ensureSignedIn = useCallback(async (): Promise<User | null> => {
-    if (auth.currentUser) return auth.currentUser;
+    if (auth.currentUser) {
+      setUser(auth.currentUser);
+      setAuthReady(true);
+      setIntroActive(false);
+      return auth.currentUser;
+    }
     const outcome = await signInWithGoogle();
     if (outcome.user) {
+      setUser(outcome.user);
+      setAuthReady(true);
+      setIntroActive(false);
       setAuthBannerMsg(null);
       setAuthFallbackUrl(null);
+      setAuthCanRedirect(false);
       showToast(`Chào ${outcome.user.displayName || 'bạn'}, bạn đã đăng nhập.`);
       return outcome.user;
     }
     if (outcome.needsExternalBrowser && outcome.standaloneUrl) {
       setAuthFallbackUrl(outcome.standaloneUrl);
     }
+    setAuthCanRedirect(Boolean(outcome.canUseRedirect));
     if (outcome.errorMessage) {
       setAuthBannerMsg(outcome.errorMessage);
     }
@@ -337,12 +373,23 @@ export const App: React.FC = () => {
       soundscape.playChime(0.18, 3);
       window.setTimeout(() => {
         canvasRef.current?.launchFireworkBurst(2);
-      }, 280);
+      }, 360);
+    }
+  };
+
+  const handleSignInRedirectClick = async () => {
+    setAuthBannerMsg(null);
+    try {
+      await signInWithGoogleRedirect();
+    } catch {
+      clearAuthInProgress();
+      setAuthBannerMsg('Không thể chuyển trang đăng nhập Google lúc này. Bạn thử lại nhé.');
     }
   };
 
   const handleSignOutClick = async () => {
     await signOutUser();
+    setUser(null);
     setAdminOpen(false);
     setComposerOpen(false);
     setEditingWish(null);
@@ -516,64 +563,63 @@ export const App: React.FC = () => {
         hideHud && isUnlocked ? 'hud-hidden' : ''
       } ${isUnlocked ? 'app-unlocked' : 'app-locked'}`}
     >
-      {/* Primary Visual Stage: Ambient veiled Cây Nêu while locked, full interactive scenes once unlocked */}
-      {isUnlocked && scene === 'trien-lam' ? (
-        <main className="exhibition-viewport">
-          <ExhibitionGallery
-            wishes={wishes}
-            onSelectWish={(w) => setSelectedWishId(w.id)}
-            onOpenComposer={() => {
-              setEditingWish(null);
-              setComposerError(null);
-              setComposerOpen(true);
-            }}
-            onOpenFortune={() => setFortuneOpen(true)}
-          />
-        </main>
-      ) : (
-        <main className="canvas-viewport" aria-hidden={!isUnlocked}>
-          <CayNeuCanvas
-            ref={canvasRef}
-            scene={isUnlocked && scene === 'den-long' ? 'den-long' : 'cay-neu'}
-            wishes={wishes}
-            fireworksIntensity={isUnlocked ? stage.fireworksIntensity : 'calm'}
-            highlightedWishId={isUnlocked ? highlightedWishId : null}
-            onSelectWish={(w) => {
-              if (isUnlocked) setSelectedWishId(w.id);
-            }}
-            onZoomChange={(z) => setZoomLevel(z)}
-          />
+      {/* Primary Visual Stage: Mounted once unlocked so pre-login stays lightweight on mobile */}
+      {isUnlocked &&
+        (scene === 'trien-lam' ? (
+          <main className="exhibition-viewport">
+            <ExhibitionGallery
+              wishes={wishes}
+              onSelectWish={(w) => setSelectedWishId(w.id)}
+              onOpenComposer={() => {
+                setEditingWish(null);
+                setComposerError(null);
+                setComposerOpen(true);
+              }}
+              onOpenFortune={() => setFortuneOpen(true)}
+            />
+          </main>
+        ) : (
+          <main className="canvas-viewport">
+            <CayNeuCanvas
+              ref={canvasRef}
+              scene={scene === 'den-long' ? 'den-long' : 'cay-neu'}
+              wishes={wishes}
+              fireworksIntensity={stage.fireworksIntensity}
+              highlightedWishId={highlightedWishId}
+              onSelectWish={(w) => setSelectedWishId(w.id)}
+              onZoomChange={(z) => setZoomLevel(z)}
+            />
 
-          {/* Subtle Domain Watermark Title on Canvas (unlocked only, fades in Hide HUD mode) */}
-          {isUnlocked && !hideHud && (
-            <div className="stage-poetic-caption" aria-hidden="true">
-              <h1>
-                {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Ước Nguyện'}
-              </h1>
-              <p>
-                Cây nêu lưu kỉ niệm và lời chúc đầu năm cùng SSC ({wishes.length} lời chúc)
-              </p>
-            </div>
-          )}
+            {/* Subtle Domain Watermark Title on Canvas (fades in Hide HUD mode) */}
+            {!hideHud && (
+              <div className="stage-poetic-caption" aria-hidden="true">
+                <h1>
+                  {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Ước Nguyện'}
+                </h1>
+                <p>
+                  Cây nêu lưu kỉ niệm và lời chúc đầu năm cùng SSC ({wishes.length} lời chúc)
+                </p>
+              </div>
+            )}
 
-          {/* Subtle Empty State Prompt when no wishes yet */}
-          {isUnlocked && !hideHud && wishes.length === 0 && (
-            <div className="empty-tree-prompt">
-              <p>Chưa có lời chúc nào trên Cây Nêu. Bạn treo tấm thẻ đầu tiên nhé.</p>
-              <button
-                type="button"
-                className="btn-ceremonial-primary"
-                onClick={() => {
-                  setEditingWish(null);
-                  setComposerOpen(true);
-                }}
-              >
-                <Plus size={16} /> Viết lời chúc đầu tiên
-              </button>
-            </div>
-          )}
-        </main>
-      )}
+            {/* Subtle Empty State Prompt when no wishes yet */}
+            {!hideHud && wishes.length === 0 && (
+              <div className="empty-tree-prompt">
+                <p>Chưa có lời chúc nào trên Cây Nêu. Bạn treo tấm thẻ đầu tiên nhé.</p>
+                <button
+                  type="button"
+                  className="btn-ceremonial-primary"
+                  onClick={() => {
+                    setEditingWish(null);
+                    setComposerOpen(true);
+                  }}
+                >
+                  <Plus size={16} /> Viết lời chúc đầu tiên
+                </button>
+              </div>
+            )}
+          </main>
+        ))}
 
       {/* Locked State: Quiet session check -> Ceremonial WelcomeGate */}
       {!authReady && (
@@ -590,12 +636,11 @@ export const App: React.FC = () => {
       {authReady && !user && (
         <WelcomeGate
           wishCount={wishes.length}
-          musicPlaying={musicPlaying}
-          musicOpen={musicOpen}
           authBannerMsg={authBannerMsg}
           authFallbackUrl={authFallbackUrl}
+          canUseRedirect={authCanRedirect}
           onSignIn={handleSignInClick}
-          onToggleMusicDrawer={() => setMusicOpen((prev) => !prev)}
+          onSignInRedirect={handleSignInRedirectClick}
         />
       )}
 
@@ -901,16 +946,18 @@ export const App: React.FC = () => {
         </>
       )}
 
-      {/* Persistent YouTube & Spotify Background Music Player (seamless across gate & unlocked scenes) */}
-      <MusicPlayer
-        open={musicOpen}
-        hideHud={introActive ? true : isUnlocked ? hideHud : false}
-        chimesOn={soundOn}
-        onClose={() => setMusicOpen(false)}
-        onToggleChimes={handleToggleSound}
-        onPlaybackChange={setMusicPlaying}
-        onNotify={showToast}
-      />
+      {/* Persistent YouTube & Spotify Background Music Player (active once unlocked) */}
+      {isUnlocked && (
+        <MusicPlayer
+          open={musicOpen}
+          hideHud={introActive ? true : hideHud}
+          chimesOn={soundOn}
+          onClose={() => setMusicOpen(false)}
+          onToggleChimes={handleToggleSound}
+          onPlaybackChange={setMusicPlaying}
+          onNotify={showToast}
+        />
+      )}
 
       {/* Opening Intro: Cute Running Goat Loading Bar -> Explosive Tet Fireworks Reveal */}
       {introActive && <OpeningIntro onComplete={() => setIntroActive(false)} />}

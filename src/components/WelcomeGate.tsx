@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
 import {
+  ArrowRight,
   ExternalLink,
   Landmark,
   Lamp,
   Lock,
-  Music,
   ScrollText,
   Sparkles,
   TreePine,
 } from 'lucide-react';
-import { getStandaloneUrl, isEmbeddedPreview } from '../firebase';
+import { getStandaloneUrl, isEmbeddedPreview, isInAppWebView } from '../firebase';
 
 interface WelcomeGateProps {
   wishCount: number;
-  musicPlaying: boolean;
-  musicOpen: boolean;
   authBannerMsg: string | null;
   authFallbackUrl: string | null;
+  canUseRedirect: boolean;
   onSignIn: () => Promise<void>;
-  onToggleMusicDrawer: () => void;
+  onSignInRedirect: () => Promise<void>;
 }
 
 const UNLOCK_HIGHLIGHTS = [
@@ -46,17 +45,17 @@ const UNLOCK_HIGHLIGHTS = [
 
 export const WelcomeGate: React.FC<WelcomeGateProps> = ({
   wishCount,
-  musicPlaying,
-  musicOpen,
   authBannerMsg,
   authFallbackUrl,
+  canUseRedirect,
   onSignIn,
-  onToggleMusicDrawer,
+  onSignInRedirect,
 }) => {
   const [signingIn, setSigningIn] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   const handleEnter = async () => {
-    if (signingIn) return;
+    if (signingIn || redirecting) return;
     setSigningIn(true);
     try {
       await onSignIn();
@@ -65,15 +64,30 @@ export const WelcomeGate: React.FC<WelcomeGateProps> = ({
     }
   };
 
-  const showFallbackNotice = Boolean(authBannerMsg) || isEmbeddedPreview();
+  const handleRedirectEnter = async () => {
+    if (signingIn || redirecting) return;
+    setRedirecting(true);
+    try {
+      await onSignInRedirect();
+    } catch {
+      setRedirecting(false);
+    }
+  };
+
+  const inAppBrowser = isInAppWebView();
+  const showFallbackNotice = Boolean(authBannerMsg) || isEmbeddedPreview() || inAppBrowser;
 
   return (
     <section
       className="welcome-gate"
       aria-label="Màn hình chào mừng Cây Nêu Ước Nguyện SSC"
     >
-      {/* Subtle atmospheric veil so the live Cây Nêu breathes gently behind */}
-      <div className="welcome-gate-backdrop" aria-hidden="true" />
+      {/* Lightweight CSS starry lacquer backdrop (keeps mobile RAM low during Google OAuth) */}
+      <div className="welcome-gate-backdrop" aria-hidden="true">
+        <div className="welcome-css-stars" />
+        <div className="welcome-lantern-glow left" />
+        <div className="welcome-lantern-glow right" />
+      </div>
 
       {/* Minimal Top Strip */}
       <header className="welcome-top-bar">
@@ -86,19 +100,6 @@ export const WelcomeGate: React.FC<WelcomeGateProps> = ({
             <span>Không gian đầu năm</span>
           </div>
         </div>
-
-        <button
-          type="button"
-          id="btn-gate-music"
-          className={`welcome-music-btn ${musicOpen || musicPlaying ? 'active' : ''}`}
-          onClick={onToggleMusicDrawer}
-          title="Nhạc nền ngày Tết (YouTube & Spotify)"
-          aria-label="Mở trình phát nhạc YouTube và Spotify"
-        >
-          <Music size={15} />
-          <span>{musicPlaying ? 'Đang phát nhạc Tết' : 'Nhạc Tết'}</span>
-          {musicPlaying && <span className="welcome-music-dot" aria-hidden="true" />}
-        </button>
       </header>
 
       {/* Center Editorial Sanctuary */}
@@ -179,7 +180,7 @@ export const WelcomeGate: React.FC<WelcomeGateProps> = ({
               id="btn-gate-google-signin"
               className="btn-gate-google"
               onClick={handleEnter}
-              disabled={signingIn}
+              disabled={signingIn || redirecting}
             >
               <svg
                 className="google-g-mark"
@@ -205,23 +206,50 @@ export const WelcomeGate: React.FC<WelcomeGateProps> = ({
                   d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1c.94-2.84 3.59-4.95 6.71-4.95z"
                 />
               </svg>
-              <span>{signingIn ? 'Đang mở cổng...' : 'Đăng nhập bằng Google'}</span>
+              <span>
+                {signingIn
+                  ? 'Đang mở cổng...'
+                  : redirecting
+                    ? 'Đang chuyển sang Google...'
+                    : 'Đăng nhập bằng Google'}
+              </span>
             </button>
+
+            {!inAppBrowser && (
+              <button
+                type="button"
+                id="btn-gate-google-redirect"
+                className={`btn-gate-redirect ${canUseRedirect ? 'emphasized' : ''}`}
+                onClick={handleRedirectEnter}
+                disabled={signingIn || redirecting}
+              >
+                <span>
+                  {canUseRedirect
+                    ? 'Đăng nhập chuyển trang (dùng cho điện thoại)'
+                    : 'Gặp lỗi cửa sổ? Đăng nhập chuyển trang'}
+                </span>
+                <ArrowRight size={13} />
+              </button>
+            )}
 
             {showFallbackNotice && (
               <div className="doorway-fallback-box" role="alert">
                 <p>
                   {authBannerMsg ||
-                    'Nếu cửa sổ đăng nhập bị chặn trong khung xem trước, bạn có thể mở trực tiếp bằng trình duyệt.'}
+                    (inAppBrowser
+                      ? 'Bạn đang mở link trong trình duyệt tích hợp (như Zalo/Facebook), Google có thể chặn đăng nhập ở đây. Hãy chọn "Mở bằng Chrome / Safari" nhé.'
+                      : 'Nếu cửa sổ đăng nhập bị chặn trong khung xem trước, bạn có thể mở trực tiếp bằng trình duyệt.')}
                 </p>
-                <a
-                  href={authFallbackUrl || getStandaloneUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="doorway-fallback-link"
-                >
-                  Mở trong trình duyệt để đăng nhập <ExternalLink size={13} />
-                </a>
+                {(isEmbeddedPreview() || inAppBrowser || authFallbackUrl) && (
+                  <a
+                    href={authFallbackUrl || getStandaloneUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="doorway-fallback-link"
+                  >
+                    Mở trong trình duyệt ngoài <ExternalLink size={13} />
+                  </a>
+                )}
               </div>
             )}
 

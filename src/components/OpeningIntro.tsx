@@ -61,8 +61,8 @@ const FIREWORK_PALETTES = [
   ['#fff5d6', '#ffbe4f', '#e63946', '#ff7b54'],
 ];
 
-const LOADING_DURATION_MS = 2850;
-const EXPLODE_HOLD_MS = 2350;
+const LOADING_DURATION_MS = 5200;
+const EXPLODE_HOLD_MS = 2500;
 const EXIT_DURATION_MS = 560;
 
 function getLoadingCaption(pct: number): string {
@@ -505,17 +505,17 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({ onComplete }) => {
       // Update loading progress smoothly with lively gallop ease
       if (phaseRef.current === 'loading') {
         const raw = Math.min(1, (now - startTime) / loadDuration);
-        // Gentle acceleration -> steady joyful trot -> eager sprint to finish
+        // Smooth, unhurried trot with a gentle little sprint at the end
         const eased =
-          raw < 0.78
-            ? (raw / 0.78) * 0.84
-            : 0.84 + Math.pow((raw - 0.78) / 0.22, 0.82) * 0.16;
+          raw < 0.85
+            ? (raw / 0.85) * 0.86
+            : 0.86 + Math.pow((raw - 0.85) / 0.15, 0.9) * 0.14;
         const pct = Math.min(100, eased * 100);
         progressRef.current = pct;
         setProgress(pct);
 
         // Emit cute sparkling hoof dust behind the running goat
-        if (now - lastDustAt > 55 && trackRef.current) {
+        if (now - lastDustAt > 85 && trackRef.current) {
           lastDustAt = now;
           const rect = trackRef.current.getBoundingClientRect();
           const gx = rect.left + (rect.width * pct) / 100 - 10;

@@ -3032,6 +3032,78 @@ button {
   flex-shrink: 0;
 }
 
+.btn-gate-redirect {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(226, 184, 108, 0.22);
+  background: rgba(255, 242, 214, 0.04);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.btn-gate-redirect:hover:not(:disabled) {
+  color: var(--text-ivory);
+  border-color: rgba(242, 201, 119, 0.52);
+  background: rgba(242, 201, 119, 0.1);
+}
+
+.btn-gate-redirect.emphasized {
+  border-color: rgba(242, 201, 119, 0.65);
+  background: rgba(184, 44, 36, 0.26);
+  color: #fff3da;
+  font-weight: 600;
+}
+
+.btn-gate-redirect:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.welcome-css-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 18%, #ffe8b5 99%, transparent),
+    radial-gradient(1.2px 1.2px at 28% 72%, #fff3d4 99%, transparent),
+    radial-gradient(1.8px 1.8px at 44% 12%, #ffd988 99%, transparent),
+    radial-gradient(1.2px 1.2px at 66% 24%, #fff3d4 99%, transparent),
+    radial-gradient(1.6px 1.6px at 84% 16%, #ffe5a6 99%, transparent),
+    radial-gradient(1.4px 1.4px at 78% 76%, #ffd988 99%, transparent),
+    radial-gradient(1.2px 1.2px at 18% 84%, #fff3d4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 90% 52%, #ffe8b5 99%, transparent);
+}
+
+.welcome-lantern-glow {
+  position: absolute;
+  width: min(46vw, 420px);
+  height: min(46vw, 420px);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(40px);
+  opacity: 0.22;
+}
+
+.welcome-lantern-glow.left {
+  top: 8%;
+  left: -8%;
+  background: radial-gradient(circle, #e55934 0%, transparent 70%);
+}
+
+.welcome-lantern-glow.right {
+  bottom: 4%;
+  right: -8%;
+  background: radial-gradient(circle, #e8b861 0%, transparent 70%);
+}
+
 .doorway-fallback-box {
   width: 100%;
   margin-top: 14px;
@@ -3289,55 +3361,55 @@ button {
 .cute-goat-svg.running .goat-body-bob {
   transform-box: fill-box;
   transform-origin: 50% 60%;
-  animation: goatGallopBob 0.36s ease-in-out infinite;
+  animation: goatGallopBob 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .goat-shadow {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: goatShadowPulse 0.36s ease-in-out infinite;
+  animation: goatShadowPulse 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .leg-front-near {
   transform-box: fill-box;
   transform-origin: 45% 8%;
-  animation: goatLegSwingA 0.36s ease-in-out infinite;
+  animation: goatLegSwingA 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .leg-back-far {
   transform-box: fill-box;
   transform-origin: 55% 8%;
-  animation: goatLegSwingA 0.36s ease-in-out infinite;
+  animation: goatLegSwingA 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .leg-front-far {
   transform-box: fill-box;
   transform-origin: 45% 8%;
-  animation: goatLegSwingB 0.36s ease-in-out infinite;
+  animation: goatLegSwingB 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .leg-back-near {
   transform-box: fill-box;
   transform-origin: 55% 8%;
-  animation: goatLegSwingB 0.36s ease-in-out infinite;
+  animation: goatLegSwingB 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .goat-ear {
   transform-box: fill-box;
   transform-origin: 75% 45%;
-  animation: goatEarBounce 0.36s ease-in-out infinite;
+  animation: goatEarBounce 0.52s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .goat-tail {
   transform-box: fill-box;
   transform-origin: 85% 75%;
-  animation: goatTailWag 0.28s ease-in-out infinite;
+  animation: goatTailWag 0.42s ease-in-out infinite;
 }
 
 .cute-goat-svg.running .goat-scarf-tail {
   transform-box: fill-box;
   transform-origin: 90% 25%;
-  animation: goatScarfFlutter 0.32s ease-in-out infinite;
+  animation: goatScarfFlutter 0.46s ease-in-out infinite;
 }
 
 /* Celebrating Goat Jump on Explosion */
