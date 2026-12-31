@@ -96,32 +96,40 @@ button {
 
 .stage-poetic-caption {
   position: fixed;
-  top: 84px;
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
+  bottom: 82px;
+  left: 24px;
+  text-align: left;
   pointer-events: none;
   z-index: 10;
-  padding: 0 16px;
-  width: min(92vw, 640px);
+  max-width: min(72vw, 380px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(12, 10, 16, 0.56);
+  border: 1px solid rgba(242, 224, 192, 0.14);
+  backdrop-filter: blur(10px);
 }
 
 .stage-poetic-caption h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3.2vw, 2.55rem);
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #fcecd0;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
 .stage-poetic-caption p {
-  margin: 4px 0 0;
-  font-size: 0.84rem;
-  letter-spacing: 0.04em;
-  color: rgba(242, 224, 192, 0.82);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: rgba(242, 224, 192, 0.84);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .stage-poetic-caption {
+    display: none;
+  }
 }
 
 .empty-tree-prompt {
@@ -3885,4 +3893,48 @@ textarea:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------------------
+   Painterly Fine-Art Backdrops Integration (WelcomeGate, OpeningIntro, Exhibition)
+   ---------------------------------------------------------------------------- */
+.app-root.app-unlocked .stage-poetic-caption {
+  animation: unlockFadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-gate-backdrop {
+  background:
+    linear-gradient(
+      115deg,
+      rgba(9, 11, 20, 0.82) 0%,
+      rgba(12, 11, 18, 0.62) 48%,
+      rgba(10, 12, 20, 0.74) 100%
+    ),
+    url('/art/welcome-hero.jpg') center center / cover no-repeat;
+}
+
+.welcome-panel {
+  background: linear-gradient(155deg, rgba(18, 13, 18, 0.8) 0%, rgba(12, 10, 16, 0.88) 100%);
+  border: 1px solid rgba(242, 201, 119, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.welcome-doorway {
+  background: linear-gradient(180deg, rgba(164, 36, 30, 0.14) 0%, rgba(14, 10, 15, 0.44) 100%);
+}
+
+.opening-intro {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(14, 13, 22, 0.54) 0%, rgba(8, 10, 18, 0.84) 72%, rgba(6, 8, 15, 0.94) 100%),
+    url('/art/welcome-hero.jpg') center center / cover no-repeat;
+}
+
+.exhibition-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(242, 224, 192, 0.14);
+  background:
+    linear-gradient(180deg, rgba(11, 13, 22, 0.72) 0%, rgba(14, 11, 16, 0.9) 100%),
+    url('/art/cay-neu-backdrop.jpg') center 65% / cover no-repeat;
 }
