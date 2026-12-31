@@ -88,11 +88,20 @@ button {
   touch-action: none;
 }
 
+.stage-3d-container,
 .stage-canvas {
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
+}
+
+.stage-canvas-3d {
+  cursor: grab;
+}
+
+.stage-canvas-3d:active {
+  cursor: grabbing;
 }
 
 .stage-poetic-caption {
@@ -3938,4 +3947,11 @@ select:focus-visible {
   background:
     linear-gradient(180deg, rgba(11, 13, 22, 0.72) 0%, rgba(14, 11, 16, 0.9) 100%),
     url('/art/cay-neu-backdrop.jpg') center 65% / cover no-repeat;
+}
+
+/* Keep mobile bottom dock clean and spacious now that 3D OrbitControls handles 2-finger pinch zoom natively */
+@media (max-width: 560px) {
+  .zoom-pill-group {
+    display: none;
+  }
 }

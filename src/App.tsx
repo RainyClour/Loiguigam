@@ -25,6 +25,7 @@ import {
   Sparkles,
   Music,
   Flame,
+  Flower2,
   Plus,
   LogOut,
   Shield,
@@ -33,6 +34,7 @@ import {
   Landmark,
   TreePine,
   Lamp,
+  Rotate3d,
 } from 'lucide-react';
 import {
   auth,
@@ -57,7 +59,7 @@ import {
   type WishCategory,
 } from './types';
 import { soundscape } from './audio';
-import { CayNeuCanvas, type CayNeuCanvasHandle } from './components/CayNeuCanvas';
+import { CayNeu3DScene, type CayNeu3DSceneHandle } from './components/CayNeu3DScene';
 import { ExhibitionGallery } from './components/ExhibitionGallery';
 import { GrandFinaleOverlay } from './components/GrandFinaleOverlay';
 import { WishComposerModal } from './components/WishComposerModal';
@@ -78,7 +80,7 @@ function toMillis(ts: unknown): number {
 }
 
 export const App: React.FC = () => {
-  const canvasRef = useRef<CayNeuCanvasHandle | null>(null);
+  const canvasRef = useRef<CayNeu3DSceneHandle | null>(null);
 
   // Opening intro state: plays on fresh visit, automatically skipped when returning from OAuth login
   const [introActive, setIntroActive] = useState<boolean>(() => !isAuthInProgress());
@@ -87,6 +89,7 @@ export const App: React.FC = () => {
   const [scene, setScene] = useState<SceneMode>('cay-neu');
   const [hideHud, setHideHud] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [autoOrbit, setAutoOrbit] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -582,24 +585,29 @@ export const App: React.FC = () => {
           </main>
         ) : (
           <main className="canvas-viewport">
-            <CayNeuCanvas
+            <CayNeu3DScene
               ref={canvasRef}
               scene={scene === 'den-long' ? 'den-long' : 'cay-neu'}
               wishes={wishes}
               fireworksIntensity={stage.fireworksIntensity}
               highlightedWishId={highlightedWishId}
+              autoOrbit={autoOrbit}
               onSelectWish={(w) => setSelectedWishId(w.id)}
+              onIncenseLit={() =>
+                showToast('Đã thắp một nén hương trầm cầu bình an đầu năm cùng SSC')
+              }
               onZoomChange={(z) => setZoomLevel(z)}
+              onUserOrbitStart={() => setAutoOrbit(false)}
             />
 
             {/* Subtle Domain Watermark Title on Canvas (fades in Hide HUD mode) */}
             {!hideHud && (
               <div className="stage-poetic-caption" aria-hidden="true">
                 <h1>
-                  {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Ước Nguyện'}
+                  {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện 3D' : 'Đèn Lồng Khát Vọng 3D'}
                 </h1>
                 <p>
-                  Cây nêu lưu kỉ niệm và lời chúc đầu năm cùng SSC ({wishes.length} lời chúc)
+                  Kéo để xoay 360° · Chụm 2 ngón phóng to · {wishes.length} lời chúc
                 </p>
               </div>
             )}
@@ -825,22 +833,52 @@ export const App: React.FC = () => {
                         type="button"
                         className="hud-circle-btn"
                         onClick={() => canvasRef.current?.resetView()}
-                        title="Đưa về trung tâm"
+                        title="Đưa về góc nhìn mặc định (0)"
                         aria-label="Đặt lại khung nhìn"
                       >
-                        <RotateCcw size={14} />
+                        <RotateCcw size={14} strokeWidth={1.6} />
                       </button>
                     </div>
+
+                    <button
+                      type="button"
+                      id="btn-toggle-orbit"
+                      className={`hud-circle-btn ${autoOrbit ? 'active' : ''}`}
+                      onClick={() => {
+                        setAutoOrbit((prev) => {
+                          const next = !prev;
+                          showToast(next ? 'Đã bật tự động xoay 360°' : 'Đã tắt tự động xoay 360°');
+                          return next;
+                        });
+                      }}
+                      title={autoOrbit ? 'Tắt xoay tự động 360°' : 'Bật xoay quanh Cây Nêu 360°'}
+                      aria-label="Bật tắt xoay 360 độ"
+                    >
+                      <Rotate3d size={16} strokeWidth={1.6} />
+                    </button>
+
+                    {scene === 'cay-neu' && (
+                      <button
+                        type="button"
+                        id="btn-light-incense"
+                        className="hud-circle-btn"
+                        onClick={() => canvasRef.current?.lightIncense()}
+                        title="Thắp hương trầm cầu bình an đầu năm"
+                        aria-label="Thắp hương cầu an"
+                      >
+                        <Flower2 size={16} strokeWidth={1.6} />
+                      </button>
+                    )}
 
                     <button
                       type="button"
                       id="btn-launch-fireworks"
                       className="hud-circle-btn accent"
                       onClick={() => canvasRef.current?.launchFireworkBurst(4)}
-                      title="Bắn pháo hoa đón xuân"
-                      aria-label="Bắn pháo hoa"
+                      title="Bắn pháo hoa 3D đón xuân"
+                      aria-label="Bắn pháo hoa 3D"
                     >
-                      <Flame size={16} />
+                      <Flame size={16} strokeWidth={1.6} />
                     </button>
                   </>
                 )}
