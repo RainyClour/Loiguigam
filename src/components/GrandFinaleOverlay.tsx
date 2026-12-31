@@ -244,7 +244,7 @@ export const GrandFinaleOverlay: React.FC<GrandFinaleOverlayProps> = ({
         {!zenHud && (
           <span className="finale-live-tag">
             <Sparkles size={14} />
-            {isPreview ? 'XEM THỬ CAO TRÀO' : 'KHOẢNH KHẮC CAO TRÀO · SSC'}
+            {isPreview ? 'XEM THỬ CAO TRÀO' : 'TRÌNH CHIẾU CAO TRÀO SSC'}
           </span>
         )}
         <div className="finale-control-group">
@@ -270,7 +270,7 @@ export const GrandFinaleOverlay: React.FC<GrandFinaleOverlayProps> = ({
             type="button"
             className="hud-circle-btn"
             onClick={() => setZenHud((prev) => !prev)}
-            title={zenHud ? 'Hiện chữ & điều khiển' : 'Ẩn điều khiển để chiêm ngưỡng'}
+            title={zenHud ? 'Hiện chữ & điều khiển' : 'Ẩn điều khiển'}
             aria-label="Ẩn hiện điều khiển"
           >
             {zenHud ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -290,7 +290,7 @@ export const GrandFinaleOverlay: React.FC<GrandFinaleOverlayProps> = ({
               className="btn-ceremonial-danger btn-compact"
               onClick={onAdminEndFinale}
             >
-              <X size={15} /> Kết thúc Cao trào
+              <X size={15} /> Dừng trình chiếu
             </button>
           )}
         </div>
@@ -300,7 +300,7 @@ export const GrandFinaleOverlay: React.FC<GrandFinaleOverlayProps> = ({
       <div className="finale-stage-center">
         {countdown > 0 ? (
           <div className="finale-countdown" key={countdown}>
-            <span className="finale-countdown-label">CÙNG SSC THẮP SÁNG CÂY NÊU</span>
+            <span className="finale-countdown-label">CHUẨN BỊ XEM LỜI CHÚC CÙNG SSC</span>
             <span className="finale-countdown-num">{countdown}</span>
           </div>
         ) : (
@@ -324,10 +324,10 @@ export const GrandFinaleOverlay: React.FC<GrandFinaleOverlayProps> = ({
               >
                 <div className="finale-card-emoji">{spotlightWish.emoji}</div>
                 <blockquote className="finale-card-message">
-                  “{spotlightWish.message}”
+                  {spotlightWish.message}
                 </blockquote>
                 <div className="finale-card-footer" style={{ color: spotlightPalette.subtext }}>
-                  <span>— {spotlightWish.authorName} —</span>
+                  <span>{spotlightWish.authorName}</span>
                   <span className="finale-card-counter">
                     {(activeWishIdx % wishes.length) + 1} / {wishes.length}
                   </span>

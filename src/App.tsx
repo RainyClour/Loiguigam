@@ -318,7 +318,7 @@ export const App: React.FC = () => {
     if (outcome.user) {
       setAuthBannerMsg(null);
       setAuthFallbackUrl(null);
-      showToast(`Chào mừng ${outcome.user.displayName || 'bạn'} quay lại cùng SSC!`);
+      showToast(`Chào ${outcome.user.displayName || 'bạn'}, bạn đã đăng nhập.`);
       return outcome.user;
     }
     if (outcome.needsExternalBrowser && outcome.standaloneUrl) {
@@ -353,7 +353,7 @@ export const App: React.FC = () => {
       const signedInUser = await ensureSignedIn();
       if (!signedInUser) {
         setComposerError(
-          'Vui lòng hoàn tất đăng nhập Google để treo thẻ ước nguyện lên Cây Nêu.',
+          'Vui lòng đăng nhập Google trước khi treo lời chúc lên Cây Nêu.',
         );
         return;
       }
@@ -368,7 +368,7 @@ export const App: React.FC = () => {
           cardColor: payload.cardColor,
           updatedAt: serverTimestamp(),
         });
-        showToast('Đã cập nhật thẻ ước nguyện của bạn.');
+        showToast('Đã lưu thay đổi lời chúc.');
       } else {
         const docRef = await addDoc(collection(db, 'wishes'), {
           ownerId: signedInUser.uid,
@@ -389,7 +389,7 @@ export const App: React.FC = () => {
         window.setTimeout(() => setHighlightedWishId(null), 7000);
         soundscape.playWishCelebration();
         canvasRef.current?.launchFireworkBurst(3);
-        showToast('Thẻ ước nguyện của bạn đã được treo lên Cây Nêu SSC!');
+        showToast('Đã treo lời chúc của bạn lên Cây Nêu.');
       }
 
       setComposerOpen(false);
@@ -423,7 +423,7 @@ export const App: React.FC = () => {
       if (data.blessed) {
         soundscape.playChime(0.16, 4);
         canvasRef.current?.launchFireworkBurst(1);
-        showToast('Đã gửi một lời chúc lành tỏa sáng!');
+        showToast('Đã gửi một lượt chúc lành.');
       }
     } catch {
       showToast('Kết nối tạm gián đoạn, vui lòng thử lại.');
@@ -433,11 +433,11 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteWish = async (wish: Wish) => {
-    if (!window.confirm('Bạn muốn gỡ thẻ ước nguyện này khỏi Cây Nêu?')) return;
+    if (!window.confirm('Bạn muốn gỡ lời chúc này khỏi Cây Nêu?')) return;
     try {
       await deleteDoc(doc(db, 'wishes', wish.id));
       setSelectedWishId(null);
-      showToast('Đã gỡ thẻ ước nguyện của bạn.');
+      showToast('Đã gỡ lời chúc của bạn.');
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `wishes/${wish.id}`);
     }
@@ -446,12 +446,12 @@ export const App: React.FC = () => {
   const handleToggleSound = () => {
     const next = soundscape.toggle();
     setSoundOn(next);
-    showToast(next ? 'Đã bật âm thanh chuông gió tre & pháo hoa' : 'Đã tắt âm thanh');
+    showToast(next ? 'Đã bật âm thanh chuông gió và pháo hoa.' : 'Đã tắt âm thanh.');
   };
 
   const handleRandomWish = () => {
     if (wishes.length === 0) {
-      showToast('Hãy là người đầu tiên treo thẻ ước nguyện lên Cây Nêu!');
+      showToast('Chưa có lời chúc nào để xem. Bạn viết trước nhé.');
       return;
     }
     const chosen = wishes[Math.floor(Math.random() * wishes.length)];
@@ -480,7 +480,7 @@ export const App: React.FC = () => {
           fireworksIntensity: 'festive',
         }),
       });
-      showToast('Đã kết thúc Cao trào và quay về Cây Nêu.');
+      showToast('Đã dừng trình chiếu cao trào.');
     } catch {
       showToast('Không thể cập nhật trạng thái cao trào.');
     }
@@ -526,10 +526,10 @@ export const App: React.FC = () => {
           {!hideHud && (
             <div className="stage-poetic-caption" aria-hidden="true">
               <h1>
-                {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Khát Vọng'}
+                {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Ước Nguyện'}
               </h1>
               <p>
-                Lưu trữ kí ức · Gợi nhắc nỗ lực · Đồng hành cùng SSC ({wishes.length} điều ước)
+                Cây nêu lưu kỉ niệm và lời chúc đầu năm cùng SSC ({wishes.length} lời chúc)
               </p>
             </div>
           )}
@@ -537,7 +537,7 @@ export const App: React.FC = () => {
           {/* Subtle Empty State Prompt when no wishes yet */}
           {!hideHud && wishes.length === 0 && (
             <div className="empty-tree-prompt">
-              <p>Cây Nêu đã sẵn sàng đón điều ước đầu tiên của đại gia đình SSC</p>
+              <p>Chưa có lời chúc nào trên Cây Nêu. Bạn treo tấm thẻ đầu tiên nhé.</p>
               <button
                 type="button"
                 className="btn-ceremonial-primary"
@@ -546,7 +546,7 @@ export const App: React.FC = () => {
                   setComposerOpen(true);
                 }}
               >
-                <Plus size={16} /> Treo Thẻ Ước Nguyện Đầu Tiên
+                <Plus size={16} /> Viết lời chúc đầu tiên
               </button>
             </div>
           )}

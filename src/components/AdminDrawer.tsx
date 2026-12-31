@@ -150,8 +150,8 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
       });
       onNotify(
         mode === 'finale'
-          ? 'Đã kích hoạt Khoảnh Khắc Cao Trào đồng bộ trên toàn bộ thiết bị!'
-          : 'Đã đưa sự kiện trở về chế độ tham quan bình thường.',
+          ? 'Đã bật trình chiếu cao trào cho mọi người cùng xem.'
+          : 'Đã quay về chế độ xem Cây Nêu bình thường.',
       );
       if (mode === 'finale') onClose();
     } catch (err) {
@@ -178,7 +178,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
         }),
       });
       setOfficialMessage('');
-      onNotify('Đã đẩy thông điệp chính thức SSC lên Cây Nêu!');
+      onNotify('Đã treo thông điệp từ SSC lên Cây Nêu.');
       await loadAdminData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Không thể đăng thông điệp.');
@@ -200,10 +200,10 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
   };
 
   const handleDeleteWish = async (wishId: string) => {
-    if (!window.confirm('Xóa vĩnh viễn thẻ ước nguyện này?')) return;
+    if (!window.confirm('Xóa vĩnh viễn lời chúc này?')) return;
     try {
       await authFetch(`/api/admin/wishes/${wishId}`, { method: 'DELETE' });
-      onNotify('Đã gỡ vĩnh viễn lời chúc.');
+      onNotify('Đã xóa lời chúc.');
       await loadAdminData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Không thể xóa lời chúc.');
@@ -214,10 +214,10 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
     setBusyAction(true);
     try {
       await authFetch('/api/admin/seed', { method: 'POST' });
-      onNotify('Đã treo 5 lời chúc mở màn chính thức của SSC lên Cây Nêu!');
+      onNotify('Đã thêm 5 lời chúc mở màn lên Cây Nêu.');
       await loadAdminData();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Không thể khởi tạo lời chúc mở màn.');
+      onNotify(err instanceof Error ? err.message : 'Không thể thêm lời chúc mở màn.');
     } finally {
       setBusyAction(false);
     }
@@ -413,10 +413,10 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
               </div>
 
               <form onSubmit={handlePublishOfficial} className="official-publish-box">
-                <h3>Đăng Thông Điệp Chính Thức Lên Cây Nêu</h3>
+                <h3>Đăng thông điệp từ SSC lên Cây Nêu</h3>
                 <div className="field-row-two">
                   <div className="field-group">
-                    <label htmlFor="off-author">Danh xưng hiển thị</label>
+                    <label htmlFor="off-author">Tên hiển thị</label>
                     <input
                       id="off-author"
                       type="text"
@@ -441,19 +441,19 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                   </div>
                 </div>
                 <div className="field-group">
-                  <label htmlFor="off-msg">Nội dung thông điệp chính thức</label>
+                  <label htmlFor="off-msg">Nội dung thông điệp</label>
                   <textarea
                     id="off-msg"
                     rows={3}
                     maxLength={420}
                     value={officialMessage}
                     onChange={(e) => setOfficialMessage(e.target.value)}
-                    placeholder="Gửi lời chúc đầu xuân hoặc thông báo từ Ban Quản Trị SSC..."
+                    placeholder="Viết lời chúc đầu năm hoặc thông báo gửi mọi người ở SSC..."
                   />
                 </div>
                 <div className="field-row-two">
                   <div className="field-group">
-                    <label htmlFor="off-color">Sắc thẻ</label>
+                    <label htmlFor="off-color">Màu thẻ</label>
                     <select
                       id="off-color"
                       value={officialColor}
@@ -487,7 +487,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     checked={officialPinned}
                     onChange={(e) => setOfficialPinned(e.target.checked)}
                   />
-                  Ghim nổi bật tại Sảnh Vinh Danh &amp; trên Cây Nêu
+                  Ghim nổi bật trên Cây Nêu và trong Triển lãm
                 </label>
                 <div className="official-publish-actions">
                   <button
@@ -495,7 +495,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     className="btn-ceremonial-primary"
                     disabled={busyAction || !officialMessage.trim()}
                   >
-                    <Send size={15} /> Đẩy Thông Điệp Lên Cây
+                    <Send size={15} /> Treo thông điệp lên Cây
                   </button>
                   <button
                     type="button"
@@ -503,7 +503,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     disabled={busyAction}
                     onClick={handleSeedStarters}
                   >
-                    <Sparkles size={15} /> Thêm 5 Lời Chúc Mở Màn SSC
+                    <Sparkles size={15} /> Thêm 5 lời chúc mở màn
                   </button>
                 </div>
               </form>

@@ -94,7 +94,7 @@ export const WishDetailModal: React.FC<WishDetailModalProps> = ({
 
             <div className="detail-emoji">{wish.emoji}</div>
 
-            <blockquote className="detail-message">“{wish.message}”</blockquote>
+            <blockquote className="detail-message">{wish.message}</blockquote>
 
             <div className="detail-author-block" style={{ color: palette.subtext }}>
               {wish.authorAvatar && (
@@ -106,7 +106,7 @@ export const WishDetailModal: React.FC<WishDetailModalProps> = ({
                 />
               )}
               <div>
-                <div className="detail-author-name">— {wish.authorName} —</div>
+                <div className="detail-author-name">{wish.authorName}</div>
                 <div className="detail-timestamp">{formattedDate}</div>
               </div>
             </div>

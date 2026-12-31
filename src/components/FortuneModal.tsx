@@ -37,8 +37,8 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
       <div className="modal-sheet fortune-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <p className="modal-eyebrow">QUẺ XUÂN KHÍCH LỆ · SSC</p>
-            <h2>Gieo Một Lời Nhắn Đầu Năm</h2>
+            <p className="modal-eyebrow">GIEO QUẺ ĐẦU NĂM</p>
+            <h2>Rút một lời nhắn đầu năm từ SSC</h2>
           </div>
           <button type="button" className="icon-pill-btn" onClick={onClose} aria-label="Đóng gieo quẻ">
             <X size={18} />
@@ -58,8 +58,8 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
                 <div className="fortune-cylinder">SSC</div>
               </div>
               <p className="fortune-intro">
-                Lắc ống xăm tre đầu xuân để nhận một thông điệp khích lệ tinh thần tự học và bình
-                an từ cộng đồng SSC.
+                Lắc ống xăm để rút ngẫu nhiên một lời nhắn đầu năm về chuyện học hành và giữ sức
+                khỏe.
               </p>
               <button
                 type="button"
@@ -68,14 +68,14 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
                 disabled={shaking}
               >
                 <Sparkles size={16} />
-                {shaking ? 'Đang rút quẻ xuân...' : 'Lắc Ống Xăm Nhận Quẻ'}
+                {shaking ? 'Đang rút quẻ...' : 'Lắc ống xăm'}
               </button>
             </div>
           ) : (
             <div className="fortune-slip-reveal">
               <span className="fortune-code">{fortune.code}</span>
               <h3>{fortune.title}</h3>
-              <blockquote className="fortune-verse">“{fortune.verse}”</blockquote>
+              <blockquote className="fortune-verse">{fortune.verse}</blockquote>
               <p className="fortune-meaning">{fortune.meaning}</p>
               <div className="fortune-actions">
                 <button
@@ -84,7 +84,7 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
                   onClick={drawFortune}
                   disabled={shaking}
                 >
-                  <RefreshCw size={15} /> Gieo Quẻ Khác
+                  <RefreshCw size={15} /> Rút quẻ khác
                 </button>
                 <button
                   type="button"
@@ -94,7 +94,7 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
                     onUseAsInspiration();
                   }}
                 >
-                  <Sparkles size={15} /> Viết Điều Ước Ngay
+                  <Sparkles size={15} /> Viết lời chúc
                 </button>
               </div>
             </div>

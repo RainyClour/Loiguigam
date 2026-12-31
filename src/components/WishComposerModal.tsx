@@ -83,9 +83,9 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
       <div className="modal-sheet composer-sheet">
         <div className="modal-header">
           <div>
-            <p className="modal-eyebrow">GỬI LỜI ƯỚC NGUYỆN · SSC</p>
+            <p className="modal-eyebrow">GỬI LỜI CHÚC SSC</p>
             <h2 id="composer-title">
-              {editingWish ? 'Chỉnh Sửa Thẻ Ước Nguyện' : 'Treo Điều Ước Lên Cây Nêu'}
+              {editingWish ? 'Sửa thẻ ước nguyện' : 'Viết lời chúc treo lên Cây Nêu'}
             </h2>
           </div>
           <button
@@ -108,14 +108,14 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
                 maxLength={60}
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                placeholder="VD: Minh Anh · K26 SSC"
+                placeholder="VD: Minh Anh (K26 SSC)"
                 required
               />
             </div>
 
             <div className="field-group">
               <div className="field-label-row">
-                <label htmlFor="wish-message">Lời chúc, mục tiêu hoặc kí ức gửi gắm</label>
+                <label htmlFor="wish-message">Lời chúc, mục tiêu hoặc kỉ niệm muốn gửi</label>
                 <span className={`char-counter ${remaining < 40 ? 'warn' : ''}`}>
                   {message.length}/420
                 </span>
@@ -126,13 +126,13 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
                 maxLength={420}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Viết điều ước năm mới, mục tiêu học tập hoặc lời nhắn yêu thương gửi tới chính mình và đại gia đình SSC..."
+                placeholder="Viết điều ước năm mới, mục tiêu học tập hoặc vài lời nhắn gửi tới mọi người ở SSC..."
                 required
               />
             </div>
 
             <div className="field-group">
-              <label>Biểu tượng / Emoji đính kèm</label>
+              <label>Biểu tượng đính kèm</label>
               <div className="emoji-picker-grid">
                 {CEREMONIAL_EMOJIS.map((item) => (
                   <button
@@ -150,7 +150,7 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
 
             <div className="field-row-two">
               <div className="field-group">
-                <label htmlFor="wish-category">Chủ đề ước nguyện</label>
+                <label htmlFor="wish-category">Chủ đề</label>
                 <select
                   id="wish-category"
                   value={category}
@@ -165,7 +165,7 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
               </div>
 
               <div className="field-group">
-                <label>Sắc giấy thẻ ước nguyện</label>
+                <label>Màu giấy thẻ</label>
                 <div className="color-swatches">
                   {(Object.keys(CARD_PALETTES) as CardColor[]).map((colorKey) => (
                     <button
@@ -216,10 +216,10 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
                   <>
                     <Send size={15} />
                     {editingWish
-                      ? 'Lưu Thay Đổi'
+                      ? 'Lưu thay đổi'
                       : isSignedIn
-                        ? 'Treo Lên Cây Nêu Ngay'
-                        : 'Đăng nhập Google & Treo Lên Cây'}
+                        ? 'Treo lên Cây Nêu'
+                        : 'Đăng nhập Google để treo'}
                   </>
                 )}
               </button>
@@ -247,11 +247,11 @@ export const WishComposerModal: React.FC<WishComposerModalProps> = ({
               </span>
               <p className="preview-text">
                 {message.trim()
-                  ? `“${message.trim()}”`
-                  : '“Điều ước của bạn sẽ tỏa sáng trên Cây Nêu SSC ngay sau khi gửi…”'}
+                  ? message.trim()
+                  : 'Lời chúc của bạn sẽ hiện trên Cây Nêu ngay sau khi gửi.'}
               </p>
               <span className="preview-author" style={{ color: palette.subtext }}>
-                — {authorName.trim() || defaultAuthorName || 'Thành viên SSC'} —
+                {authorName.trim() || defaultAuthorName || 'Thành viên SSC'}
               </span>
               <div className="preview-tassel" aria-hidden="true" />
             </div>

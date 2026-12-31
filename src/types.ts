@@ -158,54 +158,54 @@ export const CEREMONIAL_EMOJIS = [
 
 export const SSC_SPRING_FORTUNES = [
   {
-    code: 'QUẺ ĐẠI CÁT · I',
-    title: 'Kiên Trì Như Tre Trúc',
-    verse: 'Tre bốn năm nuôi rễ âm thầm, một mùa xuân vươn cao chạm mây.',
+    code: 'Quẻ số 1',
+    title: 'Chậm mà chắc',
+    verse: 'Tre mấy năm đầu nuôi rễ dưới đất, tới mùa mới vươn đốt lên cao.',
     meaning:
-      'Mọi buổi tự học tưởng chừng nhỏ bé hôm nay đang âm thầm tạo nên bước nhảy vọt lớn nhất của bạn trong năm mới. Đừng bỏ cuộc ngay trước ngày nở hoa!',
+      'Những tối ngồi bàn học thấy chẳng nhích thêm bao nhiêu lại là lúc bạn quen dần với nhịp tự học. Cứ giữ đều mỗi ngày một ít là đủ.',
   },
   {
-    code: 'QUẺ AN KHANG · II',
-    title: 'Đèn Sáng Đêm Giao Thừa',
-    verse: 'Một ngọn đèn có thể xua tan bóng tối, nhiều ngọn đèn thắp sáng cả mùa xuân.',
+    code: 'Quẻ số 2',
+    title: 'Có người học cùng',
+    verse: 'Học một mình dễ nản, có thêm vài người bạn ngồi chung là đỡ chán hẳn.',
     meaning:
-      'Khi mệt mỏi, hãy nhớ bạn luôn có cộng đồng SSC đồng hành. Chia sẻ mục tiêu của mình hôm nay, năng lượng tích cực sẽ quay lại gấp đôi.',
+      'Hôm nào đuối quá thì cứ vào SSC trò chuyện với mọi người một lát. Nghe người khác kể chuyện bài vở cũng thấy nhẹ đầu hơn.',
   },
   {
-    code: 'QUẺ KHAI XUÂN · III',
-    title: 'Gió Xuân Đẩy Cánh Diều',
-    verse: 'Tâm tĩnh như mặt hồ, chí bền như đá núi, đường xa ắt tới đích.',
+    code: 'Quẻ số 3',
+    title: 'Bắt đầu từ việc nhỏ',
+    verse: 'Gió lên từ từ diều mới bay cao, kéo vội quá dễ đứt dây.',
     meaning:
-      'Đây là thời điểm vàng để bạn bắt đầu một thói quen mới: mỗi ngày chỉ cần tiến bộ hơn 1% so với hôm qua, cuối năm bạn sẽ bất ngờ với chính mình.',
+      'Đừng ôm quá nhiều mục tiêu ngay đầu năm. Chọn một việc dễ làm nhất, ví dụ ngồi học 30 phút mỗi tối, rồi duy trì đều đặn.',
   },
   {
-    code: 'QUẺ THỊNH VƯỢNG · IV',
-    title: 'Hoa Mai Nở Đúng Hẹn',
-    verse: 'Mùa đông lạnh giá nhất là để nhụy hoa ủ hương thơm nồng nàn nhất.',
+    code: 'Quẻ số 4',
+    title: 'Đi qua mùa thi',
+    verse: 'Trời có lạnh mấy rồi cũng tới ngày hoa mai nở.',
     meaning:
-      'Những áp lực thi cử hay dự án khó khăn hiện tại chính là bàn đạp giúp bạn bản lĩnh hơn. Bình tĩnh bước từng bước chắc chắn nhé!',
+      'Mấy bài kiểm tra hay đồ án khó lúc này làm bạn căng thẳng, nhưng chia ra làm xong từng phần một sẽ thấy mọi thứ dễ thở hơn nhiều.',
   },
   {
-    code: 'QUẺ ĐỒNG HÀNH · V',
-    title: 'Bình An & Sum Vầy',
-    verse: 'Cây nêu đón nắng đầu năm, chữ tâm sáng mãi trăm đường hanh thông.',
+    code: 'Quẻ số 5',
+    title: 'Nhớ giữ sức khỏe',
+    verse: 'Đầu năm chúc nhà bình an, thân mình khỏe thì học mới vào.',
     meaning:
-      'Ngoài những mục tiêu rực rỡ, hãy nhớ ngủ đủ giấc, chăm sóc sức khỏe và dành những lời ấm áp cho gia đình, bạn bè bên cạnh mình.',
+      'Mục tiêu điểm số quan trọng thật, nhưng nhớ ngủ sớm hơn một chút, ăn uống tử tế và dành thời gian cho gia đình nữa nhé.',
   },
   {
-    code: 'QUẺ BỨT PHÁ · VI',
-    title: 'Ngôi Sao Dẫn Lối',
-    verse: 'Ước nguyện viết xuống giấy là lời hứa, hành động mỗi ngày là phép màu.',
+    code: 'Quẻ số 6',
+    title: 'Viết ra để nhớ',
+    verse: 'Điều gì ghi rõ xuống giấy thì dễ giữ lời với bản thân hơn.',
     meaning:
-      'Điều ước lớn nhất của bạn năm nay hoàn toàn khả thi nếu bạn chia nhỏ nó thành từng cột mốc tuần. Hãy treo nó lên Cây Nêu SSC ngay bây giờ!',
+      'Thử chia điều ước lớn của năm nay thành vài việc làm được ngay tuần tới, rồi treo lên Cây Nêu SSC để cuối năm quay lại xem.',
   },
 ];
 
 export const DEFAULT_STAGE_STATE: StageState = {
   mode: 'normal',
-  finaleTitle: 'Vạn Ước Nguyện Tỏa Sáng — Đồng Hành Cùng SSC',
+  finaleTitle: 'Đêm giao thừa cùng SSC',
   finaleSubtitle:
-    'Mỗi thẻ ước nguyện là một lời hứa với chính mình. Chúc đại gia đình SSC một năm mới bình an, bền bỉ và bứt phá rực rỡ!',
+    'Cảm ơn mọi người đã để lại lời chúc trên Cây Nêu năm nay. Chúc cả nhà SSC một năm mới bình an, khỏe mạnh và làm được những điều mình mong.',
   fireworksIntensity: 'festive',
   finaleStartedAt: 0,
 };

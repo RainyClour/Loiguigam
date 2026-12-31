@@ -358,10 +358,10 @@ app.delete('/api/admin/wishes/:id', apiWriteLimiter, requireAdmin, async (req, r
 app.post('/api/admin/finale', apiWriteLimiter, requireAdmin, async (req, res) => {
   const mode = req.body?.mode === 'finale' ? 'finale' : 'normal';
   const finaleTitle =
-    cleanText(req.body?.finaleTitle, 120) || 'Vạn Ước Nguyện Tỏa Sáng — Đồng Hành Cùng SSC';
+    cleanText(req.body?.finaleTitle, 120) || 'Đêm giao thừa cùng SSC';
   const finaleSubtitle =
     cleanText(req.body?.finaleSubtitle, 280) ||
-    'Mỗi thẻ ước nguyện là một lời hứa với chính mình. Chúc đại gia đình SSC một năm mới bình an, bền bỉ và bứt phá rực rỡ!';
+    'Cảm ơn mọi người đã để lại lời chúc trên Cây Nêu năm nay. Chúc cả nhà SSC một năm mới bình an, khỏe mạnh và làm được những điều mình mong.';
   const fireworksIntensity = VALID_INTENSITY.has(req.body?.fireworksIntensity)
     ? req.body.fireworksIntensity
     : mode === 'finale'
@@ -419,9 +419,9 @@ app.post('/api/admin/roles', apiWriteLimiter, requireAdmin, async (req, res) => 
 app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
   const starterWishes = [
     {
-      authorName: 'Ban Quản Trị SSC',
+      authorName: 'Admin SSC',
       message:
-        'Chào mừng mọi người đến với Cây Nêu Ước Nguyện SSC! Hãy treo lên đây một điều ước, một mục tiêu học tập hay một kí ức đáng nhớ để năm sau cùng nhìn lại hành trình trưởng thành nhé.',
+        'Chào mọi người đã ghé Cây Nêu của SSC. Ai có điều ước năm mới hay kỉ niệm muốn giữ lại thì cứ viết rồi treo lên đây, sang năm quay lại đọc xem mình đã đi tới đâu nhé.',
       emoji: '🎋',
       category: 'ssc',
       cardColor: 'vermilion',
@@ -429,9 +429,9 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       isOfficial: true,
     },
     {
-      authorName: 'Góc Truyền Thống',
+      authorName: 'Góc truyền thống',
       message:
-        'Cây nêu ngày Tết dựng trước hiên nhà cầu bình an, xua điều cũ kỹ, đón sinh khí mới — nay kết hợp cùng thẻ điều ước Tanabata lưu giữ từng nhịp cố gắng mỗi ngày.',
+        'Ngày Tết người Việt dựng cây nêu trước nhà để cầu bình an và năm mới thuận lợi. Ở đây tụi mình ghép thêm cách treo thẻ điều ước của Nhật để ai cũng có chỗ gửi lời nhắn đầu năm.',
       emoji: '🏮',
       category: 'peace',
       cardColor: 'gold',
@@ -439,9 +439,9 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       isOfficial: true,
     },
     {
-      authorName: 'Hội Tự Học Đêm Khuya',
+      authorName: 'Hội tự học tối',
       message:
-        'Mong năm mới giữ vững kỷ luật mỗi tối, hoàn thành trọn vẹn mục tiêu ngoại ngữ và điểm số mơ ước cùng những người bạn tuyệt vời tại SSC!',
+        'Năm mới chỉ mong giữ được thói quen ngồi vào bàn học mỗi tối, thi đạt mục tiêu ngoại ngữ và vẫn học chung với mấy bạn quen ở SSC.',
       emoji: '📚',
       category: 'effort',
       cardColor: 'jade',
@@ -449,9 +449,9 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       isOfficial: true,
     },
     {
-      authorName: 'Kí Ức Mùa Xuân',
+      authorName: 'Một thành viên SSC',
       message:
-        'Cảm ơn SSC đã là nơi để chúng mình không còn học một mình. Chúc cả cộng đồng luôn ấm áp, sum vầy và rực rỡ như pháo hoa đêm giao thừa.',
+        'Cảm ơn SSC vì năm qua có chỗ để tụi mình vào học chung cho đỡ buồn ngủ. Chúc mọi người năm mới vui vẻ, sum vầy bên gia đình.',
       emoji: '🎆',
       category: 'memory',
       cardColor: 'blossom',
@@ -459,9 +459,9 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       isOfficial: true,
     },
     {
-      authorName: 'Người Gieo Mầm',
+      authorName: 'Bạn cùng bàn',
       message:
-        'Ước cho gia đình luôn mạnh khỏe bình an, bản thân đủ kiên nhẫn vượt qua những ngày nản chí và tự hào khi nhìn lại cuối năm nay.',
+        'Chúc gia đình luôn khỏe mạnh, bình an. Còn bản thân mình thì mong mấy hôm lười vẫn chịu mở sách ra làm bài.',
       emoji: '🌸',
       category: 'dream',
       cardColor: 'ivory',

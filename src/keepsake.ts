@@ -100,7 +100,7 @@ export function downloadWishKeepsake(wish: Wish): void {
   ctx.fillStyle = palette.subtext;
   ctx.font = '600 22px "Be Vietnam Pro", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('CÂY NÊU ƯỚC NGUYỆN · SSC', canvas.width / 2, cardY + 132);
+  ctx.fillText('CÂY NÊU ƯỚC NGUYỆN SSC', canvas.width / 2, cardY + 132);
 
   // Category pill text
   ctx.font = '500 20px "Be Vietnam Pro", sans-serif';
@@ -121,7 +121,7 @@ export function downloadWishKeepsake(wish: Wish): void {
   // Wish message
   ctx.fillStyle = palette.text;
   ctx.font = '500 36px "Mali", "Be Vietnam Pro", serif';
-  const lines = wrapLines(ctx, `“${wish.message}”`, cardW - 140, 9);
+  const lines = wrapLines(ctx, wish.message, cardW - 140, 9);
   const lineHeight = 56;
   const startY = cardY + 425;
   lines.forEach((line, idx) => {
@@ -131,7 +131,7 @@ export function downloadWishKeepsake(wish: Wish): void {
   // Author signature & stamp
   ctx.fillStyle = palette.subtext;
   ctx.font = '600 26px "Cormorant Garamond", serif';
-  ctx.fillText(`— ${wish.authorName} —`, canvas.width / 2, cardY + cardH - 135);
+  ctx.fillText(wish.authorName, canvas.width / 2, cardY + cardH - 135);
 
   const dateText = new Date(wish.createdAtMs || Date.now()).toLocaleDateString('vi-VN', {
     day: '2-digit',
@@ -140,7 +140,7 @@ export function downloadWishKeepsake(wish: Wish): void {
   });
   ctx.font = '400 18px "Be Vietnam Pro", sans-serif';
   ctx.fillText(
-    `Lưu trữ kí ức · Gợi nhắc nỗ lực · ${dateText}`,
+    `Kỉ niệm đồng hành cùng SSC (${dateText})`,
     canvas.width / 2,
     cardY + cardH - 85,
   );
