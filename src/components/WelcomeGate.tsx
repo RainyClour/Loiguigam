@@ -6,7 +6,6 @@ import {
   Lock,
   Music,
   ScrollText,
-  Shield,
   Sparkles,
   TreePine,
 } from 'lucide-react';
@@ -225,17 +224,6 @@ export const WelcomeGate: React.FC<WelcomeGateProps> = ({
                 </a>
               </div>
             )}
-
-            <div className="doorway-roles-note">
-              <div className="doorway-role-line">
-                <Shield size={13} className="shield-icon-silver" aria-hidden="true" />
-                <span>Thành viên tự động nhận huy hiệu Thành viên và mở đủ 3 không gian.</span>
-              </div>
-              <div className="doorway-role-line">
-                <Shield size={13} className="shield-icon-gold" aria-hidden="true" />
-                <span>Tài khoản quản trị sẽ hiện thêm mục Admin sau khi đăng nhập.</span>
-              </div>
-            </div>
 
             <p className="doorway-footnote">
               Trình duyệt sẽ tự nhớ phiên đăng nhập cho những lần bạn quay lại.
