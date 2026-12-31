@@ -350,13 +350,27 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         alpha: 0.35 + Math.random() * 0.35,
       }));
 
-      // Pointer pan & zoom handling
+      // Multi-touch pan & two-finger pinch-to-zoom handling
+      const activePointers = new Map<number, { x: number; y: number }>();
       let isDragging = false;
       let dragMoved = false;
+      let pinchUsed = false;
       let lastX = 0;
       let lastY = 0;
       let pointerDownX = 0;
       let pointerDownY = 0;
+      let prevPinchDist = 0;
+      let prevPinchMidX = 0;
+      let prevPinchMidY = 0;
+      let lastNotifiedZoom = 1;
+
+      const notifyZoom = (z: number) => {
+        const rounded = Math.round(z * 100) / 100;
+        if (Math.abs(rounded - lastNotifiedZoom) >= 0.01) {
+          lastNotifiedZoom = rounded;
+          onZoomChangeRef.current?.(rounded);
+        }
+      };
 
       const screenToWorld = (sx: number, sy: number) => {
         const cam = cameraRef.current;
@@ -386,16 +400,6 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         return null;
       };
 
-      const handlePointerDown = (e: PointerEvent) => {
-        isDragging = true;
-        dragMoved = false;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        pointerDownX = e.clientX;
-        pointerDownY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
-      };
-
       const getCurrentBackdropRect = (currentScene: 'cay-neu' | 'den-long'): CoverRect => {
         const img = currentScene === 'cay-neu' ? cayNeuBg : denLongBg;
         return getCoverRect(img, width, height, currentScene === 'cay-neu' ? 0.85 : 0.6);
@@ -412,12 +416,87 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         cam.targetY = Math.max(minY, Math.min(maxY, cam.targetY));
       };
 
+      const getPinchMetrics = () => {
+        const pts = Array.from(activePointers.values());
+        const p1 = pts[0];
+        const p2 = pts[1];
+        return {
+          dist: Math.hypot(p1.x - p2.x, p1.y - p2.y),
+          midX: (p1.x + p2.x) * 0.5,
+          midY: (p1.y + p2.y) * 0.5,
+        };
+      };
+
+      const handlePointerDown = (e: PointerEvent) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore synthetic pointer capture errors
+        }
+
+        if (activePointers.size === 1) {
+          isDragging = true;
+          dragMoved = false;
+          pinchUsed = false;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          pointerDownX = e.clientX;
+          pointerDownY = e.clientY;
+        } else if (activePointers.size === 2) {
+          isDragging = true;
+          dragMoved = true;
+          pinchUsed = true;
+          const m = getPinchMetrics();
+          prevPinchDist = Math.max(10, m.dist);
+          prevPinchMidX = m.midX;
+          prevPinchMidY = m.midY;
+        }
+      };
+
       const handlePointerMove = (e: PointerEvent) => {
         const rect = canvas.getBoundingClientRect();
         const sx = e.clientX - rect.left;
         const sy = e.clientY - rect.top;
 
-        if (isDragging) {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        // Two-finger pinch-to-zoom + simultaneous midpoint pan
+        if (activePointers.size >= 2) {
+          const m = getPinchMetrics();
+          const dist = Math.max(10, m.dist);
+          if (prevPinchDist > 0) {
+            const cam = cameraRef.current;
+            const oldZoom = cam.targetZoom;
+            const scaleFactor = dist / prevPinchDist;
+            const newZoom = Math.max(1, Math.min(2.6, oldZoom * scaleFactor));
+
+            const prevLocalX = prevPinchMidX - rect.left;
+            const prevLocalY = prevPinchMidY - rect.top;
+            const currLocalX = m.midX - rect.left;
+            const currLocalY = m.midY - rect.top;
+            const cx = width * 0.5;
+            const cy = height * 0.5;
+
+            // Keep the world point between the two fingers locked under the midpoint
+            const wx = (prevLocalX - cx - cam.targetX) / oldZoom;
+            const wy = (prevLocalY - cy - cam.targetY) / oldZoom;
+            cam.targetZoom = newZoom;
+            cam.targetX = currLocalX - cx - wx * newZoom;
+            cam.targetY = currLocalY - cy - wy * newZoom;
+            clampCameraTarget(cam);
+            notifyZoom(newZoom);
+          }
+          prevPinchDist = dist;
+          prevPinchMidX = m.midX;
+          prevPinchMidY = m.midY;
+          return;
+        }
+
+        // One-finger or mouse drag pan
+        if (isDragging && activePointers.size === 1) {
           const dx = e.clientX - lastX;
           const dy = e.clientY - lastY;
           if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 6) {
@@ -439,13 +518,35 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
       };
 
       const handlePointerUp = (e: PointerEvent) => {
-        if (!isDragging) return;
-        isDragging = false;
+        activePointers.delete(e.pointerId);
         if (canvas.hasPointerCapture(e.pointerId)) {
           canvas.releasePointerCapture(e.pointerId);
         }
 
-        if (!dragMoved) {
+        // Seamless handoff from 2-finger pinch back to 1-finger pan without jump
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          lastX = remaining.x;
+          lastY = remaining.y;
+          prevPinchDist = 0;
+          isDragging = true;
+          dragMoved = true;
+          return;
+        }
+
+        if (activePointers.size >= 2) {
+          const m = getPinchMetrics();
+          prevPinchDist = Math.max(10, m.dist);
+          prevPinchMidX = m.midX;
+          prevPinchMidY = m.midY;
+          return;
+        }
+
+        if (!isDragging) return;
+        isDragging = false;
+        prevPinchDist = 0;
+
+        if (!dragMoved && !pinchUsed) {
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -454,19 +555,38 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
             soundscape.playChime(0.14);
             onSelectWishRef.current(hit.wish);
           } else if (sy < height * 0.62) {
-            spawnFirework(sx / width, Math.max(0.1, sy / height));
+            const worldPt = screenToWorld(sx, sy);
+            spawnFirework(
+              Math.max(0.05, Math.min(0.95, worldPt.x / width)),
+              Math.max(0.1, Math.min(0.65, worldPt.y / height)),
+            );
           }
         }
+        pinchUsed = false;
         canvas.style.cursor = hoveredIdRef.current ? 'pointer' : 'grab';
       };
 
       const handleWheel = (e: WheelEvent) => {
         e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const localY = e.clientY - rect.top;
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+
         const cam = cameraRef.current;
+        const oldZoom = cam.targetZoom;
         const factor = e.deltaY < 0 ? 1.1 : 0.91;
-        cam.targetZoom = Math.max(1, Math.min(2.4, +(cam.targetZoom * factor).toFixed(2)));
+        const newZoom = Math.max(1, Math.min(2.6, +(oldZoom * factor).toFixed(2)));
+
+        // Anchor mouse-wheel zoom around cursor position
+        const wx = (localX - cx - cam.targetX) / oldZoom;
+        const wy = (localY - cy - cam.targetY) / oldZoom;
+        cam.targetZoom = newZoom;
+        cam.targetX = localX - cx - wx * newZoom;
+        cam.targetY = localY - cy - wy * newZoom;
         clampCameraTarget(cam);
-        onZoomChangeRef.current?.(cam.targetZoom);
+        notifyZoom(newZoom);
       };
 
       canvas.addEventListener('pointerdown', handlePointerDown);
