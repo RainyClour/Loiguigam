@@ -2195,7 +2195,7 @@ button {
   position: fixed;
   bottom: 72px;
   right: 20px;
-  z-index: 34;
+  z-index: 48;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2234,7 +2234,7 @@ button {
   position: fixed;
   bottom: 74px;
   right: 20px;
-  z-index: 50;
+  z-index: 60;
   width: min(92vw, 370px);
   max-height: min(76dvh, 560px);
   overflow-y: auto;
@@ -2529,5 +2529,627 @@ button {
   .music-autoplay-chip {
     right: 12px;
     bottom: 64px;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Initial Ceremonial Welcome Gate & Unlock Transition
+   ---------------------------------------------------------------------------- */
+.app-root.app-locked .canvas-viewport {
+  pointer-events: none;
+}
+
+.app-root .stage-canvas {
+  transition: filter 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-root.app-locked .stage-canvas {
+  filter: blur(4px) brightness(0.64) saturate(0.95);
+  transform: scale(1.03);
+}
+
+.app-root.app-unlocked .top-floating-hud,
+.app-root.app-unlocked .bottom-floating-dock,
+.app-root.app-unlocked .stage-poetic-caption {
+  animation: unlockFadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes unlockFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-root.app-unlocked .stage-poetic-caption {
+  animation: unlockCaptionFade 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes unlockCaptionFade {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.app-root.app-locked .music-drawer {
+  top: 70px;
+  bottom: auto;
+  right: 24px;
+}
+
+.app-root.app-locked .music-autoplay-chip {
+  bottom: 22px;
+  right: 24px;
+}
+
+/* Quiet Session Check Veil */
+.auth-boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 12, 20, 0.74);
+  backdrop-filter: blur(10px);
+}
+
+.auth-boot-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.auth-boot-seal .brand-seal {
+  width: 52px;
+  height: 52px;
+  font-size: 1.08rem;
+  animation: gentleSealBreath 2.1s ease-in-out infinite;
+}
+
+.auth-boot-seal p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+@keyframes gentleSealBreath {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(242, 201, 119, 0.25);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 26px 4px rgba(242, 201, 119, 0.22);
+  }
+}
+
+/* Welcome Gate Layout */
+.welcome-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  animation: gateFadeIn 0.5s ease both;
+}
+
+@keyframes gateFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.welcome-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 24%, rgba(164, 52, 34, 0.16) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, rgba(14, 12, 19, 0.42) 0%, rgba(8, 10, 17, 0.84) 74%, rgba(6, 8, 14, 0.94) 100%);
+}
+
+.welcome-top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 28px;
+}
+
+.welcome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 15px 6px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 15, 19, 0.72);
+  border: 1px solid var(--border-gold);
+  backdrop-filter: blur(12px);
+}
+
+.welcome-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.welcome-brand-text strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-ivory);
+}
+
+.welcome-brand-text span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.welcome-music-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-gold);
+  background: rgba(20, 15, 19, 0.76);
+  color: var(--text-ivory);
+  font-size: 0.82rem;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.welcome-music-btn:hover {
+  border-color: var(--gold-bright);
+  background: rgba(34, 24, 27, 0.9);
+  transform: translateY(-1px);
+}
+
+.welcome-music-btn.active {
+  border-color: rgba(242, 201, 119, 0.62);
+  color: var(--gold-bright);
+}
+
+.welcome-music-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 8px rgba(110, 231, 183, 0.9);
+}
+
+/* Main Ceremonial Sanctuary Panel */
+.welcome-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 24px 36px;
+}
+
+.welcome-panel {
+  position: relative;
+  width: min(100%, 960px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(300px, 0.86fr);
+  border-radius: 26px;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(25, 17, 21, 0.88) 0%, rgba(15, 11, 17, 0.93) 100%);
+  border: 1px solid rgba(232, 192, 114, 0.34);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 32px 84px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 238, 204, 0.14);
+  animation: panelSettle 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panelSettle {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Subtle Traditional Corner Brackets */
+.welcome-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 3;
+  border-color: rgba(242, 201, 119, 0.45);
+  border-style: solid;
+  border-width: 0;
+}
+
+.welcome-corner.tl {
+  top: 12px;
+  left: 12px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-left-radius: 5px;
+}
+
+.welcome-corner.tr {
+  top: 12px;
+  right: 12px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  border-top-right-radius: 5px;
+}
+
+.welcome-corner.bl {
+  bottom: 12px;
+  left: 12px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  border-bottom-left-radius: 5px;
+}
+
+.welcome-corner.br {
+  bottom: 12px;
+  right: 12px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+  border-bottom-right-radius: 5px;
+}
+
+/* Left Column: Story & Unlock Preview */
+.welcome-story {
+  padding: 42px 42px 38px;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-kicker {
+  margin: 0 0 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--gold-bright);
+}
+
+.welcome-headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 3.8vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  color: #fdf3e1;
+}
+
+.welcome-lead {
+  margin: 14px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  max-width: 48ch;
+}
+
+.welcome-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(226, 184, 108, 0.16);
+  border-bottom: 1px solid rgba(226, 184, 108, 0.16);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(242, 201, 119, 0.9);
+}
+
+.welcome-meta-sep {
+  color: rgba(226, 184, 108, 0.45);
+}
+
+.welcome-unlock-section {
+  margin-top: 20px;
+}
+
+.welcome-unlock-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.welcome-unlock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-unlock-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(226, 184, 108, 0.1);
+}
+
+.welcome-unlock-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.welcome-item-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 9px;
+  background: rgba(242, 201, 119, 0.08);
+  border: 1px solid rgba(242, 201, 119, 0.22);
+  color: var(--gold-bright);
+}
+
+.welcome-item-copy {
+  min-width: 0;
+}
+
+.welcome-item-copy strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-ivory);
+  line-height: 1.3;
+}
+
+.welcome-item-copy p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Right Column: Ceremonial Sign-In Doorway */
+.welcome-doorway {
+  padding: 42px 36px 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-left: 1px solid rgba(226, 184, 108, 0.2);
+  background: linear-gradient(180deg, rgba(184, 44, 36, 0.11) 0%, rgba(18, 12, 16, 0.34) 100%);
+}
+
+.doorway-seal-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(242, 201, 119, 0.42);
+  background: rgba(242, 201, 119, 0.06);
+  margin-bottom: 18px;
+}
+
+.doorway-seal-core {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #c12b22, #7a1411);
+  border: 1.5px solid var(--gold-bright);
+  color: #fff3d4;
+  box-shadow: 0 8px 24px rgba(184, 44, 36, 0.4);
+}
+
+.doorway-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 600;
+  color: #fdf3e1;
+  line-height: 1.15;
+}
+
+.doorway-desc {
+  margin: 10px 0 24px;
+  font-size: 0.85rem;
+  line-height: 1.62;
+  color: var(--text-muted);
+  max-width: 30ch;
+}
+
+.btn-gate-google {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(242, 201, 119, 0.82);
+  background: linear-gradient(180deg, #fffaf0 0%, #f4e4c7 100%);
+  color: #1c1215;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-gate-google:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.46), 0 0 24px rgba(242, 201, 119, 0.22);
+  filter: brightness(1.03);
+}
+
+.btn-gate-google:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-gate-google:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.google-g-mark {
+  flex-shrink: 0;
+}
+
+.doorway-fallback-box {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(242, 201, 119, 0.32);
+  background: rgba(15, 11, 16, 0.72);
+  text-align: left;
+}
+
+.doorway-fallback-box p {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-ivory);
+}
+
+.doorway-fallback-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  text-decoration: none;
+}
+
+.doorway-fallback-link:hover {
+  text-decoration: underline;
+}
+
+.doorway-roles-note {
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(226, 184, 108, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+}
+
+.doorway-role-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.76rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.doorway-role-line svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.doorway-footnote {
+  margin: 18px 0 0;
+  font-size: 0.73rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+/* Welcome Gate Responsive */
+@media (max-width: 860px) {
+  .welcome-panel {
+    grid-template-columns: 1fr;
+    max-width: 580px;
+  }
+
+  .welcome-story {
+    padding: 32px 28px 26px;
+  }
+
+  .welcome-doorway {
+    padding: 28px 28px 32px;
+    border-left: none;
+    border-top: 1px solid rgba(226, 184, 108, 0.2);
+  }
+}
+
+@media (max-width: 560px) {
+  .welcome-top-bar {
+    padding: 14px 16px;
+  }
+
+  .welcome-stage {
+    padding: 4px 14px 28px;
+    align-items: flex-start;
+  }
+
+  .welcome-story {
+    padding: 26px 20px 22px;
+  }
+
+  .welcome-doorway {
+    padding: 24px 20px 26px;
+  }
+
+  .welcome-music-btn span:not(.welcome-music-dot) {
+    display: none;
+  }
+
+  .welcome-music-btn {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app-root.app-locked .music-drawer {
+    top: 64px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+
+  .app-root.app-locked .music-autoplay-chip {
+    bottom: 16px;
+    right: 14px;
   }
 }

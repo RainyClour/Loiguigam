@@ -25,12 +25,10 @@ import {
   Music,
   Flame,
   Plus,
-  LogIn,
   LogOut,
   Shield,
   Shuffle,
   ScrollText,
-  ExternalLink,
   Landmark,
   TreePine,
   Lamp,
@@ -38,9 +36,7 @@ import {
 import {
   auth,
   db,
-  getStandaloneUrl,
   handleFirestoreError,
-  isEmbeddedPreview,
   OperationType,
   signInWithGoogle,
   signOutUser,
@@ -64,6 +60,7 @@ import { WishDetailModal } from './components/WishDetailModal';
 import { AdminDrawer } from './components/AdminDrawer';
 import { FortuneModal } from './components/FortuneModal';
 import { MusicPlayer } from './components/MusicPlayer';
+import { WelcomeGate } from './components/WelcomeGate';
 
 function toMillis(ts: unknown): number {
   if (!ts) return Date.now();
@@ -120,8 +117,9 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Keyboard shortcuts (H to toggle Zen/Hide HUD, +/-/0 to zoom)
+  // Keyboard shortcuts (H to toggle Zen/Hide HUD, +/-/0 to zoom) — active once unlocked
   useEffect(() => {
+    if (!authReady || !user) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -142,7 +140,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scene]);
+  }, [scene, authReady, user]);
 
   // 1. Subscribe to public visible wishes (real-time across all users)
   useEffect(() => {
@@ -330,13 +328,27 @@ export const App: React.FC = () => {
   }, [showToast]);
 
   const handleSignInClick = async () => {
-    await ensureSignedIn();
+    const signedIn = await ensureSignedIn();
+    if (signedIn) {
+      soundscape.playChime(0.18, 3);
+      window.setTimeout(() => {
+        canvasRef.current?.launchFireworkBurst(2);
+      }, 280);
+    }
   };
 
   const handleSignOutClick = async () => {
     await signOutUser();
     setAdminOpen(false);
-    showToast('Đã đăng xuất tài khoản.');
+    setComposerOpen(false);
+    setEditingWish(null);
+    setSelectedWishId(null);
+    setFortuneOpen(false);
+    setPreviewFinaleStage(null);
+    setHideHud(false);
+    setMusicOpen(false);
+    setScene('cay-neu');
+    showToast('Đã đăng xuất. Đăng nhập lại để mở khóa không gian nhé.');
   };
 
   const handleSaveWish = async (payload: {
@@ -490,13 +502,18 @@ export const App: React.FC = () => {
     return auth.currentUser.getIdToken();
   }, []);
 
-  const showLiveFinale = stage.mode === 'finale';
-  const showPreviewFinale = !showLiveFinale && Boolean(previewFinaleStage);
+  const isUnlocked = Boolean(authReady && user);
+  const showLiveFinale = isUnlocked && stage.mode === 'finale';
+  const showPreviewFinale = isUnlocked && !showLiveFinale && Boolean(previewFinaleStage);
 
   return (
-    <div className={`app-root scene-${scene} ${hideHud ? 'hud-hidden' : ''}`}>
-      {/* Primary Interactive Visual Stage */}
-      {scene === 'trien-lam' ? (
+    <div
+      className={`app-root scene-${isUnlocked ? scene : 'cay-neu'} ${
+        hideHud && isUnlocked ? 'hud-hidden' : ''
+      } ${isUnlocked ? 'app-unlocked' : 'app-locked'}`}
+    >
+      {/* Primary Visual Stage: Ambient veiled Cây Nêu while locked, full interactive scenes once unlocked */}
+      {isUnlocked && scene === 'trien-lam' ? (
         <main className="exhibition-viewport">
           <ExhibitionGallery
             wishes={wishes}
@@ -510,19 +527,21 @@ export const App: React.FC = () => {
           />
         </main>
       ) : (
-        <main className="canvas-viewport">
+        <main className="canvas-viewport" aria-hidden={!isUnlocked}>
           <CayNeuCanvas
             ref={canvasRef}
-            scene={scene}
+            scene={isUnlocked && scene === 'den-long' ? 'den-long' : 'cay-neu'}
             wishes={wishes}
-            fireworksIntensity={stage.fireworksIntensity}
-            highlightedWishId={highlightedWishId}
-            onSelectWish={(w) => setSelectedWishId(w.id)}
+            fireworksIntensity={isUnlocked ? stage.fireworksIntensity : 'calm'}
+            highlightedWishId={isUnlocked ? highlightedWishId : null}
+            onSelectWish={(w) => {
+              if (isUnlocked) setSelectedWishId(w.id);
+            }}
             onZoomChange={(z) => setZoomLevel(z)}
           />
 
-          {/* Subtle Domain Watermark Title on Canvas (fades cleanly in Hide HUD mode) */}
-          {!hideHud && (
+          {/* Subtle Domain Watermark Title on Canvas (unlocked only, fades in Hide HUD mode) */}
+          {isUnlocked && !hideHud && (
             <div className="stage-poetic-caption" aria-hidden="true">
               <h1>
                 {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Ước Nguyện'}
@@ -534,7 +553,7 @@ export const App: React.FC = () => {
           )}
 
           {/* Subtle Empty State Prompt when no wishes yet */}
-          {!hideHud && wishes.length === 0 && (
+          {isUnlocked && !hideHud && wishes.length === 0 && (
             <div className="empty-tree-prompt">
               <p>Chưa có lời chúc nào trên Cây Nêu. Bạn treo tấm thẻ đầu tiên nhé.</p>
               <button
@@ -552,52 +571,76 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {/* Minimalist Floating Top Bar */}
-      {!hideHud && (
-        <header className="top-floating-hud">
-          <div className="brand-mark">
+      {/* Locked State: Quiet session check -> Ceremonial WelcomeGate */}
+      {!authReady && (
+        <div className="auth-boot-screen" role="status" aria-live="polite">
+          <div className="auth-boot-seal">
             <span className="brand-seal" aria-hidden="true">
               SSC
             </span>
-            <div className="brand-text">
-              <strong>Cây Nêu Ước Nguyện</strong>
-              <span>Đồng hành phát triển</span>
-            </div>
+            <p>Đang mở không gian xuân...</p>
           </div>
+        </div>
+      )}
 
-          <nav className="scene-switcher" aria-label="Chuyển đổi không gian chiêm ngưỡng">
-            <button
-              type="button"
-              id="nav-scene-cay-neu"
-              className={`scene-pill ${scene === 'cay-neu' ? 'active' : ''}`}
-              onClick={() => setScene('cay-neu')}
-            >
-              <TreePine size={15} />
-              <span>Cây Nêu</span>
-            </button>
-            <button
-              type="button"
-              id="nav-scene-den-long"
-              className={`scene-pill ${scene === 'den-long' ? 'active' : ''}`}
-              onClick={() => setScene('den-long')}
-            >
-              <Lamp size={15} />
-              <span>Đèn Lồng</span>
-            </button>
-            <button
-              type="button"
-              id="nav-scene-trien-lam"
-              className={`scene-pill ${scene === 'trien-lam' ? 'active' : ''}`}
-              onClick={() => setScene('trien-lam')}
-            >
-              <Landmark size={15} />
-              <span>Triển Lãm</span>
-            </button>
-          </nav>
+      {authReady && !user && (
+        <WelcomeGate
+          wishCount={wishes.length}
+          musicPlaying={musicPlaying}
+          musicOpen={musicOpen}
+          authBannerMsg={authBannerMsg}
+          authFallbackUrl={authFallbackUrl}
+          onSignIn={handleSignInClick}
+          onToggleMusicDrawer={() => setMusicOpen((prev) => !prev)}
+        />
+      )}
 
-          <div className="account-cluster">
-            {authReady && user ? (
-              <>
+      {/* Unlocked Main Experience: Top Floating HUD, Bottom Dock & Interactive Modals */}
+      {isUnlocked && user && (
+        <>
+          {!hideHud && (
+            <header className="top-floating-hud">
+              <div className="brand-mark">
+                <span className="brand-seal" aria-hidden="true">
+                  SSC
+                </span>
+                <div className="brand-text">
+                  <strong>Cây Nêu Ước Nguyện</strong>
+                  <span>Đồng hành phát triển</span>
+                </div>
+              </div>
+
+              <nav className="scene-switcher" aria-label="Chuyển đổi không gian chiêm ngưỡng">
+                <button
+                  type="button"
+                  id="nav-scene-cay-neu"
+                  className={`scene-pill ${scene === 'cay-neu' ? 'active' : ''}`}
+                  onClick={() => setScene('cay-neu')}
+                >
+                  <TreePine size={15} />
+                  <span>Cây Nêu</span>
+                </button>
+                <button
+                  type="button"
+                  id="nav-scene-den-long"
+                  className={`scene-pill ${scene === 'den-long' ? 'active' : ''}`}
+                  onClick={() => setScene('den-long')}
+                >
+                  <Lamp size={15} />
+                  <span>Đèn Lồng</span>
+                </button>
+                <button
+                  type="button"
+                  id="nav-scene-trien-lam"
+                  className={`scene-pill ${scene === 'trien-lam' ? 'active' : ''}`}
+                  onClick={() => setScene('trien-lam')}
+                >
+                  <Landmark size={15} />
+                  <span>Triển Lãm</span>
+                </button>
+              </nav>
+
+              <div className="account-cluster">
                 {isAdmin ? (
                   <button
                     type="button"
@@ -646,248 +689,224 @@ export const App: React.FC = () => {
                     <LogOut size={14} />
                   </button>
                 </div>
-              </>
-            ) : (
-              <button
-                type="button"
-                id="btn-google-signin"
-                className="hud-signin-pill"
-                onClick={handleSignInClick}
-              >
-                <LogIn size={14} />
-                <span>Đăng nhập Google</span>
-              </button>
-            )}
-          </div>
-        </header>
-      )}
+              </div>
+            </header>
+          )}
 
-      {/* Auth Fallback Banner (for embedded preview iframe or blocked popup) */}
-      {!hideHud && (authBannerMsg || isEmbeddedPreview()) && !user && (
-        <div className="auth-notice-float" role="alert">
-          <span>
-            {authBannerMsg ||
-              'Để đăng nhập nhanh bằng Google và lưu phiên tự động, hãy mở trang trong trình duyệt.'}
-          </span>
-          <a
-            href={authFallbackUrl || getStandaloneUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="auth-notice-link"
-          >
-            Open in Browser to Sign In <ExternalLink size={13} />
-          </a>
-        </div>
-      )}
-
-      {/* Primary Floating CTA & Minimal Utility Dock (Bottom) */}
-      {!hideHud ? (
-        <div className="bottom-floating-dock">
-          <div className="dock-left-group">
-            <button
-              type="button"
-              id="btn-write-wish"
-              className="btn-ceremonial-primary dock-cta"
-              onClick={() => {
-                setEditingWish(null);
-                setComposerError(null);
-                setComposerOpen(true);
-              }}
-            >
-              <Sparkles size={16} />
-              <span>Gửi Điều Ước</span>
-            </button>
-
-            <button
-              type="button"
-              className="hud-circle-btn"
-              onClick={() => setFortuneOpen(true)}
-              title="Gieo Quẻ Khích Lệ Đầu Xuân SSC"
-              aria-label="Gieo quẻ đầu xuân"
-            >
-              <ScrollText size={16} />
-            </button>
-
-            <button
-              type="button"
-              className="hud-circle-btn"
-              onClick={handleRandomWish}
-              title="Ngẫu nhiên 1 điều ước"
-              aria-label="Xem ngẫu nhiên một điều ước"
-            >
-              <Shuffle size={16} />
-            </button>
-          </div>
-
-          <div className="dock-right-group">
-            {scene !== 'trien-lam' && (
-              <>
-                <div className="zoom-pill-group" role="group" aria-label="Điều khiển phóng to thu nhỏ">
-                  <button
-                    type="button"
-                    className="hud-circle-btn"
-                    onClick={() => canvasRef.current?.zoomOut()}
-                    title="Thu nhỏ (-)"
-                    aria-label="Thu nhỏ"
-                  >
-                    <ZoomOut size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="zoom-readout-btn"
-                    onClick={() => canvasRef.current?.resetView()}
-                    title="Đặt lại góc nhìn (0)"
-                  >
-                    {Math.round(zoomLevel * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    className="hud-circle-btn"
-                    onClick={() => canvasRef.current?.zoomIn()}
-                    title="Phóng to (+)"
-                    aria-label="Phóng to"
-                  >
-                    <ZoomIn size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="hud-circle-btn"
-                    onClick={() => canvasRef.current?.resetView()}
-                    title="Đưa về trung tâm"
-                    aria-label="Đặt lại khung nhìn"
-                  >
-                    <RotateCcw size={14} />
-                  </button>
-                </div>
+          {/* Primary Floating CTA & Minimal Utility Dock (Bottom) */}
+          {!hideHud ? (
+            <div className="bottom-floating-dock">
+              <div className="dock-left-group">
+                <button
+                  type="button"
+                  id="btn-write-wish"
+                  className="btn-ceremonial-primary dock-cta"
+                  onClick={() => {
+                    setEditingWish(null);
+                    setComposerError(null);
+                    setComposerOpen(true);
+                  }}
+                >
+                  <Sparkles size={16} />
+                  <span>Gửi Điều Ước</span>
+                </button>
 
                 <button
                   type="button"
-                  id="btn-launch-fireworks"
-                  className="hud-circle-btn accent"
-                  onClick={() => canvasRef.current?.launchFireworkBurst(4)}
-                  title="Bắn pháo hoa đón xuân"
-                  aria-label="Bắn pháo hoa"
+                  className="hud-circle-btn"
+                  onClick={() => setFortuneOpen(true)}
+                  title="Gieo Quẻ Khích Lệ Đầu Xuân SSC"
+                  aria-label="Gieo quẻ đầu xuân"
                 >
-                  <Flame size={16} />
+                  <ScrollText size={16} />
                 </button>
-              </>
-            )}
 
+                <button
+                  type="button"
+                  className="hud-circle-btn"
+                  onClick={handleRandomWish}
+                  title="Ngẫu nhiên 1 điều ước"
+                  aria-label="Xem ngẫu nhiên một điều ước"
+                >
+                  <Shuffle size={16} />
+                </button>
+              </div>
+
+              <div className="dock-right-group">
+                {scene !== 'trien-lam' && (
+                  <>
+                    <div
+                      className="zoom-pill-group"
+                      role="group"
+                      aria-label="Điều khiển phóng to thu nhỏ"
+                    >
+                      <button
+                        type="button"
+                        className="hud-circle-btn"
+                        onClick={() => canvasRef.current?.zoomOut()}
+                        title="Thu nhỏ (-)"
+                        aria-label="Thu nhỏ"
+                      >
+                        <ZoomOut size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="zoom-readout-btn"
+                        onClick={() => canvasRef.current?.resetView()}
+                        title="Đặt lại góc nhìn (0)"
+                      >
+                        {Math.round(zoomLevel * 100)}%
+                      </button>
+                      <button
+                        type="button"
+                        className="hud-circle-btn"
+                        onClick={() => canvasRef.current?.zoomIn()}
+                        title="Phóng to (+)"
+                        aria-label="Phóng to"
+                      >
+                        <ZoomIn size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="hud-circle-btn"
+                        onClick={() => canvasRef.current?.resetView()}
+                        title="Đưa về trung tâm"
+                        aria-label="Đặt lại khung nhìn"
+                      >
+                        <RotateCcw size={14} />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      id="btn-launch-fireworks"
+                      className="hud-circle-btn accent"
+                      onClick={() => canvasRef.current?.launchFireworkBurst(4)}
+                      title="Bắn pháo hoa đón xuân"
+                      aria-label="Bắn pháo hoa"
+                    >
+                      <Flame size={16} />
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  id="btn-music-player"
+                  className={`hud-circle-btn hud-music-btn ${musicOpen || musicPlaying ? 'active' : ''}`}
+                  onClick={() => setMusicOpen((prev) => !prev)}
+                  title="Nhạc nền ngày Tết (YouTube & Spotify)"
+                  aria-label="Mở trình phát nhạc YouTube và Spotify"
+                >
+                  <Music size={16} />
+                  {musicPlaying && <span className="music-live-dot" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-hide-hud"
+                  className="hud-circle-btn"
+                  onClick={() => setHideHud(true)}
+                  title="Ẩn giao diện để chiêm ngưỡng toàn cảnh (Phím H)"
+                  aria-label="Ẩn giao diện"
+                >
+                  <EyeOff size={16} />
+                </button>
+              </div>
+            </div>
+          ) : (
             <button
               type="button"
-              id="btn-music-player"
-              className={`hud-circle-btn hud-music-btn ${musicOpen || musicPlaying ? 'active' : ''}`}
-              onClick={() => setMusicOpen((prev) => !prev)}
-              title="Nhạc nền ngày Tết (YouTube & Spotify)"
-              aria-label="Mở trình phát nhạc YouTube và Spotify"
+              id="btn-restore-hud"
+              className="zen-restore-pill"
+              onClick={() => setHideHud(false)}
+              title="Hiện lại giao diện (Phím H)"
             >
-              <Music size={16} />
-              {musicPlaying && <span className="music-live-dot" aria-hidden="true" />}
+              <Eye size={15} />
+              <span>Hiện giao diện</span>
             </button>
+          )}
 
-            <button
-              type="button"
-              id="btn-hide-hud"
-              className="hud-circle-btn"
-              onClick={() => setHideHud(true)}
-              title="Ẩn giao diện để chiêm ngưỡng toàn cảnh (Phím H)"
-              aria-label="Ẩn giao diện"
-            >
-              <EyeOff size={16} />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          id="btn-restore-hud"
-          className="zen-restore-pill"
-          onClick={() => setHideHud(false)}
-          title="Hiện lại giao diện (Phím H)"
-        >
-          <Eye size={15} />
-          <span>Hiện giao diện</span>
-        </button>
+          {/* Modals & Drawers */}
+          <WishComposerModal
+            open={composerOpen}
+            editingWish={editingWish}
+            defaultAuthorName={profile?.nickname || profile?.displayName || user.displayName || ''}
+            isSignedIn={Boolean(user)}
+            submitting={composerSubmitting}
+            authFallbackUrl={authFallbackUrl}
+            errorMessage={composerError}
+            onClose={() => {
+              setComposerOpen(false);
+              setEditingWish(null);
+              setComposerError(null);
+            }}
+            onSubmit={handleSaveWish}
+          />
+
+          <WishDetailModal
+            wish={selectedWish}
+            currentUid={user.uid}
+            isBlessed={Boolean(selectedWish && blessedWishIds.has(selectedWish.id))}
+            blessingLoading={blessingLoading}
+            onClose={() => setSelectedWishId(null)}
+            onBless={handleBlessWish}
+            onEdit={(w) => {
+              setSelectedWishId(null);
+              setEditingWish(w);
+              setComposerError(null);
+              setComposerOpen(true);
+            }}
+            onDelete={handleDeleteWish}
+          />
+
+          <AdminDrawer
+            open={adminOpen}
+            stage={stage}
+            getToken={getIdToken}
+            onClose={() => setAdminOpen(false)}
+            onPreviewFinale={(draft) => {
+              setAdminOpen(false);
+              setPreviewFinaleStage(draft);
+            }}
+            onNotify={showToast}
+          />
+
+          <FortuneModal
+            open={fortuneOpen}
+            onClose={() => setFortuneOpen(false)}
+            onUseAsInspiration={() => {
+              setEditingWish(null);
+              setComposerOpen(true);
+            }}
+          />
+
+          {/* Real-time Admin-Triggered Grand Climax Finale (or Local Admin Preview) */}
+          {(showLiveFinale || showPreviewFinale) && (
+            <GrandFinaleOverlay
+              stage={showLiveFinale ? stage : previewFinaleStage!}
+              wishes={wishes}
+              isPreview={showPreviewFinale}
+              isAdmin={isAdmin}
+              soundOn={soundOn}
+              onToggleSound={handleToggleSound}
+              onClosePreview={() => setPreviewFinaleStage(null)}
+              onAdminEndFinale={handleAdminEndFinale}
+            />
+          )}
+        </>
       )}
 
-      {/* Persistent YouTube & Spotify Background Music Player */}
+      {/* Persistent YouTube & Spotify Background Music Player (seamless across gate & unlocked scenes) */}
       <MusicPlayer
         open={musicOpen}
-        hideHud={hideHud}
+        hideHud={isUnlocked ? hideHud : false}
         chimesOn={soundOn}
         onClose={() => setMusicOpen(false)}
         onToggleChimes={handleToggleSound}
         onPlaybackChange={setMusicPlaying}
         onNotify={showToast}
       />
-
-      {/* Modals & Drawers */}
-      <WishComposerModal
-        open={composerOpen}
-        editingWish={editingWish}
-        defaultAuthorName={profile?.nickname || profile?.displayName || user?.displayName || ''}
-        isSignedIn={Boolean(user)}
-        submitting={composerSubmitting}
-        authFallbackUrl={authFallbackUrl}
-        errorMessage={composerError}
-        onClose={() => {
-          setComposerOpen(false);
-          setEditingWish(null);
-          setComposerError(null);
-        }}
-        onSubmit={handleSaveWish}
-      />
-
-      <WishDetailModal
-        wish={selectedWish}
-        currentUid={user?.uid || null}
-        isBlessed={Boolean(selectedWish && blessedWishIds.has(selectedWish.id))}
-        blessingLoading={blessingLoading}
-        onClose={() => setSelectedWishId(null)}
-        onBless={handleBlessWish}
-        onEdit={(w) => {
-          setSelectedWishId(null);
-          setEditingWish(w);
-          setComposerError(null);
-          setComposerOpen(true);
-        }}
-        onDelete={handleDeleteWish}
-      />
-
-      <AdminDrawer
-        open={adminOpen}
-        stage={stage}
-        getToken={getIdToken}
-        onClose={() => setAdminOpen(false)}
-        onPreviewFinale={(draft) => {
-          setAdminOpen(false);
-          setPreviewFinaleStage(draft);
-        }}
-        onNotify={showToast}
-      />
-
-      <FortuneModal
-        open={fortuneOpen}
-        onClose={() => setFortuneOpen(false)}
-        onUseAsInspiration={() => {
-          setEditingWish(null);
-          setComposerOpen(true);
-        }}
-      />
-
-      {/* Real-time Admin-Triggered Grand Climax Finale (or Local Admin Preview) */}
-      {(showLiveFinale || showPreviewFinale) && (
-        <GrandFinaleOverlay
-          stage={showLiveFinale ? stage : previewFinaleStage!}
-          wishes={wishes}
-          isPreview={showPreviewFinale}
-          isAdmin={isAdmin}
-          soundOn={soundOn}
-          onToggleSound={handleToggleSound}
-          onClosePreview={() => setPreviewFinaleStage(null)}
-          onAdminEndFinale={handleAdminEndFinale}
-        />
-      )}
 
       {/* Ephemeral Toast Notification */}
       {toast && (
