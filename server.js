@@ -468,12 +468,172 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       pinned: false,
       isOfficial: true,
     },
+    {
+      authorName: 'Minh Khôi',
+      message:
+        'Chúc mọi người năm mới thi đâu đậu đó, không bị lệch tủ phút chót và lúc nhận điểm đều thấy vui.',
+      emoji: '🎓',
+      category: 'effort',
+      cardColor: 'vermilion',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Thảo Vy',
+      message:
+        'Mong năm nay bớt thức khuya chạy deadline, ngủ trước 12 giờ nhiều hơn và vẫn hoàn thành xong mục tiêu học bổng.',
+      emoji: '🌙',
+      category: 'dream',
+      cardColor: 'gold',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Nhóm ôn IELTS',
+      message:
+        'Đầu năm treo lời hứa mỗi ngày nghe một bài, học 15 từ mới và giữ chuỗi tới giữa năm đi thi cho gọn.',
+      emoji: '🎯',
+      category: 'effort',
+      cardColor: 'jade',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Hoàng Nam',
+      message:
+        'Chúc ba mẹ năm mới mạnh khỏe, đỡ lo nghĩ nhiều. Mình sẽ cố gắng tự lập hơn để gia đình yên tâm.',
+      emoji: '❤️',
+      category: 'peace',
+      cardColor: 'blossom',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Lan Anh',
+      message:
+        'Nhớ mấy tối mưa cả đám ngồi phòng học SSC vừa gõ bài vừa kể chuyện phiếm lúc nghỉ giải lao. Mong năm nay vẫn đông vui như vậy.',
+      emoji: '✨',
+      category: 'memory',
+      cardColor: 'ivory',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Đức Thịnh',
+      message:
+        'Chúc cộng đồng SSC ngày càng có thêm nhiều thành viên chăm chỉ, giúp nhau học tiến bộ mà vẫn giữ được không khí thân thiện.',
+      emoji: '🍀',
+      category: 'ssc',
+      cardColor: 'vermilion',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Quỳnh Như',
+      message:
+        'Năm nay mong mình bớt tự tạo áp lực quá mức, biết nghỉ đúng lúc và không bỏ dở mấy kế hoạch đã ghi ra đầu năm.',
+      emoji: '🕊️',
+      category: 'peace',
+      cardColor: 'ivory',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Gia Huy',
+      message:
+        'Ước năm mới đọc xong ít nhất 10 cuốn sách, tập thể dục đều ba buổi mỗi tuần và bớt cầm điện thoại trước khi ngủ.',
+      emoji: '💪',
+      category: 'dream',
+      cardColor: 'jade',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Phương Linh',
+      message:
+        'Chúc các bạn lớp 12 và các anh chị sắp tốt nghiệp năm nay vượt qua kỳ thi lớn nhẹ nhàng, chọn được hướng đi mình thích.',
+      emoji: '🌟',
+      category: 'effort',
+      cardColor: 'gold',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Trung Kiên',
+      message:
+        'Cảm ơn mấy bạn trong nhóm đã chỉ bài cho mình suốt học kỳ vừa rồi. Năm mới chúc mọi người gặp nhiều chuyện may mắn.',
+      emoji: '🧧',
+      category: 'memory',
+      cardColor: 'vermilion',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Ngọc Hân',
+      message:
+        'Đầu xuân chúc cả nhà SSC ăn Tết vui, nhận nhiều lì xì rồi ra giêng quay lại bàn học đầy năng lượng nhé.',
+      emoji: '🌼',
+      category: 'ssc',
+      cardColor: 'blossom',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Tuấn Anh',
+      message:
+        'Năm nay mình đặt mục tiêu học chắc lập trình và làm xong một dự án nhỏ cho riêng mình trước tháng 9.',
+      emoji: '🔥',
+      category: 'effort',
+      cardColor: 'jade',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Bảo Trân',
+      message:
+        'Mong năm mới mọi chuyện trong nhà đều êm ấm, đi học đi làm suôn sẻ và gặp được những người bạn tốt bụng.',
+      emoji: '🎏',
+      category: 'peace',
+      cardColor: 'gold',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Nhật Minh',
+      message:
+        'Hẹn cuối năm quay lại đọc tấm thẻ này xem mình đã sửa được tính hay trì hoãn chưa. Cố lên tôi ơi.',
+      emoji: '🎋',
+      category: 'dream',
+      cardColor: 'ivory',
+      pinned: false,
+      isOfficial: true,
+    },
+    {
+      authorName: 'Góc SSC giao thừa',
+      message:
+        'Chúc mừng năm mới toàn thể SSC. Dù mục tiêu của bạn năm nay lớn hay nhỏ, chỉ cần mỗi ngày làm một chút thì cuối năm nhìn lại cũng sẽ thấy đáng.',
+      emoji: '🎆',
+      category: 'ssc',
+      cardColor: 'vermilion',
+      pinned: false,
+      isOfficial: true,
+    },
   ];
 
   try {
+    const existingSnap = await adminDb.collection('wishes').limit(300).get();
+    const existingMessages = new Set(
+      existingSnap.docs.map((d) => String(d.data()?.message || '').trim()),
+    );
+    const toInsert = starterWishes.filter((item) => !existingMessages.has(item.message.trim()));
+
+    if (toInsert.length === 0) {
+      return res.status(200).json({ ok: true, count: 0, message: 'Cả 20 lời chúc mở màn đã có sẵn trên Cây Nêu.' });
+    }
+
     const batch = adminDb.batch();
     const now = FieldValue.serverTimestamp();
-    for (const item of starterWishes) {
+    for (const item of toInsert) {
       const ref = adminDb.collection('wishes').doc();
       batch.set(ref, {
         ownerId: req.user.uid,
@@ -492,7 +652,7 @@ app.post('/api/admin/seed', apiWriteLimiter, requireAdmin, async (req, res) => {
       });
     }
     await batch.commit();
-    return res.status(201).json({ ok: true, count: starterWishes.length });
+    return res.status(201).json({ ok: true, count: toInsert.length });
   } catch (err) {
     console.error('Seed wishes error:', err);
     return res.status(500).json({ error: 'Không thể khởi tạo lời chúc mở màn.' });

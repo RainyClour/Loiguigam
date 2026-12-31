@@ -2,18 +2,19 @@
 
 Trang web kết hợp truyền thống dựng cây nêu ngày Tết của Việt Nam với phong tục treo thẻ điều ước đầu năm của Nhật Bản. Thành viên SSC có thể gửi lời chúc, lưu lại kỉ niệm và xem trình chiếu pháo hoa cùng nhau.
 
-Link chạy trực tiếp: https://cay-neu-ssc-525121720288.asia-east1.run.app
+Link ngắn: https://cay-neu-ssc.cloud.run
+Link dự phòng: https://cay-neu-ssc-525121720288.asia-east1.run.app
 
 ## Các chức năng chính
 
 Ứng dụng có ba không gian chuyển đổi trực tiếp:
 - Cây Nêu: thân tre đung đưa cùng đèn lồng đỉnh, vòng khánh đất, phướn SSC, hoa mai hoa đào rơi và các thẻ điều ước cập nhật theo thời gian thực. Bấm vào bầu trời để bắn pháo hoa hoặc bấm vào từng thẻ để đọc.
 - Đèn Lồng: các thẻ lời chúc biến thành đèn trời bay lên trên mặt nước đêm.
-- Triển Lãm: giới thiệu ý nghĩa Cây Nêu ngày Tết, trưng bày lời chúc được ghim, hỗ trợ lọc theo chủ đề, tìm kiếm, xem trình chiếu và gieo quẻ đầu năm.
+- Triển Lãm: giới thiệu ý nghĩa Cây Nêu ngày Tết, trưng bày lời chúc được ghim, hỗ trợ lọc theo chủ đề, tìm kiếm, xem trình chiếu và gieo 36 quẻ đầu năm khác nhau.
 
 Mọi lời chúc, biểu tượng và lượt chúc lành được lưu và đồng bộ theo thời gian thực. Người dùng đăng nhập bằng tài khoản Google và trình duyệt tự giữ phiên cho lần quay lại sau.
 
-Tài khoản quản trị (`seltstudycommunity@gmail.com`) có bảng điều khiển riêng để ghim, ẩn, hiện, xóa lời chúc, đăng thông báo từ SSC và bật chế độ trình chiếu cao trào đồng bộ toàn bộ lời chúc kèm pháo hoa trên màn hình của mọi người.
+Tài khoản quản trị (`seltstudycommunity@gmail.com`) có nút **Admin** ở góc trên bên phải để ghim, ẩn, hiện, xóa lời chúc, thêm nhanh bộ 20 lời chúc mở màn, cấp quyền quản trị cho thành viên khác và bật chế độ trình chiếu cao trào đồng bộ toàn bộ lời chúc kèm pháo hoa trên màn hình của mọi người.
 
 Giao diện có nút ẩn toàn bộ thanh công cụ (phím `H`), phóng to thu nhỏ (`+`, `-`, `0` hoặc cuộn chuột), bật tắt âm thanh chuông gió và tải từng thẻ lời chúc thành ảnh PNG.
 

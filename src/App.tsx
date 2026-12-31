@@ -597,18 +597,39 @@ export const App: React.FC = () => {
           </nav>
 
           <div className="account-cluster">
-            {isAdmin && (
-              <button
-                type="button"
-                id="btn-open-admin"
-                className="hud-admin-pill"
-                onClick={() => setAdminOpen(true)}
-                title="Bảng điều khiển Quản trị SSC & Cao trào"
-              >
-                <Shield size={14} />
-                <span>Admin</span>
-              </button>
-            )}
+            <button
+              type="button"
+              id="btn-open-admin"
+              className="hud-admin-pill"
+              onClick={async () => {
+                if (isAdmin) {
+                  setAdminOpen(true);
+                  return;
+                }
+                if (!user) {
+                  const signedIn = await ensureSignedIn();
+                  if (!signedIn) return;
+                  if (
+                    signedIn.emailVerified &&
+                    (signedIn.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL
+                  ) {
+                    setAdminOpen(true);
+                    return;
+                  }
+                  showToast(
+                    `Tài khoản ${signedIn.email || 'hiện tại'} chưa có quyền quản trị. Hãy đăng nhập bằng ${BOOTSTRAP_ADMIN_EMAIL}.`,
+                  );
+                  return;
+                }
+                showToast(
+                  `Chỉ tài khoản quản trị (${BOOTSTRAP_ADMIN_EMAIL} hoặc thành viên được cấp quyền) mới mở được mục này.`,
+                );
+              }}
+              title="Mở bảng quản trị SSC"
+            >
+              <Shield size={14} />
+              <span>Admin</span>
+            </button>
 
             {authReady && user ? (
               <div className="user-signed-pill">

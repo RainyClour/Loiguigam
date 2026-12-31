@@ -23,7 +23,10 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
     setShaking(true);
     soundscape.playChime(0.14, 3);
     window.setTimeout(() => {
-      const next = Math.floor(Math.random() * SSC_SPRING_FORTUNES.length);
+      let next = Math.floor(Math.random() * SSC_SPRING_FORTUNES.length);
+      if (SSC_SPRING_FORTUNES.length > 1 && next === fortuneIdx) {
+        next = (next + 1 + Math.floor(Math.random() * (SSC_SPRING_FORTUNES.length - 1))) % SSC_SPRING_FORTUNES.length;
+      }
       setFortuneIdx(next);
       setShaking(false);
       soundscape.playWishCelebration();
@@ -37,7 +40,7 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
       <div className="modal-sheet fortune-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <p className="modal-eyebrow">GIEO QUẺ ĐẦU NĂM</p>
+            <p className="modal-eyebrow">GIEO QUẺ ĐẦU NĂM ({SSC_SPRING_FORTUNES.length} QUẺ)</p>
             <h2>Rút một lời nhắn đầu năm từ SSC</h2>
           </div>
           <button type="button" className="icon-pill-btn" onClick={onClose} aria-label="Đóng gieo quẻ">
@@ -58,8 +61,8 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
                 <div className="fortune-cylinder">SSC</div>
               </div>
               <p className="fortune-intro">
-                Lắc ống xăm để rút ngẫu nhiên một lời nhắn đầu năm về chuyện học hành và giữ sức
-                khỏe.
+                Lắc ống xăm gồm {SSC_SPRING_FORTUNES.length} quẻ khác nhau để rút ngẫu nhiên một
+                lời nhắn đầu năm về chuyện học hành và giữ sức khỏe.
               </p>
               <button
                 type="button"
@@ -73,7 +76,9 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
             </div>
           ) : (
             <div className="fortune-slip-reveal">
-              <span className="fortune-code">{fortune.code}</span>
+              <span className="fortune-code">
+                {fortune.code} / {SSC_SPRING_FORTUNES.length}
+              </span>
               <h3>{fortune.title}</h3>
               <blockquote className="fortune-verse">{fortune.verse}</blockquote>
               <p className="fortune-meaning">{fortune.meaning}</p>

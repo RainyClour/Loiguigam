@@ -213,8 +213,12 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
   const handleSeedStarters = async () => {
     setBusyAction(true);
     try {
-      await authFetch('/api/admin/seed', { method: 'POST' });
-      onNotify('Đã thêm 5 lời chúc mở màn lên Cây Nêu.');
+      const res = await authFetch('/api/admin/seed', { method: 'POST' });
+      onNotify(
+        res.count > 0
+          ? `Đã thêm ${res.count} lời chúc mở màn lên Cây Nêu.`
+          : res.message || 'Các lời chúc mở màn đã có sẵn trên Cây Nêu.',
+      );
       await loadAdminData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Không thể thêm lời chúc mở màn.');
@@ -503,7 +507,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     disabled={busyAction}
                     onClick={handleSeedStarters}
                   >
-                    <Sparkles size={15} /> Thêm 5 lời chúc mở màn
+                    <Sparkles size={15} /> Thêm 20 lời chúc mở màn
                   </button>
                 </div>
               </form>
