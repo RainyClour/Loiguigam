@@ -149,6 +149,10 @@ button {
   color: var(--text-ivory);
 }
 
+.empty-tree-prompt .btn-ceremonial-primary {
+  white-space: nowrap;
+}
+
 /* ----------------------------------------------------------------------------
    Top Floating Minimalist HUD
    ---------------------------------------------------------------------------- */
@@ -158,9 +162,9 @@ button {
   left: 20px;
   right: 20px;
   z-index: 30;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   pointer-events: none;
 }
@@ -170,15 +174,17 @@ button {
 }
 
 .brand-mark {
+  justify-self: start;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px 7px 8px;
+  padding: 6px 14px 6px 7px;
   border-radius: var(--radius-pill);
   background: var(--surface-glass);
   border: 1px solid var(--border-gold);
   backdrop-filter: blur(14px);
   box-shadow: var(--shadow-soft);
+  white-space: nowrap;
 }
 
 .brand-seal {
@@ -186,6 +192,7 @@ button {
   place-items: center;
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: linear-gradient(145deg, #c12b22, #7d1512);
   border: 1.5px solid var(--gold-bright);
@@ -214,6 +221,7 @@ button {
 }
 
 .scene-switcher {
+  justify-self: center;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -223,6 +231,7 @@ button {
   border: 1px solid var(--border-gold);
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow-soft);
+  white-space: nowrap;
 }
 
 .scene-pill {
@@ -236,6 +245,8 @@ button {
   border-radius: var(--radius-pill);
   font-size: 0.84rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -251,18 +262,21 @@ button {
 }
 
 .account-cluster {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-.hud-admin-pill,
+.hud-role-pill,
 .hud-signin-pill,
 .user-signed-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
   background: var(--surface-glass);
   border: 1px solid var(--border-gold);
@@ -271,29 +285,58 @@ button {
   font-weight: 500;
   color: var(--text-ivory);
   box-shadow: var(--shadow-soft);
-  transition: border-color 0.2s ease, background 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.16s ease;
 }
 
 .hud-admin-pill {
-  background: rgba(195, 138, 50, 0.2);
-  border-color: var(--border-gold-strong);
-  color: var(--gold-bright);
+  background: linear-gradient(145deg, rgba(198, 142, 48, 0.26), rgba(128, 84, 22, 0.28));
+  border-color: rgba(242, 201, 119, 0.62);
+  color: #f8d98c;
+  font-weight: 600;
 }
 
-.hud-admin-pill:hover,
+.hud-admin-pill:hover {
+  border-color: #ffe39e;
+  background: linear-gradient(145deg, rgba(218, 160, 62, 0.34), rgba(145, 96, 26, 0.36));
+  transform: translateY(-1px);
+}
+
+.shield-icon-gold {
+  color: #f5ca69;
+  fill: rgba(245, 202, 105, 0.22);
+  flex-shrink: 0;
+}
+
+.hud-member-pill {
+  background: linear-gradient(145deg, rgba(182, 196, 214, 0.18), rgba(110, 122, 140, 0.22));
+  border-color: rgba(206, 218, 234, 0.46);
+  color: #e3ebf5;
+  font-weight: 500;
+  cursor: default;
+}
+
+.shield-icon-silver {
+  color: #d6e0ec;
+  fill: rgba(214, 224, 236, 0.24);
+  flex-shrink: 0;
+}
+
 .hud-signin-pill:hover {
   border-color: var(--gold-bright);
   background: rgba(242, 201, 119, 0.14);
 }
 
 .user-signed-pill {
-  padding: 5px 8px 5px 6px;
+  padding: 0 7px 0 6px;
 }
 
 .user-mini-avatar,
 .user-mini-fallback {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid var(--border-gold);
@@ -308,7 +351,7 @@ button {
 }
 
 .user-mini-name {
-  max-width: 120px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -320,6 +363,7 @@ button {
   place-items: center;
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.06);
@@ -1998,18 +2042,46 @@ button {
 }
 
 /* ----------------------------------------------------------------------------
-   Responsive Adaptation (Tablet & Mobile)
+   Responsive Adaptation (Compact Laptop, Tablet & Mobile)
    ---------------------------------------------------------------------------- */
-@media (max-width: 860px) {
+@media (max-width: 1140px) {
+  .brand-text span {
+    display: none;
+  }
+
+  .scene-pill {
+    padding: 7px 12px;
+    font-size: 0.81rem;
+  }
+
+  .user-mini-name {
+    max-width: 82px;
+  }
+
+  .hud-role-pill,
+  .hud-signin-pill {
+    padding: 0 11px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 920px) {
   .top-floating-hud {
+    display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     top: 12px;
     left: 12px;
     right: 12px;
+    gap: 10px;
   }
 
   .brand-text {
     display: none;
+  }
+
+  .brand-mark {
+    padding: 5px;
   }
 
   .scene-switcher {
@@ -2043,8 +2115,14 @@ button {
 @media (max-width: 560px) {
   .bottom-floating-dock {
     bottom: 14px;
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+
+  .dock-left-group,
+  .dock-right-group {
+    gap: 5px;
   }
 
   .dock-cta span {
@@ -2052,9 +2130,19 @@ button {
   }
 
   .dock-cta {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     padding: 0;
+  }
+
+  .hud-circle-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .zoom-pill-group .hud-circle-btn {
+    width: 30px;
+    height: 30px;
   }
 
   .zoom-readout-btn {
@@ -2076,5 +2164,15 @@ button {
   .scene-pill {
     padding: 7px 11px;
     font-size: 0.78rem;
+  }
+
+  .hud-role-pill {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+  }
+
+  .user-signed-pill {
+    height: 36px;
   }
 }

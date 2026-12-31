@@ -594,64 +594,57 @@ export const App: React.FC = () => {
           </nav>
 
           <div className="account-cluster">
-            <button
-              type="button"
-              id="btn-open-admin"
-              className="hud-admin-pill"
-              onClick={async () => {
-                if (isAdmin) {
-                  setAdminOpen(true);
-                  return;
-                }
-                if (!user) {
-                  const signedIn = await ensureSignedIn();
-                  if (!signedIn) return;
-                  if (signedIn.emailVerified && isAdminEmail(signedIn.email)) {
-                    setAdminOpen(true);
-                    return;
-                  }
-                  showToast(
-                    `Tài khoản ${signedIn.email || 'hiện tại'} chưa có quyền quản trị SSC.`,
-                  );
-                  return;
-                }
-                showToast(
-                  'Chỉ tài khoản quản trị SSC mới mở được bảng điều khiển này.',
-                );
-              }}
-              title="Mở bảng quản trị SSC"
-            >
-              <Shield size={14} />
-              <span>Admin</span>
-            </button>
-
             {authReady && user ? (
-              <div className="user-signed-pill">
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'Thành viên'}
-                    className="user-mini-avatar"
-                    referrerPolicy="no-referrer"
-                  />
+              <>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    id="btn-open-admin"
+                    className="hud-role-pill hud-admin-pill"
+                    onClick={() => setAdminOpen(true)}
+                    title="Mở bảng quản trị SSC"
+                  >
+                    <Shield size={14} className="shield-icon-gold" />
+                    <span>Admin</span>
+                  </button>
                 ) : (
-                  <span className="user-mini-fallback">
-                    {(user.displayName || 'S').slice(0, 1).toUpperCase()}
+                  <span
+                    id="badge-member-role"
+                    className="hud-role-pill hud-member-pill"
+                    title="Thành viên SSC"
+                  >
+                    <Shield size={14} className="shield-icon-silver" />
+                    <span>Thành viên</span>
                   </span>
                 )}
-                <span className="user-mini-name">
-                  {profile?.displayName || user.displayName || 'Thành viên'}
-                </span>
-                <button
-                  type="button"
-                  className="signout-mini-btn"
-                  onClick={handleSignOutClick}
-                  title="Đăng xuất"
-                  aria-label="Đăng xuất"
-                >
-                  <LogOut size={14} />
-                </button>
-              </div>
+
+                <div className="user-signed-pill">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'Thành viên'}
+                      className="user-mini-avatar"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="user-mini-fallback">
+                      {(user.displayName || 'S').slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="user-mini-name">
+                    {profile?.displayName || user.displayName || 'Thành viên'}
+                  </span>
+                  <button
+                    type="button"
+                    className="signout-mini-btn"
+                    onClick={handleSignOutClick}
+                    title="Đăng xuất"
+                    aria-label="Đăng xuất"
+                  >
+                    <LogOut size={14} />
+                  </button>
+                </div>
+              </>
             ) : (
               <button
                 type="button"
