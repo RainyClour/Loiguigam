@@ -33,12 +33,13 @@ app.set('trust proxy', 1);
 // ---------------------------------------------------------------------------
 const CSP_DIRECTIVES = [
   "default-src 'self'",
-  "script-src 'self' https://apis.google.com https://www.gstatic.com",
+  "script-src 'self' https://apis.google.com https://www.gstatic.com https://www.youtube.com https://s.ytimg.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com",
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com https://i.ytimg.com https://i.scdn.co",
   "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com",
-  `frame-src 'self' https://${firebaseConfig.authDomain} https://accounts.google.com`,
+  `frame-src 'self' https://${firebaseConfig.authDomain} https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com`,
+  "media-src 'self' https://*.youtube.com https://*.googlevideo.com https://open.spotify.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

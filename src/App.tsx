@@ -22,8 +22,7 @@ import {
   ZoomOut,
   RotateCcw,
   Sparkles,
-  Volume2,
-  VolumeX,
+  Music,
   Flame,
   Plus,
   LogIn,
@@ -64,6 +63,7 @@ import { WishComposerModal } from './components/WishComposerModal';
 import { WishDetailModal } from './components/WishDetailModal';
 import { AdminDrawer } from './components/AdminDrawer';
 import { FortuneModal } from './components/FortuneModal';
+import { MusicPlayer } from './components/MusicPlayer';
 
 function toMillis(ts: unknown): number {
   if (!ts) return Date.now();
@@ -82,6 +82,8 @@ export const App: React.FC = () => {
   const [hideHud, setHideHud] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [soundOn, setSoundOn] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicPlaying, setMusicPlaying] = useState(false);
 
   // Auth & Profile state
   const [user, setUser] = useState<User | null>(null);
@@ -773,12 +775,14 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className={`hud-circle-btn ${soundOn ? 'active' : ''}`}
-              onClick={handleToggleSound}
-              title={soundOn ? 'Tắt âm thanh xuân' : 'Bật âm thanh chuông gió & pháo hoa'}
-              aria-label="Bật tắt âm thanh"
+              id="btn-music-player"
+              className={`hud-circle-btn hud-music-btn ${musicOpen || musicPlaying ? 'active' : ''}`}
+              onClick={() => setMusicOpen((prev) => !prev)}
+              title="Nhạc nền ngày Tết (YouTube & Spotify)"
+              aria-label="Mở trình phát nhạc YouTube và Spotify"
             >
-              {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              <Music size={16} />
+              {musicPlaying && <span className="music-live-dot" aria-hidden="true" />}
             </button>
 
             <button
@@ -805,6 +809,17 @@ export const App: React.FC = () => {
           <span>Hiện giao diện</span>
         </button>
       )}
+
+      {/* Persistent YouTube & Spotify Background Music Player */}
+      <MusicPlayer
+        open={musicOpen}
+        hideHud={hideHud}
+        chimesOn={soundOn}
+        onClose={() => setMusicOpen(false)}
+        onToggleChimes={handleToggleSound}
+        onPlaybackChange={setMusicPlaying}
+        onNotify={showToast}
+      />
 
       {/* Modals & Drawers */}
       <WishComposerModal
