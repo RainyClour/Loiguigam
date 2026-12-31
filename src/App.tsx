@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   addDoc,
   collection,
@@ -558,11 +559,12 @@ export const App: React.FC = () => {
   const showPreviewFinale = isUnlocked && !showLiveFinale && Boolean(previewFinaleStage);
 
   return (
-    <div
-      className={`app-root scene-${isUnlocked ? scene : 'cay-neu'} ${
-        hideHud && isUnlocked ? 'hud-hidden' : ''
-      } ${isUnlocked ? 'app-unlocked' : 'app-locked'}`}
-    >
+    <MotionConfig reducedMotion="user">
+      <div
+        className={`app-root scene-${isUnlocked ? scene : 'cay-neu'} ${
+          hideHud && isUnlocked ? 'hud-hidden' : ''
+        } ${isUnlocked ? 'app-unlocked' : 'app-locked'}`}
+      >
       {/* Primary Visual Stage: Mounted once unlocked so pre-login stays lightweight on mobile */}
       {isUnlocked &&
         (scene === 'trien-lam' ? (
@@ -660,33 +662,37 @@ export const App: React.FC = () => {
               </div>
 
               <nav className="scene-switcher" aria-label="Chuyển đổi không gian chiêm ngưỡng">
-                <button
-                  type="button"
-                  id="nav-scene-cay-neu"
-                  className={`scene-pill ${scene === 'cay-neu' ? 'active' : ''}`}
-                  onClick={() => setScene('cay-neu')}
-                >
-                  <TreePine size={15} />
-                  <span>Cây Nêu</span>
-                </button>
-                <button
-                  type="button"
-                  id="nav-scene-den-long"
-                  className={`scene-pill ${scene === 'den-long' ? 'active' : ''}`}
-                  onClick={() => setScene('den-long')}
-                >
-                  <Lamp size={15} />
-                  <span>Đèn Lồng</span>
-                </button>
-                <button
-                  type="button"
-                  id="nav-scene-trien-lam"
-                  className={`scene-pill ${scene === 'trien-lam' ? 'active' : ''}`}
-                  onClick={() => setScene('trien-lam')}
-                >
-                  <Landmark size={15} />
-                  <span>Triển Lãm</span>
-                </button>
+                {(
+                  [
+                    { id: 'cay-neu', navId: 'nav-scene-cay-neu', label: 'Cây Nêu', Icon: TreePine },
+                    { id: 'den-long', navId: 'nav-scene-den-long', label: 'Đèn Lồng', Icon: Lamp },
+                    { id: 'trien-lam', navId: 'nav-scene-trien-lam', label: 'Triển Lãm', Icon: Landmark },
+                  ] as const
+                ).map(({ id, navId, label, Icon }) => {
+                  const active = scene === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      id={navId}
+                      className={`scene-pill ${active ? 'active' : ''}`}
+                      onClick={() => setScene(id)}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="scene-active-bg"
+                          className="scene-pill-bg"
+                          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="scene-pill-content">
+                        <Icon size={15} strokeWidth={1.6} />
+                        <span>{label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </nav>
 
               <div className="account-cluster">
@@ -907,6 +913,7 @@ export const App: React.FC = () => {
               setComposerOpen(true);
             }}
             onDelete={handleDeleteWish}
+            onNotify={showToast}
           />
 
           <AdminDrawer
@@ -928,6 +935,7 @@ export const App: React.FC = () => {
               setEditingWish(null);
               setComposerOpen(true);
             }}
+            onNotify={showToast}
           />
 
           {/* Real-time Admin-Triggered Grand Climax Finale (or Local Admin Preview) */}
@@ -963,12 +971,24 @@ export const App: React.FC = () => {
       {introActive && <OpeningIntro onComplete={() => setIntroActive(false)} />}
 
       {/* Ephemeral Toast Notification */}
-      {toast && (
-        <div className="toast-pill" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
-    </div>
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast}
+            className="toast-pill"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 };
 

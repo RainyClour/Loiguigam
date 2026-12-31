@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createTimeline, stagger } from 'animejs';
 import { soundscape } from '../audio';
 
 interface OpeningIntroProps {
@@ -68,8 +69,8 @@ const EXIT_DURATION_MS = 560;
 function getLoadingCaption(pct: number): string {
   if (pct < 32) return 'Bé dê đang dọn sân treo Cây Nêu...';
   if (pct < 68) return 'Đang thắp đèn lồng và gom lời chúc...';
-  if (pct < 95) return 'Sắp chạm đích rồi, chuẩn bị nổ pháo hoa...';
-  return 'Chạm đích rồi!';
+  if (pct < 95) return 'Sắp chạm đích, chuẩn bị nổ pháo hoa...';
+  return 'Chạm đích';
 }
 
 /** Hand-crafted cute chibi Tet goat with animated trotting legs, scarf & golden bell */
@@ -281,7 +282,39 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({ onComplete }) => {
   const finishedRef = useRef(false);
 
   const [phase, setPhase] = useState<IntroPhase>('loading');
+  const climaxRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
+
+  // Anime.js choreographed climax entrance when the goat triggers the explosion
+  useEffect(() => {
+    if (phase !== 'explode' || !climaxRef.current) return;
+    const mascot = climaxRef.current.querySelector('.intro-climax-mascot');
+    const items = climaxRef.current.querySelectorAll('.climax-stagger');
+    const tl = createTimeline({ defaults: { ease: 'outExpo' } });
+    if (mascot) {
+      tl.add(mascot, {
+        opacity: [0, 1],
+        scale: [0.6, 1],
+        translateY: [22, 0],
+        duration: 620,
+      });
+    }
+    if (items.length > 0) {
+      tl.add(
+        items,
+        {
+          opacity: [0, 1],
+          translateY: [18, 0],
+          delay: stagger(90),
+          duration: 580,
+        },
+        140,
+      );
+    }
+    return () => {
+      tl.pause();
+    };
+  }, [phase]);
 
   const triggerComplete = () => {
     if (finishedRef.current) return;
@@ -787,15 +820,15 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({ onComplete }) => {
 
       {/* Phase 2: Explosive Grand New Year Climax Reveal */}
       {(phase === 'explode' || phase === 'exit') && (
-        <div className="intro-climax-stage">
+        <div ref={climaxRef} className="intro-climax-stage">
           <div className="intro-climax-aura" aria-hidden="true" />
           <div className="intro-climax-mascot">
             <CuteRunningGoat celebrating />
           </div>
-          <p className="intro-climax-kicker">KHAI XUÂN RỰC RỠ CÙNG SSC</p>
-          <h1 className="intro-climax-title">Chúc Mừng Năm Mới</h1>
-          <p className="intro-climax-sub">
-            Cây Nêu Ước Nguyện đã sẵn sàng, cùng mở cổng bước vào nhé!
+          <p className="intro-climax-kicker climax-stagger">Khai xuân cùng SSC</p>
+          <h1 className="intro-climax-title climax-stagger">Chúc Mừng Năm Mới</h1>
+          <p className="intro-climax-sub climax-stagger">
+            Cây Nêu Ước Nguyện đã sẵn sàng, cùng mở cổng bước vào nhé
           </p>
         </div>
       )}

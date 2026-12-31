@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Music,
   Play,
@@ -492,210 +493,220 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
       )}
 
       {/* Compact Music Popover Drawer */}
-      {!hideHud && open && (
-        <aside
-          className="music-drawer"
-          role="dialog"
-          aria-label="Trình phát nhạc nền YouTube và Spotify"
-        >
-          <div className="music-drawer-head">
-            <div className="music-drawer-title">
-              <Music size={16} />
-              <div>
-                <strong>Nhạc nền ngày Tết</strong>
-                <span>Kết nối YouTube &amp; Spotify</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="icon-pill-btn"
-              onClick={onClose}
-              aria-label="Thu gọn trình phát nhạc"
-            >
-              <X size={15} />
-            </button>
-          </div>
-
-          {/* Source switcher: YouTube <-> Spotify */}
-          <div className="music-source-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={source === 'youtube'}
-              className={`music-source-tab ${source === 'youtube' ? 'active' : ''}`}
-              onClick={() => handleSwitchSource('youtube')}
-            >
-              YouTube
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={source === 'spotify'}
-              className={`music-source-tab ${source === 'spotify' ? 'active' : ''}`}
-              onClick={() => handleSwitchSource('spotify')}
-            >
-              Spotify
-            </button>
-          </div>
-
-          {/* YouTube View */}
-          {source === 'youtube' ? (
-            <div className="music-panel-body">
-              <div className="now-playing-card">
-                <div className="now-playing-info">
-                  <div className="now-playing-label">
-                    {ytPlaying ? 'ĐANG PHÁT NHẠC NỀN' : ytReady ? 'ĐANG TẠM DỪNG' : 'ĐANG TẢI NHẠC...'}
-                  </div>
-                  <div className="now-playing-title">{currentYtTrack.title}</div>
-                  <div className="now-playing-sub">{currentYtTrack.subtitle}</div>
+      <AnimatePresence>
+        {!hideHud && open && (
+          <motion.aside
+            className="music-drawer"
+            role="dialog"
+            aria-label="Trình phát nhạc nền YouTube và Spotify"
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="music-drawer-head">
+              <div className="music-drawer-title">
+                <Music size={16} strokeWidth={1.6} />
+                <div>
+                  <strong>Nhạc nền ngày Tết</strong>
+                  <span>Kết nối YouTube &amp; Spotify</span>
                 </div>
+              </div>
+              <button
+                type="button"
+                className="icon-pill-btn"
+                onClick={onClose}
+                aria-label="Thu gọn trình phát nhạc"
+              >
+                <X size={15} strokeWidth={1.6} />
+              </button>
+            </div>
 
-                <div className="music-transport-row">
-                  <button
-                    type="button"
-                    className="icon-pill-btn"
-                    onClick={() =>
-                      selectYouTubeTrack((ytIdx - 1 + ytTracks.length) % ytTracks.length)
-                    }
-                    aria-label="Bài trước"
-                  >
-                    <SkipBack size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="music-play-main-btn"
-                    onClick={togglePlayPause}
-                    aria-label={ytPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
-                  >
-                    {ytPlaying ? <Pause size={16} /> : <Play size={16} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-pill-btn"
-                    onClick={() => selectYouTubeTrack((ytIdx + 1) % ytTracks.length)}
-                    aria-label="Bài tiếp theo"
-                  >
-                    <SkipForward size={14} />
-                  </button>
+            {/* Source switcher: YouTube <-> Spotify */}
+            <div className="music-source-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={source === 'youtube'}
+                className={`music-source-tab ${source === 'youtube' ? 'active' : ''}`}
+                onClick={() => handleSwitchSource('youtube')}
+              >
+                YouTube
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={source === 'spotify'}
+                className={`music-source-tab ${source === 'spotify' ? 'active' : ''}`}
+                onClick={() => handleSwitchSource('spotify')}
+              >
+                Spotify
+              </button>
+            </div>
 
-                  <div className="music-volume-wrap">
+            {/* YouTube View */}
+            {source === 'youtube' ? (
+              <div className="music-panel-body">
+                <div className="now-playing-card">
+                  <div className="now-playing-info">
+                    <div className="now-playing-label">
+                      {ytPlaying
+                        ? 'Đang phát nhạc nền'
+                        : ytReady
+                          ? 'Đang tạm dừng'
+                          : 'Đang tải nhạc...'}
+                    </div>
+                    <div className="now-playing-title">{currentYtTrack.title}</div>
+                    <div className="now-playing-sub">{currentYtTrack.subtitle}</div>
+                  </div>
+
+                  <div className="music-transport-row">
                     <button
                       type="button"
-                      className="music-mute-btn"
-                      onClick={toggleMute}
-                      aria-label={muted ? 'Bỏ tắt tiếng' : 'Tắt tiếng'}
+                      className="icon-pill-btn"
+                      onClick={() =>
+                        selectYouTubeTrack((ytIdx - 1 + ytTracks.length) % ytTracks.length)
+                      }
+                      aria-label="Bài trước"
                     >
-                      {muted || volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                      <SkipBack size={14} strokeWidth={1.6} />
                     </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={muted ? 0 : volume}
-                      onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                      aria-label="Âm lượng nhạc nền"
-                      className="music-volume-slider"
-                    />
+                    <button
+                      type="button"
+                      className="music-play-main-btn"
+                      onClick={togglePlayPause}
+                      aria-label={ytPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+                    >
+                      {ytPlaying ? <Pause size={16} strokeWidth={1.6} /> : <Play size={16} strokeWidth={1.6} />}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-pill-btn"
+                      onClick={() => selectYouTubeTrack((ytIdx + 1) % ytTracks.length)}
+                      aria-label="Bài tiếp theo"
+                    >
+                      <SkipForward size={14} strokeWidth={1.6} />
+                    </button>
+
+                    <div className="music-volume-wrap">
+                      <button
+                        type="button"
+                        className="music-mute-btn"
+                        onClick={toggleMute}
+                        aria-label={muted ? 'Bỏ tắt tiếng' : 'Tắt tiếng'}
+                      >
+                        {muted || volume === 0 ? <VolumeX size={15} strokeWidth={1.6} /> : <Volume2 size={15} strokeWidth={1.6} />}
+                      </button>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={muted ? 0 : volume}
+                        onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                        aria-label="Âm lượng nhạc nền"
+                        className="music-volume-slider"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="music-track-list" role="list">
-                {ytTracks.map((track, idx) => (
-                  <button
-                    key={track.id}
-                    type="button"
-                    className={`music-track-item ${idx === ytIdx ? 'active' : ''}`}
-                    onClick={() => selectYouTubeTrack(idx)}
-                  >
-                    <span className="track-idx">{idx + 1}</span>
-                    <span className="track-meta">
-                      <strong>{track.title}</strong>
-                      <small>{track.subtitle}</small>
-                    </span>
-                  </button>
-                ))}
+                <div className="music-track-list" role="list">
+                  {ytTracks.map((track, idx) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      className={`music-track-item ${idx === ytIdx ? 'active' : ''}`}
+                      onClick={() => selectYouTubeTrack(idx)}
+                    >
+                      <span className="track-idx tabular-count">{idx + 1}</span>
+                      <span className="track-meta">
+                        <strong>{track.title}</strong>
+                        <small>{track.subtitle}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            /* Spotify View */
-            <div className="music-panel-body">
-              <div className="spotify-embed-box">
-                <iframe
-                  key={`${currentSpotify.uriType}-${currentSpotify.id}`}
-                  title={currentSpotify.title}
-                  src={`https://open.spotify.com/embed/${currentSpotify.uriType}/${currentSpotify.id}?utm_source=generator&theme=0`}
-                  width="100%"
-                  height="152"
-                  frameBorder="0"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
+            ) : (
+              /* Spotify View */
+              <div className="music-panel-body">
+                <div className="spotify-embed-box">
+                  <iframe
+                    key={`${currentSpotify.uriType}-${currentSpotify.id}`}
+                    title={currentSpotify.title}
+                    src={`https://open.spotify.com/embed/${currentSpotify.uriType}/${currentSpotify.id}?utm_source=generator&theme=0`}
+                    width="100%"
+                    height="152"
+                    frameBorder="0"
+                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    loading="lazy"
+                  />
+                </div>
+
+                <div className="music-track-list" role="list">
+                  {spotifyPresets.map((preset, idx) => (
+                    <button
+                      key={`${preset.uriType}-${preset.id}`}
+                      type="button"
+                      className={`music-track-item ${idx === spIdx ? 'active' : ''}`}
+                      onClick={() => setSpIdx(idx)}
+                    >
+                      <span className="track-idx tabular-count">{idx + 1}</span>
+                      <span className="track-meta">
+                        <strong>{preset.title}</strong>
+                        <small>{preset.subtitle}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Custom YouTube / Spotify URL Connector */}
+            <form onSubmit={handleConnectCustomLink} className="music-custom-form">
+              <div className="music-link-input">
+                <Link2 size={14} strokeWidth={1.6} />
+                <input
+                  type="url"
+                  value={customLink}
+                  onChange={(e) => setCustomLink(e.target.value)}
+                  placeholder="Dán link YouTube hoặc Spotify"
+                  aria-label="Dán link nhạc YouTube hoặc Spotify"
                 />
               </div>
+              <button type="submit" className="btn-ceremonial-ghost btn-compact">
+                Phát
+              </button>
+            </form>
 
-              <div className="music-track-list" role="list">
-                {spotifyPresets.map((preset, idx) => (
-                  <button
-                    key={`${preset.uriType}-${preset.id}`}
-                    type="button"
-                    className={`music-track-item ${idx === spIdx ? 'active' : ''}`}
-                    onClick={() => setSpIdx(idx)}
-                  >
-                    <span className="track-idx">{idx + 1}</span>
-                    <span className="track-meta">
-                      <strong>{preset.title}</strong>
-                      <small>{preset.subtitle}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
+            {/* Footer: Bamboo Chime SFX Toggle & Open Source Link */}
+            <div className="music-drawer-footer">
+              <button
+                type="button"
+                className={`sfx-toggle-chip ${chimesOn ? 'active' : ''}`}
+                onClick={onToggleChimes}
+              >
+                <Wind size={13} strokeWidth={1.6} />
+                <span>Chuông gió &amp; pháo hoa: {chimesOn ? 'Bật' : 'Tắt'}</span>
+              </button>
+
+              <a
+                href={
+                  source === 'youtube'
+                    ? `https://www.youtube.com/watch?v=${currentYtTrack.id}`
+                    : `https://open.spotify.com/${currentSpotify.uriType}/${currentSpotify.id}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="music-ext-link"
+                title="Mở trên ứng dụng gốc"
+              >
+                Mở gốc <ExternalLink size={12} strokeWidth={1.6} />
+              </a>
             </div>
-          )}
-
-          {/* Custom YouTube / Spotify URL Connector */}
-          <form onSubmit={handleConnectCustomLink} className="music-custom-form">
-            <div className="music-link-input">
-              <Link2 size={14} />
-              <input
-                type="url"
-                value={customLink}
-                onChange={(e) => setCustomLink(e.target.value)}
-                placeholder="Dán link YouTube hoặc Spotify của bạn..."
-                aria-label="Dán link nhạc YouTube hoặc Spotify"
-              />
-            </div>
-            <button type="submit" className="btn-ceremonial-ghost btn-compact">
-              Phát
-            </button>
-          </form>
-
-          {/* Footer: Bamboo Chime SFX Toggle & Open Source Link */}
-          <div className="music-drawer-footer">
-            <button
-              type="button"
-              className={`sfx-toggle-chip ${chimesOn ? 'active' : ''}`}
-              onClick={onToggleChimes}
-            >
-              <Wind size={13} />
-              <span>Chuông gió &amp; pháo hoa: {chimesOn ? 'Bật' : 'Tắt'}</span>
-            </button>
-
-            <a
-              href={
-                source === 'youtube'
-                  ? `https://www.youtube.com/watch?v=${currentYtTrack.id}`
-                  : `https://open.spotify.com/${currentSpotify.uriType}/${currentSpotify.id}`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="music-ext-link"
-              title="Mở trên ứng dụng gốc"
-            >
-              Mở gốc <ExternalLink size={12} />
-            </a>
-          </div>
-        </aside>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
     </>
   );
 };
