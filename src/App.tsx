@@ -47,8 +47,8 @@ import {
   signOutUser,
 } from './firebase';
 import {
-  BOOTSTRAP_ADMIN_EMAIL,
   DEFAULT_STAGE_STATE,
+  isAdminEmail,
   type CardColor,
   type SceneMode,
   type StageState,
@@ -301,10 +301,7 @@ export const App: React.FC = () => {
   const isAdmin = useMemo(() => {
     if (!user) return false;
     if (profile?.role === 'admin') return true;
-    return (
-      Boolean(user.emailVerified) &&
-      (user.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL
-    );
+    return Boolean(user.emailVerified) && isAdminEmail(user.email);
   }, [user, profile]);
 
   const selectedWish = useMemo(
@@ -609,20 +606,17 @@ export const App: React.FC = () => {
                 if (!user) {
                   const signedIn = await ensureSignedIn();
                   if (!signedIn) return;
-                  if (
-                    signedIn.emailVerified &&
-                    (signedIn.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL
-                  ) {
+                  if (signedIn.emailVerified && isAdminEmail(signedIn.email)) {
                     setAdminOpen(true);
                     return;
                   }
                   showToast(
-                    `Tài khoản ${signedIn.email || 'hiện tại'} chưa có quyền quản trị. Hãy đăng nhập bằng ${BOOTSTRAP_ADMIN_EMAIL}.`,
+                    `Tài khoản ${signedIn.email || 'hiện tại'} chưa có quyền quản trị SSC.`,
                   );
                   return;
                 }
                 showToast(
-                  `Chỉ tài khoản quản trị (${BOOTSTRAP_ADMIN_EMAIL} hoặc thành viên được cấp quyền) mới mở được mục này.`,
+                  'Chỉ tài khoản quản trị SSC mới mở được bảng điều khiển này.',
                 );
               }}
               title="Mở bảng quản trị SSC"

@@ -14,6 +14,7 @@ const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 
 const BOOTSTRAP_ADMIN_EMAILS = new Set([
   'seltstudycommunity@gmail.com',
+  'rainmy2000@gmail.com',
 ]);
 
 const adminApp = getApps().length

@@ -53,7 +53,15 @@ export interface SecurityStatus {
   dataZeroTrust: string;
 }
 
-export const BOOTSTRAP_ADMIN_EMAIL = 'seltstudycommunity@gmail.com';
+export const ADMIN_EMAILS = [
+  'seltstudycommunity@gmail.com',
+  'rainmy2000@gmail.com',
+] as const;
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return (ADMIN_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
+}
 
 export const WISH_CATEGORIES: Record<
   WishCategory,
