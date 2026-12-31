@@ -45,6 +45,8 @@ interface WishNodeEntry {
   seed: number;
   baseRotY: number;
   isLantern: boolean;
+  garlandIdx?: number;
+  garlandU?: number;
   driftSpeed: number;
   driftOffset: number;
   baseScale: number;
@@ -885,13 +887,13 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       };
 
       // =========================================================================
-      // HERO 3D CÂY NÊU (Organic Bamboo Culm + Crown + Ring + Silk Lantern + Pennant)
+      // HERO 3D CÂY NÊU (Curved Supple Bamboo Culm + Wind Flex + Crown + Ring + Lantern)
       // =========================================================================
       const cayNeuPivot = new THREE.Group();
       cayNeuPivot.position.set(0, 0.65, 0);
       cayNeuWorld.add(cayNeuPivot);
 
-      const POLE_HEIGHT = 10.6;
+      const POLE_HEIGHT = 10.7;
       const bambooMat = new THREE.MeshStandardMaterial({
         map: bambooTex.map,
         bumpMap: bambooTex.bumpMap,
@@ -904,31 +906,49 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         roughness: 0.5,
       });
 
-      const poleSegs = 10;
+      // Natural botanical bamboo curve + lively multi-harmonic spring wind gusts
+      const getPolePoint = (u: number, t: number, out: THREE.Vector3): THREE.Vector3 => {
+        const clamped = Math.max(0, Math.min(1, u));
+        // Graceful permanent natural bamboo arch (stronger toward the slender top)
+        const restArch = Math.pow(clamped, 2.05);
+        // Supple cantilever beam flex in the spring breeze (base stays 100% locked at 0)
+        const flex = Math.pow(clamped, 1.85);
+        const windX = Math.sin(t * 1.15) * 0.56 + Math.sin(t * 2.3 + 0.7) * 0.17;
+        const windZ = Math.cos(t * 0.86 + 0.4) * 0.36 + Math.sin(t * 1.85 + 1.3) * 0.11;
+        const dx = restArch * 1.28 + flex * windX;
+        const dz = restArch * 0.42 + flex * windZ;
+        // Subtle arc-length vertical dip so the bamboo curves realistically
+        const dy = clamped * POLE_HEIGHT - 0.04 * (dx * dx + dz * dz);
+        return out.set(dx, dy, dz);
+      };
+
+      const poleSegs = 14;
       const segH = POLE_HEIGHT / poleSegs;
+      const poleSegmentMeshes: THREE.Mesh[] = [];
+      const poleNodeMeshes: THREE.Mesh[] = [];
+
       for (let i = 0; i < poleSegs; i += 1) {
-        const rBot = 0.22 - (i / poleSegs) * 0.11;
-        const rTop = 0.22 - ((i + 1) / poleSegs) * 0.11;
+        const rBot = 0.22 - (i / poleSegs) * 0.125;
+        const rTop = 0.22 - ((i + 1) / poleSegs) * 0.125;
         const seg = new THREE.Mesh(
-          new THREE.CylinderGeometry(rTop, rBot, segH, 16),
+          new THREE.CylinderGeometry(rTop, rBot, segH * 1.03, 14),
           bambooMat,
         );
-        seg.position.y = i * segH + segH * 0.5;
         seg.castShadow = true;
         seg.receiveShadow = true;
         cayNeuPivot.add(seg);
+        poleSegmentMeshes.push(seg);
 
         // Bamboo node torus (đốt tre)
         const node = new THREE.Mesh(
-          new THREE.TorusGeometry(rTop * 1.04, 0.022, 6, 16),
+          new THREE.TorusGeometry(rTop * 1.05, 0.022, 6, 14),
           nodeRingMat,
         );
-        node.rotation.x = Math.PI / 2;
-        node.position.y = (i + 1) * segH;
         cayNeuPivot.add(node);
+        poleNodeMeshes.push(node);
       }
 
-      // Blessing golden aura wave ring (travels up trunk when lighting incense!)
+      // Blessing golden aura wave ring (glides smoothly up the curved trunk on incense ritual)
       const blessingWaveRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.65, 0.055, 8, 28),
         new THREE.MeshBasicMaterial({
@@ -943,9 +963,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       blessingWaveRing.position.y = 0.4;
       cayNeuPivot.add(blessingWaveRing);
 
-      // 360° Lush 3D Bamboo Crown Fronds (tán lá tre)
+      // 360° Lush 3D Bamboo Crown Fronds (follows curved swaying bamboo top)
       const crownGroup = new THREE.Group();
-      crownGroup.position.y = POLE_HEIGHT - 0.5;
       cayNeuPivot.add(crownGroup);
 
       const leafBladeMat = new THREE.MeshStandardMaterial({
@@ -962,28 +981,33 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       bladeShape.quadraticCurveTo(-0.22, 0.55, 0, 0);
       const bladeGeo = new THREE.ShapeGeometry(bladeShape, 6);
 
+      const crownLeaves: { mesh: THREE.Mesh; baseRotX: number; phase: number }[] = [];
       for (let i = 0; i < 24; i += 1) {
         const a = (i / 24) * Math.PI * 2;
         const tier = i % 3;
         const leaf = new THREE.Mesh(bladeGeo, leafBladeMat);
         leaf.position.set(Math.cos(a) * 0.14, -tier * 0.42, Math.sin(a) * 0.14);
         leaf.rotation.y = -a + Math.PI / 2;
-        leaf.rotation.x = 0.65 + tier * 0.28 + (i % 2) * 0.14;
+        const baseRotX = 0.65 + tier * 0.28 + (i % 2) * 0.14;
+        leaf.rotation.x = baseRotX;
         const sc = 0.8 + (i % 4) * 0.18;
         leaf.scale.set(sc * 0.85, sc, sc);
         crownGroup.add(leaf);
+        crownLeaves.push({ mesh: leaf, baseRotX, phase: i * 0.85 });
       }
 
-      // 3D Woven Bamboo Cross-Ring (Vòng Tre) + 6 Terracotta Khánh Wind Chimes
-      const ringY = POLE_HEIGHT * 0.84;
+      // 3D Woven Bamboo Cross-Ring (Vòng Tre) + 6 Terracotta Khánh Wind Chimes + Pennant
+      const ringRatio = 0.84;
       const ringRadius = 1.65;
+      const ringGroup = new THREE.Group();
+      cayNeuPivot.add(ringGroup);
+
       const bambooRing = new THREE.Mesh(
         new THREE.TorusGeometry(ringRadius, 0.045, 8, 36),
         nodeRingMat,
       );
       bambooRing.rotation.x = Math.PI / 2;
-      bambooRing.position.y = ringY;
-      cayNeuPivot.add(bambooRing);
+      ringGroup.add(bambooRing);
 
       // 4 cross spokes supporting the bamboo ring
       for (let i = 0; i < 4; i += 1) {
@@ -991,10 +1015,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           new THREE.CylinderGeometry(0.018, 0.018, ringRadius * 2, 6),
           nodeRingMat,
         );
-        spoke.position.y = ringY;
         spoke.rotation.z = Math.PI / 2;
         spoke.rotation.y = (i / 4) * Math.PI;
-        cayNeuPivot.add(spoke);
+        ringGroup.add(spoke);
       }
 
       // 6 Hanging Terracotta Khánh Wind Chimes around the bamboo ring
@@ -1008,7 +1031,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       for (let i = 0; i < 6; i += 1) {
         const a = (i / 6) * Math.PI * 2;
         const chimePivot = new THREE.Group();
-        chimePivot.position.set(Math.cos(a) * ringRadius, ringY, Math.sin(a) * ringRadius);
+        chimePivot.position.set(Math.cos(a) * ringRadius, 0, Math.sin(a) * ringRadius);
 
         const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.52, 4), cordMat);
         cord.position.y = -0.26;
@@ -1025,20 +1048,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         tassel.position.y = -0.88;
         chimePivot.add(tassel);
 
-        cayNeuPivot.add(chimePivot);
+        ringGroup.add(chimePivot);
         chimesList.push({ pivot: chimePivot, phase: i * 1.1 });
       }
 
-      // 3D Pleated Hội An Silk Pinnacle Lantern at top of Cây Nêu
-      const pinnacleLantern = buildHoiAnLantern(silkCrimsonTex, warmGlowTex, 1.18);
-      pinnacleLantern.position.y = POLE_HEIGHT + 0.58;
-      cayNeuPivot.add(pinnacleLantern);
-
-      const pinnacleLight = new THREE.PointLight(0xffaa44, 7.5, 22, 1.35);
-      pinnacleLight.position.set(0, POLE_HEIGHT + 0.5, 0);
-      cayNeuPivot.add(pinnacleLight);
-
-      // 3D Fluttering Ceremonial Crimson Silk Pennant (Cờ phướn Xuân · SSC)
+      // 3D Fluttering Ceremonial Crimson Silk Pennant attached beneath the curved bamboo ring
       const pennantGeo = new THREE.PlaneGeometry(0.72, 2.35, 4, 16);
       const pennantMat = new THREE.MeshStandardMaterial({
         map: pennantTex,
@@ -1048,21 +1062,53 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         side: THREE.DoubleSide,
       });
       const pennantMesh = new THREE.Mesh(pennantGeo, pennantMat);
-      pennantMesh.position.set(0.68, ringY - 1.25, 0.12);
-      cayNeuPivot.add(pennantMesh);
+      pennantMesh.position.set(0.72, -1.22, 0.12);
+      ringGroup.add(pennantMesh);
       const pennantBaseZ = new Float32Array(pennantGeo.attributes.position.count);
       for (let i = 0; i < pennantBaseZ.length; i += 1) {
         pennantBaseZ[i] = pennantGeo.attributes.position.getZ(i);
       }
 
-      // 360° Radiating Golden Silk Wishing Garlands (3 tiers × 6 radial directions)
+      // 3D Pleated Hội An Silk Pinnacle Lantern hanging like a pendulum from the arched bamboo tip
+      const pinnaclePivot = new THREE.Group();
+      cayNeuPivot.add(pinnaclePivot);
+
+      const pinnacleCord = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6),
+        cordMat,
+      );
+      pinnacleCord.position.y = -0.21;
+      pinnaclePivot.add(pinnacleCord);
+
+      const pinnacleLantern = buildHoiAnLantern(silkCrimsonTex, warmGlowTex, 1.12);
+      pinnacleLantern.position.y = -0.92;
+      pinnaclePivot.add(pinnacleLantern);
+
+      const pinnacleLight = new THREE.PointLight(0xffaa44, 7.5, 22, 1.35);
+      pinnacleLight.position.set(0, -0.92, 0);
+      pinnaclePivot.add(pinnacleLight);
+
+      // 360° Dynamic Radiating Golden Silk Wishing Garlands (3 tiers × 6 radial arms)
       const GARLAND_TIERS = [
-        { poleY: POLE_HEIGHT * 0.77, radius: 3.7, dropY: 1.15 },
-        { poleY: POLE_HEIGHT * 0.58, radius: 4.85, dropY: 1.45 },
-        { poleY: POLE_HEIGHT * 0.39, radius: 4.2, dropY: 1.15 },
+        { poleRatio: 0.76, radius: 3.7, dropY: 1.15 },
+        { poleRatio: 0.58, radius: 4.85, dropY: 1.45 },
+        { poleRatio: 0.4, radius: 4.2, dropY: 1.15 },
       ];
       const RADIAL_ARMS = 6;
-      const garlandCurves: THREE.QuadraticBezierCurve3[] = [];
+      const GARLAND_SAMPLES = 14;
+
+      interface GarlandEntry {
+        poleRatio: number;
+        angle: number;
+        radius: number;
+        dropY: number;
+        phase: number;
+        curve: THREE.QuadraticBezierCurve3;
+        lineGeo: THREE.BufferGeometry;
+        bulbs: THREE.Sprite[];
+      }
+
+      const garlandEntries: GarlandEntry[] = [];
       const garlandLineMat = new THREE.LineBasicMaterial({
         color: 0xeec474,
         transparent: true,
@@ -1072,27 +1118,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       GARLAND_TIERS.forEach((tier, tIdx) => {
         for (let arm = 0; arm < RADIAL_ARMS; arm += 1) {
           const angle = (arm / RADIAL_ARMS) * Math.PI * 2 + tIdx * 0.32;
-          const start = new THREE.Vector3(0, tier.poleY, 0);
-          const end = new THREE.Vector3(
-            Math.cos(angle) * tier.radius,
-            tier.poleY - tier.dropY,
-            Math.sin(angle) * tier.radius,
+          const curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(),
+            new THREE.Vector3(),
+            new THREE.Vector3(),
           );
-          const ctrl = new THREE.Vector3(
-            Math.cos(angle) * tier.radius * 0.5,
-            tier.poleY - tier.dropY * 0.92,
-            Math.sin(angle) * tier.radius * 0.5,
-          );
-          const curve = new THREE.QuadraticBezierCurve3(start, ctrl, end);
-          garlandCurves.push(curve);
-
-          const pts = curve.getPoints(18);
-          const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+          const positions = new Float32Array((GARLAND_SAMPLES + 1) * 3);
+          const lineGeo = new THREE.BufferGeometry();
+          lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
           cayNeuPivot.add(new THREE.Line(lineGeo, garlandLineMat));
 
-          // Warm fairy light glow bulbs along every radial cable
+          const bulbs: THREE.Sprite[] = [];
           for (let k = 1; k <= 4; k += 1) {
-            const p = curve.getPoint(k / 5);
             const bulb = new THREE.Sprite(
               new THREE.SpriteMaterial({
                 map: warmGlowTex,
@@ -1103,12 +1140,113 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
                 depthWrite: false,
               }),
             );
-            bulb.position.copy(p);
             bulb.scale.set(0.42, 0.42, 1);
             cayNeuPivot.add(bulb);
+            bulbs.push(bulb);
           }
+
+          garlandEntries.push({
+            poleRatio: tier.poleRatio,
+            angle,
+            radius: tier.radius,
+            dropY: tier.dropY,
+            phase: arm * 1.15 + tIdx * 0.8,
+            curve,
+            lineGeo,
+            bulbs,
+          });
         }
       });
+
+      // Reusable scratch vectors for zero-GC 60fps bamboo bending kinematics
+      const UP_AXIS = new THREE.Vector3(0, 1, 0);
+      const tmpP0 = new THREE.Vector3();
+      const tmpP1 = new THREE.Vector3();
+      const tmpDir = new THREE.Vector3();
+      const tmpQuat = new THREE.Quaternion();
+      const tmpMid = new THREE.Vector3();
+      const tmpCurvePt = new THREE.Vector3();
+      const torusFlatQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+
+      const updateBambooFlex = (t: number) => {
+        // 1. Update every bamboo segment & node along the curved flexible culm
+        for (let i = 0; i < poleSegs; i += 1) {
+          const u0 = i / poleSegs;
+          const u1 = (i + 1) / poleSegs;
+          getPolePoint(u0, t, tmpP0);
+          getPolePoint(u1, t, tmpP1);
+
+          tmpMid.addVectors(tmpP0, tmpP1).multiplyScalar(0.5);
+          tmpDir.subVectors(tmpP1, tmpP0).normalize();
+          tmpQuat.setFromUnitVectors(UP_AXIS, tmpDir);
+
+          const seg = poleSegmentMeshes[i];
+          seg.position.copy(tmpMid);
+          seg.quaternion.copy(tmpQuat);
+
+          const node = poleNodeMeshes[i];
+          node.position.copy(tmpP1);
+          node.quaternion.copy(tmpQuat).multiply(torusFlatQuat);
+        }
+
+        // 2. Crown fronds follow curved upper tangent + breeze leaf rustling
+        getPolePoint(0.93, t, tmpP0);
+        getPolePoint(0.99, t, tmpP1);
+        tmpDir.subVectors(tmpP1, tmpP0).normalize();
+        crownGroup.position.copy(tmpP0);
+        crownGroup.quaternion.setFromUnitVectors(UP_AXIS, tmpDir);
+        crownLeaves.forEach((cl) => {
+          cl.mesh.rotation.x = cl.baseRotX + Math.sin(t * 2.6 + cl.phase) * 0.09;
+        });
+
+        // 3. Woven bamboo ring + chimes + crimson pennant ride the arched pole smoothly
+        getPolePoint(ringRatio, t, tmpP0);
+        ringGroup.position.copy(tmpP0);
+        ringGroup.rotation.z = Math.sin(t * 1.15 - 0.15) * 0.06;
+        ringGroup.rotation.x = Math.cos(t * 0.86 + 0.25) * 0.04;
+
+        // 4. Pleated silk pinnacle lantern hangs like a pendulum from the arched tip
+        getPolePoint(1.0, t, tmpP1);
+        pinnaclePivot.position.copy(tmpP1);
+        pinnaclePivot.rotation.z = -Math.sin(t * 1.15 - 0.35) * 0.14;
+        pinnaclePivot.rotation.x = Math.cos(t * 0.86 + 0.1) * 0.09;
+
+        // 5. Update 360° golden silk garland cables & fairy light bulbs dynamically
+        const gustLift = Math.sin(t * 1.15) * 0.24;
+        const gustSide = Math.cos(t * 0.86) * 0.18;
+
+        for (let gIdx = 0; gIdx < garlandEntries.length; gIdx += 1) {
+          const ge = garlandEntries[gIdx];
+          getPolePoint(ge.poleRatio, t, ge.curve.v0);
+
+          const localSway = Math.sin(t * 1.45 + ge.phase) * 0.16;
+          ge.curve.v2.set(
+            ge.curve.v0.x + Math.cos(ge.angle) * ge.radius + gustLift * 0.85,
+            ge.curve.v0.y - ge.dropY + localSway,
+            ge.curve.v0.z + Math.sin(ge.angle) * ge.radius + gustSide * 0.85,
+          );
+          ge.curve.v1.set(
+            (ge.curve.v0.x + ge.curve.v2.x) * 0.5 + gustLift * 0.35,
+            ge.curve.v0.y - ge.dropY * 0.94 + localSway * 0.7,
+            (ge.curve.v0.z + ge.curve.v2.z) * 0.5 + gustSide * 0.35,
+          );
+
+          const attr = ge.lineGeo.attributes.position as THREE.BufferAttribute;
+          for (let s = 0; s <= GARLAND_SAMPLES; s += 1) {
+            ge.curve.getPoint(s / GARLAND_SAMPLES, tmpCurvePt);
+            attr.setXYZ(s, tmpCurvePt.x, tmpCurvePt.y, tmpCurvePt.z);
+          }
+          attr.needsUpdate = true;
+
+          for (let k = 0; k < ge.bulbs.length; k += 1) {
+            ge.curve.getPoint((k + 1) / 5, tmpCurvePt);
+            ge.bulbs[k].position.copy(tmpCurvePt);
+          }
+        }
+      };
+
+      // Initialize curved pole & garlands at t = 0 before building wish slips
+      updateBambooFlex(0);
 
       // Dynamic Container for 3D Clickable Wish Slips
       const wishSlipsGroup = new THREE.Group();
@@ -1356,9 +1494,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
         if (currentMode === 'cay-neu') {
           list.forEach((wish, idx) => {
-            const curve = garlandCurves[idx % garlandCurves.length];
-            const slotOnCurve = Math.floor(idx / garlandCurves.length);
-            const maxSlots = Math.max(2, Math.ceil(list.length / garlandCurves.length));
+            const garlandIdx = idx % garlandEntries.length;
+            const curve = garlandEntries[garlandIdx].curve;
+            const slotOnCurve = Math.floor(idx / garlandEntries.length);
+            const maxSlots = Math.max(2, Math.ceil(list.length / garlandEntries.length));
             const u = Math.min(0.92, 0.24 + ((slotOnCurve + 0.45) / maxSlots) * 0.68);
             const attachPt = curve.getPoint(u);
             const seed = hashString(wish.id);
@@ -1425,6 +1564,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
               driftSpeed: 0,
               driftOffset: 0,
               baseScale: 1,
+              garlandIdx,
+              garlandU: u,
               disposeList: [cordGeo, cardGeo, cardTex, edgeMat, faceMat, tasselGeo, tasselMat],
             });
           });
@@ -1586,17 +1727,30 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             window.setTimeout(() => spawnSmokePuff(true), i * 110);
           }
           soundscape.playWishCelebration();
-          // Golden blessing wave sweeping smoothly up the Cây Nêu trunk via Anime.js!
+          // Golden blessing wave sweeping smoothly up the curved Cây Nêu trunk via Anime.js!
           const waveMat = blessingWaveRing.material as THREE.MeshBasicMaterial;
-          const waveObj = { y: 0.4, scale: 0.85, opacity: 0.92 };
+          const wavePt = new THREE.Vector3();
+          const waveNext = new THREE.Vector3();
+          const waveDir = new THREE.Vector3();
+          const waveQuat = new THREE.Quaternion();
+          const waveObj = { u: 0.03, scale: 0.85, opacity: 0.92 };
           animate(waveObj, {
-            y: POLE_HEIGHT + 0.4,
+            u: 1.0,
             scale: 2.35,
             opacity: 0,
             duration: 1450,
             ease: 'outCubic',
             onUpdate: () => {
-              blessingWaveRing.position.y = waveObj.y;
+              const nowT = clock.elapsedTime;
+              getPolePoint(waveObj.u, nowT, wavePt);
+              getPolePoint(Math.min(1, waveObj.u + 0.03), nowT, waveNext);
+              waveDir.subVectors(waveNext, wavePt);
+              if (waveDir.lengthSq() > 1e-6) {
+                waveDir.normalize();
+                waveQuat.setFromUnitVectors(UP_AXIS, waveDir).multiply(torusFlatQuat);
+                blessingWaveRing.quaternion.copy(waveQuat);
+              }
+              blessingWaveRing.position.copy(wavePt);
               blessingWaveRing.scale.setScalar(waveObj.scale);
               waveMat.opacity = waveObj.opacity;
             },
@@ -1728,21 +1882,21 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         controls.update();
         emitZoomLevel();
 
-        // Gentle wind sway on Cây Nêu, perimeter lanterns, wind chimes & fluttering pennant
+        // Supple curved bamboo wind flex on Cây Nêu, perimeter lanterns, wind chimes & fluttering pennant
         if (cayNeuWorld.visible) {
-          cayNeuPivot.rotation.z = Math.sin(t * 0.72) * 0.018;
-          cayNeuPivot.rotation.x = Math.cos(t * 0.56) * 0.012;
+          updateBambooFlex(t);
 
           pinnacleLight.intensity = 7.2 + Math.sin(t * 6.5) * 0.45;
           courtyardWarmLight.intensity = 4.0 + Math.sin(t * 4.2 + 1) * 0.25;
 
           perimeterLanterns.forEach((pl) => {
-            pl.group.rotation.z = Math.sin(t * 1.35 + pl.phase) * 0.065;
-            pl.group.rotation.x = Math.cos(t * 1.1 + pl.phase) * 0.04;
+            pl.group.rotation.z = Math.sin(t * 1.35 + pl.phase) * 0.075;
+            pl.group.rotation.x = Math.cos(t * 1.1 + pl.phase) * 0.048;
           });
 
           chimesList.forEach((ch) => {
-            ch.pivot.rotation.z = Math.sin(t * 2.1 + ch.phase) * 0.09;
+            ch.pivot.rotation.z = Math.sin(t * 2.25 + ch.phase) * 0.13 + Math.sin(t * 1.15) * 0.04;
+            ch.pivot.rotation.x = Math.cos(t * 1.7 + ch.phase) * 0.065;
           });
 
           // Live vertex-wave cloth flutter on Crimson Pennant
@@ -1750,7 +1904,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           for (let i = 0; i < posAttr.count; i += 1) {
             const py = posAttr.getY(i);
             const distFromTop = Math.max(0, 1.175 - py);
-            const wave = Math.sin(t * 2.8 - distFromTop * 2.6) * 0.075 * distFromTop;
+            const wave =
+              (Math.sin(t * 3.1 - distFromTop * 2.7) * 0.095 + Math.sin(t * 1.15) * 0.03) *
+              distFromTop;
             posAttr.setZ(i, pennantBaseZ[i] + wave);
           }
           posAttr.needsUpdate = true;
@@ -1789,6 +1945,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
 
         // Animate interactive 3D wish slips or 3D sky lanterns
+        const breezeGust = Math.sin(t * 1.15) * 0.07 + Math.sin(t * 2.3 + 0.6) * 0.025;
         wishNodes.forEach((entry) => {
           const isHovered = hoveredWishId === entry.wish.id;
           const isHighlighted = highlightedRef.current === entry.wish.id;
@@ -1796,8 +1953,14 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           entry.pivot.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.14);
 
           if (!entry.isLantern) {
-            entry.pivot.rotation.z = Math.sin(t * 1.65 + entry.seed * 12) * (isHovered ? 0.02 : 0.065);
-            entry.pivot.rotation.x = Math.cos(t * 1.2 + entry.seed * 9) * 0.03;
+            if (entry.garlandIdx !== undefined && entry.garlandU !== undefined) {
+              garlandEntries[entry.garlandIdx].curve.getPoint(entry.garlandU, entry.pivot.position);
+            }
+            const swayAmp = isHovered ? 0.025 : 0.105;
+            entry.pivot.rotation.z =
+              Math.sin(t * 1.75 + entry.seed * 12) * swayAmp + (isHovered ? 0 : breezeGust);
+            entry.pivot.rotation.x =
+              Math.cos(t * 1.3 + entry.seed * 9) * (isHovered ? 0.015 : 0.06);
           } else {
             const cycle = ((t * entry.driftSpeed + entry.driftOffset) % 13.5);
             entry.pivot.position.y = 1.4 + cycle;
