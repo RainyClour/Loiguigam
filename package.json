@@ -1,0 +1,33 @@
+{
+  "name": "cay-neu-uoc-nguyen-ssc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cây Nêu Ước Nguyện — Lưu trữ kí ức, gợi nhắc nỗ lực, đồng hành cùng SSC",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.js",
+    "typecheck": "tsc --noEmit",
+    "lint:rules": "npx eslint firestore.rules"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "firebase-admin": "^13.3.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "0.0.2",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "eslint": "^9.0.0",
+    "firebase": "^11.6.1",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

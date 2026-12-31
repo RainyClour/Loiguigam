@@ -1,0 +1,879 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  Eye,
+  EyeOff,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  Flame,
+  Plus,
+  LogIn,
+  LogOut,
+  Shield,
+  Shuffle,
+  ScrollText,
+  ExternalLink,
+  Landmark,
+  TreePine,
+  Lamp,
+} from 'lucide-react';
+import {
+  auth,
+  db,
+  getStandaloneUrl,
+  handleFirestoreError,
+  isEmbeddedPreview,
+  OperationType,
+  signInWithGoogle,
+  signOutUser,
+} from './firebase';
+import {
+  BOOTSTRAP_ADMIN_EMAIL,
+  DEFAULT_STAGE_STATE,
+  type CardColor,
+  type SceneMode,
+  type StageState,
+  type UserProfile,
+  type Wish,
+  type WishCategory,
+} from './types';
+import { soundscape } from './audio';
+import { CayNeuCanvas, type CayNeuCanvasHandle } from './components/CayNeuCanvas';
+import { ExhibitionGallery } from './components/ExhibitionGallery';
+import { GrandFinaleOverlay } from './components/GrandFinaleOverlay';
+import { WishComposerModal } from './components/WishComposerModal';
+import { WishDetailModal } from './components/WishDetailModal';
+import { AdminDrawer } from './components/AdminDrawer';
+import { FortuneModal } from './components/FortuneModal';
+
+function toMillis(ts: unknown): number {
+  if (!ts) return Date.now();
+  if (typeof ts === 'number') return ts;
+  if (typeof ts === 'object' && ts !== null && 'toMillis' in ts) {
+    return (ts as { toMillis: () => number }).toMillis();
+  }
+  return Date.now();
+}
+
+export const App: React.FC = () => {
+  const canvasRef = useRef<CayNeuCanvasHandle | null>(null);
+
+  // Scene & minimal HUD state
+  const [scene, setScene] = useState<SceneMode>('cay-neu');
+  const [hideHud, setHideHud] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const [soundOn, setSoundOn] = useState(false);
+
+  // Auth & Profile state
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authFallbackUrl, setAuthFallbackUrl] = useState<string | null>(null);
+  const [authBannerMsg, setAuthBannerMsg] = useState<string | null>(null);
+
+  // Realtime Firestore state
+  const [wishes, setWishes] = useState<Wish[]>([]);
+  const [blessedWishIds, setBlessedWishIds] = useState<Set<string>>(new Set());
+  const [stage, setStage] = useState<StageState>(DEFAULT_STAGE_STATE);
+
+  // Modals & Interactive selection
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [editingWish, setEditingWish] = useState<Wish | null>(null);
+  const [composerSubmitting, setComposerSubmitting] = useState(false);
+  const [composerError, setComposerError] = useState<string | null>(null);
+  const [selectedWishId, setSelectedWishId] = useState<string | null>(null);
+  const [highlightedWishId, setHighlightedWishId] = useState<string | null>(null);
+  const [blessingLoading, setBlessingLoading] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [fortuneOpen, setFortuneOpen] = useState(false);
+  const [previewFinaleStage, setPreviewFinaleStage] = useState<StageState | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // Keyboard shortcuts (H to toggle Zen/Hide HUD, +/-/0 to zoom)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'h') {
+        setHideHud((prev) => !prev);
+      } else if (scene !== 'trien-lam') {
+        if (e.key === '+' || e.key === '=') canvasRef.current?.zoomIn();
+        if (e.key === '-') canvasRef.current?.zoomOut();
+        if (e.key === '0') canvasRef.current?.resetView();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [scene]);
+
+  // 1. Subscribe to public visible wishes (real-time across all users)
+  useEffect(() => {
+    const q = query(
+      collection(db, 'wishes'),
+      where('status', '==', 'visible'),
+      limit(150),
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const items: Wish[] = snap.docs
+          .map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              ownerId: String(d.ownerId || ''),
+              authorName: String(d.authorName || 'Thành viên SSC'),
+              authorAvatar: d.authorAvatar ? String(d.authorAvatar) : '',
+              message: String(d.message || ''),
+              emoji: String(d.emoji || '🎋'),
+              category: (d.category as WishCategory) || 'ssc',
+              cardColor: (d.cardColor as CardColor) || 'vermilion',
+              status: (d.status === 'hidden' ? 'hidden' : 'visible') as 'visible' | 'hidden',
+              pinned: Boolean(d.pinned),
+              isOfficial: Boolean(d.isOfficial),
+              blessingsCount: Number(d.blessingsCount || 0),
+              createdAtMs: toMillis(d.createdAt),
+              updatedAtMs: toMillis(d.updatedAt),
+            };
+          })
+          .sort((a, b) => {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            return b.createdAtMs - a.createdAtMs;
+          });
+        setWishes(items);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'wishes'),
+    );
+    return () => unsub();
+  }, []);
+
+  // 2. Subscribe to synchronized live stage state (Admin Climax Finale)
+  useEffect(() => {
+    const stageRef = doc(db, 'stage', 'live');
+    const unsub = onSnapshot(
+      stageRef,
+      (snap) => {
+        if (!snap.exists()) {
+          setStage(DEFAULT_STAGE_STATE);
+          return;
+        }
+        const d = snap.data();
+        setStage({
+          mode: d.mode === 'finale' ? 'finale' : 'normal',
+          finaleTitle: String(d.finaleTitle || DEFAULT_STAGE_STATE.finaleTitle),
+          finaleSubtitle: String(d.finaleSubtitle || DEFAULT_STAGE_STATE.finaleSubtitle),
+          fireworksIntensity:
+            d.fireworksIntensity === 'calm' ||
+            d.fireworksIntensity === 'festive' ||
+            d.fireworksIntensity === 'grand'
+              ? d.fireworksIntensity
+              : 'festive',
+          finaleStartedAt: Number(d.finaleStartedAt || 0),
+          triggeredByName: d.triggeredByName ? String(d.triggeredByName) : undefined,
+        });
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, 'stage/live'),
+    );
+    return () => unsub();
+  }, []);
+
+  // 3. Auth state listener + user profile sync + user's own blessings listener
+  useEffect(() => {
+    let unsubProfile: Unsubscribe | null = null;
+    let unsubBlessings: Unsubscribe | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, async (currentUser) => {
+      unsubProfile?.();
+      unsubBlessings?.();
+      unsubProfile = null;
+      unsubBlessings = null;
+
+      setUser(currentUser);
+      setAuthReady(true);
+
+      if (!currentUser) {
+        setProfile(null);
+        setBlessedWishIds(new Set());
+        return;
+      }
+
+      // Sync user profile doc for fast returning login & account storage
+      const userRef = doc(db, 'users', currentUser.uid);
+      try {
+        const existing = await getDoc(userRef);
+        if (!existing.exists()) {
+          await setDoc(userRef, {
+            uid: currentUser.uid,
+            displayName: (currentUser.displayName || 'Thành viên SSC').slice(0, 80),
+            nickname: '',
+            email: (currentUser.email || '').slice(0, 160),
+            photoURL: (currentUser.photoURL || '').slice(0, 500),
+            role: 'member',
+            createdAt: serverTimestamp(),
+            lastLoginAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(userRef, {
+            displayName: (currentUser.displayName || existing.data().displayName || 'Thành viên SSC').slice(0, 80),
+            photoURL: (currentUser.photoURL || existing.data().photoURL || '').slice(0, 500),
+            lastLoginAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.error('Profile sync warning:', err);
+      }
+
+      unsubProfile = onSnapshot(
+        userRef,
+        (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            setProfile({
+              uid: snap.id,
+              displayName: String(d.displayName || currentUser.displayName || 'Thành viên SSC'),
+              nickname: d.nickname ? String(d.nickname) : '',
+              email: d.email ? String(d.email) : currentUser.email || '',
+              photoURL: d.photoURL ? String(d.photoURL) : currentUser.photoURL || '',
+              role: d.role === 'admin' ? 'admin' : 'member',
+            });
+          }
+        },
+        (err) => handleFirestoreError(err, OperationType.GET, `users/${currentUser.uid}`),
+      );
+
+      unsubBlessings = onSnapshot(
+        query(collection(db, 'blessings'), where('ownerId', '==', currentUser.uid)),
+        (snap) => {
+          const ids = new Set<string>();
+          snap.docs.forEach((docSnap) => {
+            const wid = docSnap.data()?.wishId;
+            if (wid) ids.add(String(wid));
+          });
+          setBlessedWishIds(ids);
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'blessings'),
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      unsubProfile?.();
+      unsubBlessings?.();
+    };
+  }, []);
+
+  const isAdmin = useMemo(() => {
+    if (!user) return false;
+    if (profile?.role === 'admin') return true;
+    return (
+      Boolean(user.emailVerified) &&
+      (user.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL
+    );
+  }, [user, profile]);
+
+  const selectedWish = useMemo(
+    () => wishes.find((w) => w.id === selectedWishId) || null,
+    [wishes, selectedWishId],
+  );
+
+  const ensureSignedIn = useCallback(async (): Promise<User | null> => {
+    if (auth.currentUser) return auth.currentUser;
+    const outcome = await signInWithGoogle();
+    if (outcome.user) {
+      setAuthBannerMsg(null);
+      setAuthFallbackUrl(null);
+      showToast(`Chào mừng ${outcome.user.displayName || 'bạn'} quay lại cùng SSC!`);
+      return outcome.user;
+    }
+    if (outcome.needsExternalBrowser && outcome.standaloneUrl) {
+      setAuthFallbackUrl(outcome.standaloneUrl);
+    }
+    if (outcome.errorMessage) {
+      setAuthBannerMsg(outcome.errorMessage);
+    }
+    return null;
+  }, [showToast]);
+
+  const handleSignInClick = async () => {
+    await ensureSignedIn();
+  };
+
+  const handleSignOutClick = async () => {
+    await signOutUser();
+    setAdminOpen(false);
+    showToast('Đã đăng xuất tài khoản.');
+  };
+
+  const handleSaveWish = async (payload: {
+    authorName: string;
+    message: string;
+    emoji: string;
+    category: WishCategory;
+    cardColor: CardColor;
+  }) => {
+    setComposerError(null);
+    setComposerSubmitting(true);
+    try {
+      const signedInUser = await ensureSignedIn();
+      if (!signedInUser) {
+        setComposerError(
+          'Vui lòng hoàn tất đăng nhập Google để treo thẻ ước nguyện lên Cây Nêu.',
+        );
+        return;
+      }
+
+      if (editingWish) {
+        const ref = doc(db, 'wishes', editingWish.id);
+        await updateDoc(ref, {
+          authorName: payload.authorName,
+          message: payload.message,
+          emoji: payload.emoji,
+          category: payload.category,
+          cardColor: payload.cardColor,
+          updatedAt: serverTimestamp(),
+        });
+        showToast('Đã cập nhật thẻ ước nguyện của bạn.');
+      } else {
+        const docRef = await addDoc(collection(db, 'wishes'), {
+          ownerId: signedInUser.uid,
+          authorName: payload.authorName,
+          authorAvatar: (signedInUser.photoURL || '').slice(0, 500),
+          message: payload.message,
+          emoji: payload.emoji,
+          category: payload.category,
+          cardColor: payload.cardColor,
+          status: 'visible',
+          pinned: false,
+          isOfficial: false,
+          blessingsCount: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        setHighlightedWishId(docRef.id);
+        window.setTimeout(() => setHighlightedWishId(null), 7000);
+        soundscape.playWishCelebration();
+        canvasRef.current?.launchFireworkBurst(3);
+        showToast('Thẻ ước nguyện của bạn đã được treo lên Cây Nêu SSC!');
+      }
+
+      setComposerOpen(false);
+      setEditingWish(null);
+    } catch (err) {
+      console.error('Save wish error:', err);
+      setComposerError('Không thể lưu lời chúc lúc này. Vui lòng thử lại.');
+    } finally {
+      setComposerSubmitting(false);
+    }
+  };
+
+  const handleBlessWish = async (wish: Wish) => {
+    setBlessingLoading(true);
+    try {
+      const activeUser = await ensureSignedIn();
+      if (!activeUser) return;
+      const token = await activeUser.getIdToken();
+      const res = await fetch(`/api/wishes/${wish.id}/bless`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Không thể gửi chúc lành lúc này.');
+        return;
+      }
+      if (data.blessed) {
+        soundscape.playChime(0.16, 4);
+        canvasRef.current?.launchFireworkBurst(1);
+        showToast('Đã gửi một lời chúc lành tỏa sáng!');
+      }
+    } catch {
+      showToast('Kết nối tạm gián đoạn, vui lòng thử lại.');
+    } finally {
+      setBlessingLoading(false);
+    }
+  };
+
+  const handleDeleteWish = async (wish: Wish) => {
+    if (!window.confirm('Bạn muốn gỡ thẻ ước nguyện này khỏi Cây Nêu?')) return;
+    try {
+      await deleteDoc(doc(db, 'wishes', wish.id));
+      setSelectedWishId(null);
+      showToast('Đã gỡ thẻ ước nguyện của bạn.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `wishes/${wish.id}`);
+    }
+  };
+
+  const handleToggleSound = () => {
+    const next = soundscape.toggle();
+    setSoundOn(next);
+    showToast(next ? 'Đã bật âm thanh chuông gió tre & pháo hoa' : 'Đã tắt âm thanh');
+  };
+
+  const handleRandomWish = () => {
+    if (wishes.length === 0) {
+      showToast('Hãy là người đầu tiên treo thẻ ước nguyện lên Cây Nêu!');
+      return;
+    }
+    const chosen = wishes[Math.floor(Math.random() * wishes.length)];
+    setHighlightedWishId(chosen.id);
+    if (scene !== 'trien-lam') {
+      canvasRef.current?.focusWish(chosen.id);
+    }
+    soundscape.playChime(0.15, 2);
+    window.setTimeout(() => setSelectedWishId(chosen.id), 360);
+  };
+
+  const handleAdminEndFinale = async () => {
+    if (!user) return;
+    try {
+      const token = await user.getIdToken();
+      await fetch('/api/admin/finale', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mode: 'normal',
+          finaleTitle: stage.finaleTitle,
+          finaleSubtitle: stage.finaleSubtitle,
+          fireworksIntensity: 'festive',
+        }),
+      });
+      showToast('Đã kết thúc Cao trào và quay về Cây Nêu.');
+    } catch {
+      showToast('Không thể cập nhật trạng thái cao trào.');
+    }
+  };
+
+  const getIdToken = useCallback(async () => {
+    if (!auth.currentUser) return null;
+    return auth.currentUser.getIdToken();
+  }, []);
+
+  const showLiveFinale = stage.mode === 'finale';
+  const showPreviewFinale = !showLiveFinale && Boolean(previewFinaleStage);
+
+  return (
+    <div className={`app-root scene-${scene} ${hideHud ? 'hud-hidden' : ''}`}>
+      {/* Primary Interactive Visual Stage */}
+      {scene === 'trien-lam' ? (
+        <main className="exhibition-viewport">
+          <ExhibitionGallery
+            wishes={wishes}
+            onSelectWish={(w) => setSelectedWishId(w.id)}
+            onOpenComposer={() => {
+              setEditingWish(null);
+              setComposerError(null);
+              setComposerOpen(true);
+            }}
+            onOpenFortune={() => setFortuneOpen(true)}
+          />
+        </main>
+      ) : (
+        <main className="canvas-viewport">
+          <CayNeuCanvas
+            ref={canvasRef}
+            scene={scene}
+            wishes={wishes}
+            fireworksIntensity={stage.fireworksIntensity}
+            highlightedWishId={highlightedWishId}
+            onSelectWish={(w) => setSelectedWishId(w.id)}
+            onZoomChange={(z) => setZoomLevel(z)}
+          />
+
+          {/* Subtle Domain Watermark Title on Canvas (fades cleanly in Hide HUD mode) */}
+          {!hideHud && (
+            <div className="stage-poetic-caption" aria-hidden="true">
+              <h1>
+                {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện' : 'Đèn Lồng Khát Vọng'}
+              </h1>
+              <p>
+                Lưu trữ kí ức · Gợi nhắc nỗ lực · Đồng hành cùng SSC ({wishes.length} điều ước)
+              </p>
+            </div>
+          )}
+
+          {/* Subtle Empty State Prompt when no wishes yet */}
+          {!hideHud && wishes.length === 0 && (
+            <div className="empty-tree-prompt">
+              <p>Cây Nêu đã sẵn sàng đón điều ước đầu tiên của đại gia đình SSC</p>
+              <button
+                type="button"
+                className="btn-ceremonial-primary"
+                onClick={() => {
+                  setEditingWish(null);
+                  setComposerOpen(true);
+                }}
+              >
+                <Plus size={16} /> Treo Thẻ Ước Nguyện Đầu Tiên
+              </button>
+            </div>
+          )}
+        </main>
+      )}
+
+      {/* Minimalist Floating Top Bar */}
+      {!hideHud && (
+        <header className="top-floating-hud">
+          <div className="brand-mark">
+            <span className="brand-seal" aria-hidden="true">
+              SSC
+            </span>
+            <div className="brand-text">
+              <strong>Cây Nêu Ước Nguyện</strong>
+              <span>Đồng hành phát triển</span>
+            </div>
+          </div>
+
+          <nav className="scene-switcher" aria-label="Chuyển đổi không gian chiêm ngưỡng">
+            <button
+              type="button"
+              id="nav-scene-cay-neu"
+              className={`scene-pill ${scene === 'cay-neu' ? 'active' : ''}`}
+              onClick={() => setScene('cay-neu')}
+            >
+              <TreePine size={15} />
+              <span>Cây Nêu</span>
+            </button>
+            <button
+              type="button"
+              id="nav-scene-den-long"
+              className={`scene-pill ${scene === 'den-long' ? 'active' : ''}`}
+              onClick={() => setScene('den-long')}
+            >
+              <Lamp size={15} />
+              <span>Đèn Lồng</span>
+            </button>
+            <button
+              type="button"
+              id="nav-scene-trien-lam"
+              className={`scene-pill ${scene === 'trien-lam' ? 'active' : ''}`}
+              onClick={() => setScene('trien-lam')}
+            >
+              <Landmark size={15} />
+              <span>Triển Lãm</span>
+            </button>
+          </nav>
+
+          <div className="account-cluster">
+            {isAdmin && (
+              <button
+                type="button"
+                id="btn-open-admin"
+                className="hud-admin-pill"
+                onClick={() => setAdminOpen(true)}
+                title="Bảng điều khiển Quản trị SSC & Cao trào"
+              >
+                <Shield size={14} />
+                <span>Admin</span>
+              </button>
+            )}
+
+            {authReady && user ? (
+              <div className="user-signed-pill">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Thành viên'}
+                    className="user-mini-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="user-mini-fallback">
+                    {(user.displayName || 'S').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span className="user-mini-name">
+                  {profile?.displayName || user.displayName || 'Thành viên'}
+                </span>
+                <button
+                  type="button"
+                  className="signout-mini-btn"
+                  onClick={handleSignOutClick}
+                  title="Đăng xuất"
+                  aria-label="Đăng xuất"
+                >
+                  <LogOut size={14} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                id="btn-google-signin"
+                className="hud-signin-pill"
+                onClick={handleSignInClick}
+              >
+                <LogIn size={14} />
+                <span>Đăng nhập Google</span>
+              </button>
+            )}
+          </div>
+        </header>
+      )}
+
+      {/* Auth Fallback Banner (for embedded preview iframe or blocked popup) */}
+      {!hideHud && (authBannerMsg || isEmbeddedPreview()) && !user && (
+        <div className="auth-notice-float" role="alert">
+          <span>
+            {authBannerMsg ||
+              'Để đăng nhập nhanh bằng Google và lưu phiên tự động, hãy mở trang trong trình duyệt.'}
+          </span>
+          <a
+            href={authFallbackUrl || getStandaloneUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="auth-notice-link"
+          >
+            Open in Browser to Sign In <ExternalLink size={13} />
+          </a>
+        </div>
+      )}
+
+      {/* Primary Floating CTA & Minimal Utility Dock (Bottom) */}
+      {!hideHud ? (
+        <div className="bottom-floating-dock">
+          <div className="dock-left-group">
+            <button
+              type="button"
+              id="btn-write-wish"
+              className="btn-ceremonial-primary dock-cta"
+              onClick={() => {
+                setEditingWish(null);
+                setComposerError(null);
+                setComposerOpen(true);
+              }}
+            >
+              <Sparkles size={16} />
+              <span>Gửi Điều Ước</span>
+            </button>
+
+            <button
+              type="button"
+              className="hud-circle-btn"
+              onClick={() => setFortuneOpen(true)}
+              title="Gieo Quẻ Khích Lệ Đầu Xuân SSC"
+              aria-label="Gieo quẻ đầu xuân"
+            >
+              <ScrollText size={16} />
+            </button>
+
+            <button
+              type="button"
+              className="hud-circle-btn"
+              onClick={handleRandomWish}
+              title="Ngẫu nhiên 1 điều ước"
+              aria-label="Xem ngẫu nhiên một điều ước"
+            >
+              <Shuffle size={16} />
+            </button>
+          </div>
+
+          <div className="dock-right-group">
+            {scene !== 'trien-lam' && (
+              <>
+                <div className="zoom-pill-group" role="group" aria-label="Điều khiển phóng to thu nhỏ">
+                  <button
+                    type="button"
+                    className="hud-circle-btn"
+                    onClick={() => canvasRef.current?.zoomOut()}
+                    title="Thu nhỏ (-)"
+                    aria-label="Thu nhỏ"
+                  >
+                    <ZoomOut size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="zoom-readout-btn"
+                    onClick={() => canvasRef.current?.resetView()}
+                    title="Đặt lại góc nhìn (0)"
+                  >
+                    {Math.round(zoomLevel * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    className="hud-circle-btn"
+                    onClick={() => canvasRef.current?.zoomIn()}
+                    title="Phóng to (+)"
+                    aria-label="Phóng to"
+                  >
+                    <ZoomIn size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="hud-circle-btn"
+                    onClick={() => canvasRef.current?.resetView()}
+                    title="Đưa về trung tâm"
+                    aria-label="Đặt lại khung nhìn"
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-launch-fireworks"
+                  className="hud-circle-btn accent"
+                  onClick={() => canvasRef.current?.launchFireworkBurst(4)}
+                  title="Bắn pháo hoa đón xuân"
+                  aria-label="Bắn pháo hoa"
+                >
+                  <Flame size={16} />
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              className={`hud-circle-btn ${soundOn ? 'active' : ''}`}
+              onClick={handleToggleSound}
+              title={soundOn ? 'Tắt âm thanh xuân' : 'Bật âm thanh chuông gió & pháo hoa'}
+              aria-label="Bật tắt âm thanh"
+            >
+              {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+
+            <button
+              type="button"
+              id="btn-hide-hud"
+              className="hud-circle-btn"
+              onClick={() => setHideHud(true)}
+              title="Ẩn giao diện để chiêm ngưỡng toàn cảnh (Phím H)"
+              aria-label="Ẩn giao diện"
+            >
+              <EyeOff size={16} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          id="btn-restore-hud"
+          className="zen-restore-pill"
+          onClick={() => setHideHud(false)}
+          title="Hiện lại giao diện (Phím H)"
+        >
+          <Eye size={15} />
+          <span>Hiện giao diện</span>
+        </button>
+      )}
+
+      {/* Modals & Drawers */}
+      <WishComposerModal
+        open={composerOpen}
+        editingWish={editingWish}
+        defaultAuthorName={profile?.nickname || profile?.displayName || user?.displayName || ''}
+        isSignedIn={Boolean(user)}
+        submitting={composerSubmitting}
+        authFallbackUrl={authFallbackUrl}
+        errorMessage={composerError}
+        onClose={() => {
+          setComposerOpen(false);
+          setEditingWish(null);
+          setComposerError(null);
+        }}
+        onSubmit={handleSaveWish}
+      />
+
+      <WishDetailModal
+        wish={selectedWish}
+        currentUid={user?.uid || null}
+        isBlessed={Boolean(selectedWish && blessedWishIds.has(selectedWish.id))}
+        blessingLoading={blessingLoading}
+        onClose={() => setSelectedWishId(null)}
+        onBless={handleBlessWish}
+        onEdit={(w) => {
+          setSelectedWishId(null);
+          setEditingWish(w);
+          setComposerError(null);
+          setComposerOpen(true);
+        }}
+        onDelete={handleDeleteWish}
+      />
+
+      <AdminDrawer
+        open={adminOpen}
+        stage={stage}
+        getToken={getIdToken}
+        onClose={() => setAdminOpen(false)}
+        onPreviewFinale={(draft) => {
+          setAdminOpen(false);
+          setPreviewFinaleStage(draft);
+        }}
+        onNotify={showToast}
+      />
+
+      <FortuneModal
+        open={fortuneOpen}
+        onClose={() => setFortuneOpen(false)}
+        onUseAsInspiration={() => {
+          setEditingWish(null);
+          setComposerOpen(true);
+        }}
+      />
+
+      {/* Real-time Admin-Triggered Grand Climax Finale (or Local Admin Preview) */}
+      {(showLiveFinale || showPreviewFinale) && (
+        <GrandFinaleOverlay
+          stage={showLiveFinale ? stage : previewFinaleStage!}
+          wishes={wishes}
+          isPreview={showPreviewFinale}
+          isAdmin={isAdmin}
+          soundOn={soundOn}
+          onToggleSound={handleToggleSound}
+          onClosePreview={() => setPreviewFinaleStage(null)}
+          onAdminEndFinale={handleAdminEndFinale}
+        />
+      )}
+
+      {/* Ephemeral Toast Notification */}
+      {toast && (
+        <div className="toast-pill" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;

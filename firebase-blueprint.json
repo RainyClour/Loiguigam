@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated member profile storing display preferences and role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on wishes",
+          "maxLength": 80
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Optional SSC member nickname or title",
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "description": "Access role: member or admin",
+          "pattern": "^(member|admin)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when account was first registered"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Timestamp of most recent sign-in"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "lastLoginAt"]
+    },
+    "Wish": {
+      "title": "Wishing Slip",
+      "description": "A heartfelt wish, memory, or goal hung on the SSC Cây Nêu or sky lantern.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who created the wish",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name or nickname shown on the slip",
+          "maxLength": 60
+        },
+        "authorAvatar": {
+          "type": "string",
+          "description": "Optional author avatar URL",
+          "maxLength": 500
+        },
+        "message": {
+          "type": "string",
+          "description": "Core wish text or memory message",
+          "maxLength": 420
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Selected ceremonial emoji or icon",
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "description": "Wish theme category",
+          "pattern": "^(effort|peace|ssc|memory|dream)$"
+        },
+        "cardColor": {
+          "type": "string",
+          "description": "Traditional paper slip color",
+          "pattern": "^(vermilion|gold|jade|blossom|ivory)$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Moderation visibility status",
+          "pattern": "^(visible|hidden)$"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the wish is featured by an admin"
+        },
+        "isOfficial": {
+          "type": "boolean",
+          "description": "Whether the wish is an official SSC admin message"
+        },
+        "blessingsCount": {
+          "type": "integer",
+          "description": "Number of community blessings received"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last modification timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "message",
+        "emoji",
+        "category",
+        "cardColor",
+        "status",
+        "pinned",
+        "isOfficial",
+        "blessingsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Blessing": {
+      "title": "Wish Blessing",
+      "description": "Tracks one blessing per user per wish to prevent duplicate reactions.",
+      "type": "object",
+      "properties": {
+        "wishId": {
+          "type": "string",
+          "description": "Target wish document ID",
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who sent the blessing",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when blessing was sent"
+        }
+      },
+      "required": ["wishId", "ownerId", "createdAt"]
+    },
+    "StageState": {
+      "title": "Live Event Stage",
+      "description": "Synchronized real-time event state controlled by SSC admins for the climax finale animation.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Current ceremony mode: normal or finale",
+          "pattern": "^(normal|finale)$"
+        },
+        "finaleTitle": {
+          "type": "string",
+          "description": "Headline displayed during the grand climax finale",
+          "maxLength": 120
+        },
+        "finaleSubtitle": {
+          "type": "string",
+          "description": "Heartfelt closing message displayed during the finale",
+          "maxLength": 280
+        },
+        "fireworksIntensity": {
+          "type": "string",
+          "description": "Ambient fireworks level: calm, festive, or grand",
+          "pattern": "^(calm|festive|grand)$"
+        },
+        "finaleStartedAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the climax finale was triggered"
+        },
+        "triggeredByName": {
+          "type": "string",
+          "description": "Name of admin who updated the stage",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last stage update timestamp"
+        }
+      },
+      "required": [
+        "mode",
+        "finaleTitle",
+        "finaleSubtitle",
+        "fireworksIntensity",
+        "finaleStartedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Authenticated user account profiles (private to owner and admins)"
+    },
+    "/wishes/{wishId}": {
+      "schema": "Wish",
+      "description": "Community wishing slips displayed on the Cây Nêu, Lanterns, and Exhibition"
+    },
+    "/blessings/{blessingId}": {
+      "schema": "Blessing",
+      "description": "Per-user wish blessing records written by verified backend"
+    },
+    "/stage/{stageId}": {
+      "schema": "StageState",
+      "description": "Live synchronized event stage state (document ID: live) controlled by admins"
+    }
+  }
+}
