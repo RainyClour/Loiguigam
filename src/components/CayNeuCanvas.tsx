@@ -111,25 +111,28 @@ const FIREWORK_PALETTES = [
   ['#fff6dc', '#ffbe4f', '#e53e3e', '#ff8c5a'],
 ];
 
-/** Draw an image filling the viewport like CSS object-fit: cover with configurable vertical anchor */
-function drawCoverImage(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+interface CoverRect {
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+/** Compute exact CSS object-fit: cover rectangle for a 16:9 artwork in world coordinates */
+function getCoverRect(
+  img: HTMLImageElement | null,
   viewW: number,
   viewH: number,
-  anchorY = 0.62,
-  offsetX = 0,
-  offsetY = 0,
-  extraScale = 1,
-): void {
-  const iw = img.naturalWidth || 1600;
-  const ih = img.naturalHeight || 900;
-  const baseScale = Math.max(viewW / iw, viewH / ih) * extraScale;
-  const dw = iw * baseScale;
-  const dh = ih * baseScale;
-  const dx = (viewW - dw) * 0.5 + offsetX;
-  const dy = (viewH - dh) * anchorY + offsetY;
-  ctx.drawImage(img, dx, dy, dw, dh);
+  anchorY = 0.85,
+): CoverRect {
+  const iw = img && img.naturalWidth > 0 ? img.naturalWidth : 1600;
+  const ih = img && img.naturalHeight > 0 ? img.naturalHeight : 900;
+  const scale = Math.max(viewW / iw, viewH / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  const dx = (viewW - dw) * 0.5;
+  const dy = (viewH - dh) * anchorY;
+  return { dx, dy, dw, dh };
 }
 
 export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
@@ -237,9 +240,9 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
       },
       zoomOut: () => {
         const cam = cameraRef.current;
-        cam.targetZoom = Math.max(0.75, +(cam.targetZoom / 1.22).toFixed(2));
+        cam.targetZoom = Math.max(1, +(cam.targetZoom / 1.22).toFixed(2));
         if (cam.targetZoom <= 1.02) {
-          cam.targetX = 0;
+          cam.targetZoom = 1;
           cam.targetY = 0;
         }
         onZoomChangeRef.current?.(cam.targetZoom);
@@ -393,6 +396,22 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         canvas.setPointerCapture(e.pointerId);
       };
 
+      const getCurrentBackdropRect = (currentScene: 'cay-neu' | 'den-long'): CoverRect => {
+        const img = currentScene === 'cay-neu' ? cayNeuBg : denLongBg;
+        return getCoverRect(img, width, height, currentScene === 'cay-neu' ? 0.85 : 0.6);
+      };
+
+      const clampCameraTarget = (cam: typeof cameraRef.current) => {
+        const bg = getCurrentBackdropRect(sceneRef.current);
+        const z = cam.targetZoom;
+        const maxX = Math.max(0, (width * 0.5 - bg.dx) * z - width * 0.5);
+        const minX = Math.min(0, width * 0.5 - (bg.dx + bg.dw - width * 0.5) * z);
+        const maxY = Math.max(0, (height * 0.5 - bg.dy) * z - height * 0.5);
+        const minY = Math.min(0, height * 0.5 - (bg.dy + bg.dh - height * 0.5) * z);
+        cam.targetX = Math.max(minX, Math.min(maxX, cam.targetX));
+        cam.targetY = Math.max(minY, Math.min(maxY, cam.targetY));
+      };
+
       const handlePointerMove = (e: PointerEvent) => {
         const rect = canvas.getBoundingClientRect();
         const sx = e.clientX - rect.left;
@@ -407,10 +426,9 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
           lastX = e.clientX;
           lastY = e.clientY;
           const cam = cameraRef.current;
-          const limitX = width * 0.45 * cam.zoom;
-          const limitY = height * 0.42 * cam.zoom;
-          cam.targetX = Math.max(-limitX, Math.min(limitX, cam.targetX + dx));
-          cam.targetY = Math.max(-limitY, Math.min(limitY, cam.targetY + dy));
+          cam.targetX += dx;
+          cam.targetY += dy;
+          clampCameraTarget(cam);
           canvas.style.cursor = 'grabbing';
           return;
         }
@@ -446,11 +464,8 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         e.preventDefault();
         const cam = cameraRef.current;
         const factor = e.deltaY < 0 ? 1.1 : 0.91;
-        cam.targetZoom = Math.max(0.75, Math.min(2.4, +(cam.targetZoom * factor).toFixed(2)));
-        if (cam.targetZoom <= 1.02) {
-          cam.targetX *= 0.88;
-          cam.targetY *= 0.88;
-        }
+        cam.targetZoom = Math.max(1, Math.min(2.4, +(cam.targetZoom * factor).toFixed(2)));
+        clampCameraTarget(cam);
         onZoomChangeRef.current?.(cam.targetZoom);
       };
 
@@ -463,59 +478,50 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
       let lastAutoFirework = performance.now();
       let animId = 0;
 
-      const drawPaintedBackdrop = (t: number, currentScene: 'cay-neu' | 'den-long') => {
-        const cam = cameraRef.current;
+      const drawWorldBackdrop = (
+        t: number,
+        currentScene: 'cay-neu' | 'den-long',
+        bgRect: CoverRect,
+      ) => {
         const bgImg = currentScene === 'cay-neu' ? cayNeuBg : denLongBg;
         const bgReady = currentScene === 'cay-neu' ? cayNeuBgReady : denLongBgReady;
 
-        // Smooth nocturnal base gradient fallback while image decodes
-        const fallback = ctx.createLinearGradient(0, 0, 0, height);
-        fallback.addColorStop(0, '#0a1122');
-        fallback.addColorStop(0.55, '#161b2e');
-        fallback.addColorStop(1, '#140f14');
-        ctx.fillStyle = fallback;
-        ctx.fillRect(0, 0, width, height);
-
         if (bgReady) {
-          const parallaxScale = 1.04 + Math.max(0, cam.zoom - 1) * 0.25;
-          const ox = cam.x * 0.22;
-          const oy = cam.y * 0.2;
-          drawCoverImage(
-            ctx,
-            bgImg,
-            width,
-            height,
-            currentScene === 'cay-neu' ? 0.72 : 0.56,
-            ox,
-            oy,
-            parallaxScale,
-          );
+          ctx.drawImage(bgImg, bgRect.dx, bgRect.dy, bgRect.dw, bgRect.dh);
+        } else {
+          const fallback = ctx.createLinearGradient(0, bgRect.dy, 0, bgRect.dy + bgRect.dh);
+          fallback.addColorStop(0, '#0a1122');
+          fallback.addColorStop(0.55, '#161b2e');
+          fallback.addColorStop(1, '#140f14');
+          ctx.fillStyle = fallback;
+          ctx.fillRect(bgRect.dx, bgRect.dy, bgRect.dw, bgRect.dh);
         }
 
-        // Cinematic top & bottom edge atmospheric vignette so HUD and foreground art pop cleanly
-        const topVignette = ctx.createLinearGradient(0, 0, 0, height * 0.26);
-        topVignette.addColorStop(0, 'rgba(7, 10, 18, 0.64)');
-        topVignette.addColorStop(1, 'rgba(7, 10, 18, 0)');
-        ctx.fillStyle = topVignette;
-        ctx.fillRect(0, 0, width, height * 0.26);
-
-        const bottomVignette = ctx.createLinearGradient(0, height * 0.78, 0, height);
-        bottomVignette.addColorStop(0, 'rgba(8, 9, 14, 0)');
-        bottomVignette.addColorStop(1, 'rgba(8, 9, 14, 0.54)');
-        ctx.fillStyle = bottomVignette;
-        ctx.fillRect(0, height * 0.78, width, height * 0.22);
-
-        // Delicate twinkling starlight overlay in upper sky
+        // Twinkling starlight anchored to upper world sky
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (const s of stars) {
           const twinkle = 0.2 + 0.8 * Math.pow(Math.sin(t * 0.0014 * s.speed + s.phase), 2);
-          ctx.fillStyle = `rgba(255, 240, 200, ${twinkle * 0.48})`;
+          ctx.fillStyle = `rgba(255, 240, 200, ${twinkle * 0.45})`;
           ctx.beginPath();
-          ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+          ctx.arc(bgRect.dx + s.x * bgRect.dw, bgRect.dy + s.y * bgRect.dh, s.r, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
+      };
+
+      const drawScreenVignette = () => {
+        const topVignette = ctx.createLinearGradient(0, 0, 0, height * 0.22);
+        topVignette.addColorStop(0, 'rgba(7, 10, 18, 0.58)');
+        topVignette.addColorStop(1, 'rgba(7, 10, 18, 0)');
+        ctx.fillStyle = topVignette;
+        ctx.fillRect(0, 0, width, height * 0.22);
+
+        const bottomVignette = ctx.createLinearGradient(0, height * 0.82, 0, height);
+        bottomVignette.addColorStop(0, 'rgba(8, 9, 14, 0)');
+        bottomVignette.addColorStop(1, 'rgba(8, 9, 14, 0.48)');
+        ctx.fillStyle = bottomVignette;
+        ctx.fillRect(0, height * 0.82, width, height * 0.18);
       };
 
       const drawFireworks = () => {
@@ -626,15 +632,17 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         }
       };
 
-      const drawCayNeuScene = (t: number) => {
-        const cx = width * 0.5;
+      const drawCayNeuScene = (t: number, bgRect: CoverRect) => {
         const isNarrow = width < 680;
-        const baseY = height * (isNarrow ? 0.87 : 0.89);
-        const topY = height * (isNarrow ? 0.19 : 0.15);
-        const poleHeight = baseY - topY;
+        const cx = bgRect.dx + bgRect.dw * 0.5;
+        // Plant base firmly on the paved courtyard stone tiles (below the stone railings)
+        const baseY = bgRect.dy + bgRect.dh * 0.905;
+        // Keep glowing silk pinnacle lantern cleanly below the top navigation bar
+        const topY = Math.max(bgRect.dy + bgRect.dh * 0.24, isNarrow ? 176 : 128);
+        const poleHeight = Math.max(220, baseY - topY);
         const sway = Math.sin(t * 0.0011) * 6.5;
 
-        // Warm grounded contact shadow on the painted stone terrace
+        // Warm grounded contact shadow blending into the stone courtyard tiles
         ctx.save();
         const shadowGrad = ctx.createRadialGradient(cx, baseY + 6, 6, cx, baseY + 6, 78);
         shadowGrad.addColorStop(0, 'rgba(6, 5, 8, 0.72)');
@@ -1061,18 +1069,19 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
         hitBoxesRef.current = boxes;
       };
 
-      const drawLanternScene = (t: number) => {
-        const horizonY = height * 0.67;
+      const drawLanternScene = (t: number, bgRect: CoverRect) => {
+        const horizonY = bgRect.dy + bgRect.dh * 0.69;
+        const riverBottom = bgRect.dy + bgRect.dh;
 
         // Animated shimmering golden water glints across the painted river surface
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 24; i += 1) {
           const prog = i / 24;
-          const ry = horizonY + 14 + prog * (height - horizonY - 22);
+          const ry = horizonY + 12 + prog * (riverBottom - horizonY - 20);
           const rw = 26 + prog * 95;
           const rx =
-            width * (0.1 + ((i * 37) % 80) / 100) + Math.sin(t * 0.0012 + i * 1.9) * 22;
+            bgRect.dx + bgRect.dw * (0.08 + ((i * 37) % 84) / 100) + Math.sin(t * 0.0012 + i * 1.9) * 22;
           const shimmer = 0.25 + 0.75 * Math.pow(Math.sin(t * 0.0022 + i * 2.1), 2);
           ctx.strokeStyle = `rgba(255, 214, 134, ${shimmer * 0.14})`;
           ctx.lineWidth = 1.2 + prog * 1.1;
@@ -1319,9 +1328,10 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
 
       const render = (t: number) => {
         const cam = cameraRef.current;
-        cam.zoom += (cam.targetZoom - cam.zoom) * 0.12;
-        cam.x += (cam.targetX - cam.x) * 0.12;
-        cam.y += (cam.targetY - cam.y) * 0.12;
+        clampCameraTarget(cam);
+        cam.zoom += (cam.targetZoom - cam.zoom) * 0.14;
+        cam.x += (cam.targetX - cam.x) * 0.14;
+        cam.y += (cam.targetY - cam.y) * 0.14;
 
         const interval =
           intensityRef.current === 'grand'
@@ -1334,23 +1344,31 @@ export const CayNeuCanvas = forwardRef<CayNeuCanvasHandle, CayNeuCanvasProps>(
           spawnFirework();
         }
 
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawPaintedBackdrop(t, sceneRef.current);
-        drawFireworks();
+        const currentScene = sceneRef.current;
+        const bgRect = getCurrentBackdropRect(currentScene);
 
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#090d18';
+        ctx.fillRect(0, 0, width, height);
+
+        // Unified 1:1 world camera: painted ground and Cây Nêu move & zoom together seamlessly
         ctx.save();
         ctx.translate(width / 2 + cam.x, height / 2 + cam.y);
         ctx.scale(cam.zoom, cam.zoom);
         ctx.translate(-width / 2, -height / 2);
 
-        if (sceneRef.current === 'cay-neu') {
-          drawCayNeuScene(t);
+        drawWorldBackdrop(t, currentScene, bgRect);
+        drawFireworks();
+
+        if (currentScene === 'cay-neu') {
+          drawCayNeuScene(t, bgRect);
         } else {
-          drawLanternScene(t);
+          drawLanternScene(t, bgRect);
         }
 
         ctx.restore();
 
+        drawScreenVignette();
         drawPetalsAndFireflies(t);
 
         animId = window.requestAnimationFrame(render);
