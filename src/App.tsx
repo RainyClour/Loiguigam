@@ -61,6 +61,7 @@ import { AdminDrawer } from './components/AdminDrawer';
 import { FortuneModal } from './components/FortuneModal';
 import { MusicPlayer } from './components/MusicPlayer';
 import { WelcomeGate } from './components/WelcomeGate';
+import { OpeningIntro } from './components/OpeningIntro';
 
 function toMillis(ts: unknown): number {
   if (!ts) return Date.now();
@@ -73,6 +74,9 @@ function toMillis(ts: unknown): number {
 
 export const App: React.FC = () => {
   const canvasRef = useRef<CayNeuCanvasHandle | null>(null);
+
+  // Opening intro state (cute goat loading -> explosive climax before login)
+  const [introActive, setIntroActive] = useState(true);
 
   // Scene & minimal HUD state
   const [scene, setScene] = useState<SceneMode>('cay-neu');
@@ -119,7 +123,7 @@ export const App: React.FC = () => {
 
   // Keyboard shortcuts (H to toggle Zen/Hide HUD, +/-/0 to zoom) — active once unlocked
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (introActive || !authReady || !user) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -140,7 +144,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scene, authReady, user]);
+  }, [scene, introActive, authReady, user]);
 
   // 1. Subscribe to public visible wishes (real-time across all users)
   useEffect(() => {
@@ -900,13 +904,16 @@ export const App: React.FC = () => {
       {/* Persistent YouTube & Spotify Background Music Player (seamless across gate & unlocked scenes) */}
       <MusicPlayer
         open={musicOpen}
-        hideHud={isUnlocked ? hideHud : false}
+        hideHud={introActive ? true : isUnlocked ? hideHud : false}
         chimesOn={soundOn}
         onClose={() => setMusicOpen(false)}
         onToggleChimes={handleToggleSound}
         onPlaybackChange={setMusicPlaying}
         onNotify={showToast}
       />
+
+      {/* Opening Intro: Cute Running Goat Loading Bar -> Explosive Tet Fireworks Reveal */}
+      {introActive && <OpeningIntro onComplete={() => setIntroActive(false)} />}
 
       {/* Ephemeral Toast Notification */}
       {toast && (
