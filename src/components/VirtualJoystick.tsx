@@ -26,8 +26,11 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
-    let dx = clientX - cx;
-    let dy = clientY - cy;
+    const rawDx = clientX - cx;
+    const rawDy = clientY - cy;
+    const rotated = document.documentElement.classList.contains('force-landscape');
+    let dx = rotated ? rawDy : rawDx;
+    let dy = rotated ? -rawDx : rawDy;
     const dist = Math.hypot(dx, dy);
     if (dist > MAX_RADIUS) {
       dx = (dx / dist) * MAX_RADIUS;

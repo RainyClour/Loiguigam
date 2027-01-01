@@ -2506,8 +2506,13 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const updateNDC = (clientX: number, clientY: number) => {
         const rect = renderer.domElement.getBoundingClientRect();
-        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        if (document.documentElement.classList.contains('force-landscape')) {
+          pointerNDC.x = ((clientY - rect.top) / rect.height) * 2 - 1;
+          pointerNDC.y = ((clientX - rect.left) / rect.width) * 2 - 1;
+        } else {
+          pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        }
       };
 
       const getWishTargets = (): THREE.Object3D[] => wishNodes.map((n) => n.hitMesh);
@@ -2550,8 +2555,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
           // 1-finger / mouse native Euler YXZ 360° look-around in Street View (silky smooth!)
           if (activePointers.size === 1 && dragPointerId === e.pointerId && isStreetActive()) {
-            const dx = e.clientX - lastDragX;
-            const dy = e.clientY - lastDragY;
+            const rawDx = e.clientX - lastDragX;
+            const rawDy = e.clientY - lastDragY;
+            const rotated = document.documentElement.classList.contains('force-landscape');
+            const dx = rotated ? rawDy : rawDx;
+            const dy = rotated ? -rawDx : rawDy;
             lastDragX = e.clientX;
             lastDragY = e.clientY;
             if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) {

@@ -5629,4 +5629,228 @@ select:focus-visible {
   .caudoi-words {
     font-size: 0.78rem;
   }
+
+  .hud-orient-pill {
+    padding: 5px 9px;
+    font-size: 0.71rem;
+  }
 }
+
+/* =========================================================================
+   TOP HUD PORTRAIT / LANDSCAPE ORIENTATION TOGGLE & WIDESCREEN MOBILE LAYOUT
+   ========================================================================= */
+.hud-orient-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 218, 138, 0.42);
+  background: linear-gradient(145deg, rgba(32, 24, 68, 0.88), rgba(20, 15, 46, 0.92));
+  color: #fff3d6;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(10, 7, 24, 0.82);
+  backdrop-filter: blur(12px);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.hud-orient-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 224, 146, 0.78);
+  background: linear-gradient(145deg, rgba(46, 34, 92, 0.94), rgba(28, 20, 62, 0.95));
+}
+
+.hud-orient-pill.landscape {
+  background: linear-gradient(135deg, rgba(218, 62, 52, 0.34), rgba(140, 28, 34, 0.46));
+  border-color: rgba(255, 218, 138, 0.76);
+  color: #ffe8a6;
+}
+
+.hud-orient-pill .orient-icon {
+  flex-shrink: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-orient-pill .orient-icon.is-landscape-target {
+  transform: rotate(90deg);
+}
+
+.hud-orient-pill .orient-icon.is-portrait-target {
+  transform: rotate(0deg);
+}
+
+/* CSS Virtual Landscape Fallback (for iOS Safari / browsers without screen.orientation.lock) */
+html.force-landscape,
+html.force-landscape body {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.app-root.force-landscape {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100dvh;
+  height: 100vw;
+  min-height: 0;
+  transform: rotate(90deg) translateY(-100%);
+  transform-origin: top left;
+  overflow: hidden;
+}
+
+.app-root.force-landscape .canvas-viewport,
+.app-root.force-landscape .stage-3d-container,
+.app-root.force-landscape .exhibition-viewport {
+  width: 100%;
+  height: 100%;
+}
+
+/* Compact Console-Style HUD for Mobile Landscape (both native rotation & CSS fallback) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .top-floating-hud {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .hud-dropdown-shell {
+    top: 56px;
+    left: 12px;
+  }
+
+  .hud-dropdown-panel {
+    max-height: calc(100dvh - 116px);
+  }
+
+  .location-arrival-banner {
+    top: 56px;
+    padding: 6px 11px;
+  }
+
+  .bottom-floating-dock {
+    bottom: 10px;
+  }
+
+  .activity-zone-cta-wrap {
+    bottom: 66px;
+    width: auto;
+  }
+
+  .zone-entry-prompt {
+    width: min(62vw, 370px);
+    padding: 9px 12px;
+  }
+
+  .goat-guide-widget {
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .goat-guide-bubble {
+    width: min(38vw, 260px);
+    padding: 8px 10px;
+  }
+
+  .goat-guide-avatar-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .goat-guide-svg {
+    width: 40px;
+    height: 36px;
+  }
+
+  .joystick-dock {
+    bottom: 12px;
+    right: 12px;
+    gap: 5px;
+  }
+
+  .virtual-joystick-pad {
+    width: 86px;
+    height: 86px;
+  }
+
+  .virtual-joystick-knob {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.app-root.force-landscape .top-floating-hud {
+  padding: 6px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.app-root.force-landscape .brand-text {
+  display: none;
+}
+
+.app-root.force-landscape .hud-dropdown-shell {
+  top: 56px;
+  left: 12px;
+}
+
+.app-root.force-landscape .hud-dropdown-panel {
+  max-height: calc(100% - 116px);
+}
+
+.app-root.force-landscape .location-arrival-banner {
+  top: 56px;
+  max-width: 360px;
+  padding: 6px 11px;
+}
+
+.app-root.force-landscape .bottom-floating-dock {
+  bottom: 10px;
+}
+
+.app-root.force-landscape .activity-zone-cta-wrap {
+  bottom: 66px;
+  width: auto;
+}
+
+.app-root.force-landscape .zone-entry-prompt {
+  width: min(62%, 370px);
+  padding: 9px 12px;
+}
+
+.app-root.force-landscape .goat-guide-widget {
+  bottom: 12px;
+  left: 12px;
+}
+
+.app-root.force-landscape .goat-guide-bubble {
+  width: 245px;
+  padding: 8px 10px;
+}
+
+.app-root.force-landscape .goat-guide-avatar-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.app-root.force-landscape .joystick-dock {
+  bottom: 12px;
+  right: 12px;
+  gap: 5px;
+}
+
+.app-root.force-landscape .virtual-joystick-pad {
+  width: 86px;
+  height: 86px;
+}
+
+.app-root.force-landscape .virtual-joystick-knob {
+  width: 36px;
+  height: 36px;
+}
+

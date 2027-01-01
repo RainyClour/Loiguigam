@@ -41,6 +41,7 @@ import {
   Dices,
   Fish,
   PenTool,
+  Smartphone,
 } from 'lucide-react';
 import {
   auth,
@@ -152,12 +153,107 @@ export const App: React.FC = () => {
   );
   const [arrivalBannerVp, setArrivalBannerVp] = useState<StreetViewpoint | null>(null);
   const lastAnnouncedZoneRef = useRef<string | null>(STREET_VIEWPOINTS[0].id);
+  const [cssLandscape, setCssLandscape] = useState(false);
+  const [isLandscape, setIsLandscape] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : false,
+  );
   const [previewFinaleStage, setPreviewFinaleStage] = useState<StageState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  // Keep orientation state & CSS fallback class synced with hardware rotation / fullscreen exit
+  useEffect(() => {
+    document.documentElement.classList.toggle('force-landscape', cssLandscape);
+    const raf = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [cssLandscape]);
+
+  useEffect(() => {
+    const syncOrientation = () => {
+      const nativeLandscape = window.innerWidth > window.innerHeight;
+      if (nativeLandscape && cssLandscape) {
+        setCssLandscape(false);
+      }
+      setIsLandscape(nativeLandscape || cssLandscape);
+    };
+    window.addEventListener('resize', syncOrientation);
+    window.addEventListener('orientationchange', syncOrientation);
+    document.addEventListener('fullscreenchange', syncOrientation);
+    return () => {
+      window.removeEventListener('resize', syncOrientation);
+      window.removeEventListener('orientationchange', syncOrientation);
+      document.removeEventListener('fullscreenchange', syncOrientation);
+      document.documentElement.classList.remove('force-landscape');
+    };
+  }, [cssLandscape]);
+
+  const handleToggleOrientation = useCallback(async () => {
+    const orientationApi = window.screen?.orientation as
+      | (ScreenOrientation & { lock?: (orientation: string) => Promise<void> })
+      | undefined;
+
+    if (!isLandscape) {
+      // Switch to Landscape: try native Fullscreen + Orientation Lock first (works natively on Android Chrome!)
+      let lockedNatively = false;
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (orientationApi?.lock) {
+          await orientationApi.lock('landscape');
+          lockedNatively = true;
+        }
+      } catch {
+        // Fallback below for iOS Safari / in-app browsers
+      }
+
+      if (lockedNatively) {
+        setCssLandscape(false);
+        setIsLandscape(true);
+        showToast('Đã xoay sang chế độ màn hình ngang.');
+        window.setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+        return;
+      }
+
+      // Clean CSS landscape fallback for portrait mobile browsers where native lock is unsupported
+      if (window.innerHeight >= window.innerWidth) {
+        setCssLandscape(true);
+        setIsLandscape(true);
+        showToast('Đã xoay sang chế độ màn hình ngang.');
+      } else {
+        setIsLandscape(true);
+        showToast('Màn hình đang ở chế độ ngang rồi bạn nhé.');
+      }
+    } else {
+      // Switch back to Portrait
+      setCssLandscape(false);
+      try {
+        if (orientationApi?.lock) {
+          await orientationApi.lock('portrait').catch(() => {});
+        }
+        orientationApi?.unlock?.();
+      } catch {
+        // ignore unlock errors
+      }
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // ignore fullscreen exit errors
+      }
+      window.setTimeout(() => {
+        setIsLandscape(window.innerWidth > window.innerHeight);
+        window.dispatchEvent(new Event('resize'));
+      }, 120);
+      showToast('Đã chuyển về chế độ màn hình dọc.');
+    }
+  }, [isLandscape, showToast]);
 
   useEffect(() => {
     if (!toast) return;
@@ -741,7 +837,9 @@ export const App: React.FC = () => {
       <div
         className={`app-root scene-${isUnlocked ? scene : 'cay-neu'} ${
           hideHud && isUnlocked ? 'hud-hidden' : ''
-        } ${isUnlocked ? 'app-unlocked' : 'app-locked'}`}
+        } ${isUnlocked ? 'app-unlocked' : 'app-locked'} ${
+          cssLandscape ? 'force-landscape' : ''
+        }`}
       >
       {/* Primary Visual Stage: Mounted once unlocked so pre-login stays lightweight on mobile */}
       {isUnlocked &&
@@ -1239,6 +1337,25 @@ export const App: React.FC = () => {
               </nav>
 
               <div className="account-cluster">
+                <button
+                  type="button"
+                  id="btn-toggle-orientation"
+                  className={`hud-orient-pill ${isLandscape ? 'landscape' : 'portrait'}`}
+                  onClick={handleToggleOrientation}
+                  title={
+                    isLandscape
+                      ? 'Chuyển về màn hình dọc'
+                      : 'Xoay sang màn hình ngang toàn cảnh'
+                  }
+                  aria-label={isLandscape ? 'Chuyển về màn hình dọc' : 'Xoay ngang màn hình'}
+                >
+                  <Smartphone
+                    size={14}
+                    className={`orient-icon ${isLandscape ? 'is-portrait-target' : 'is-landscape-target'}`}
+                  />
+                  <span>{isLandscape ? 'Để dọc' : 'Xoay ngang'}</span>
+                </button>
+
                 {isAdmin ? (
                   <button
                     type="button"
