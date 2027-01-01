@@ -260,13 +260,22 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Reset dismissed state as soon as the player steps off a yellow circle so re-entering any spot notifies cleanly!
+  // Reset dismissed state when stepping off a yellow circle, and auto-hide the location notice after 4s!
   useEffect(() => {
     if (!nearbyViewpointId) {
       setDismissedPromptZoneId(null);
-    } else if (dismissedPromptZoneId && dismissedPromptZoneId !== nearbyViewpointId) {
-      setDismissedPromptZoneId(null);
+      return;
     }
+    if (dismissedPromptZoneId && dismissedPromptZoneId !== nearbyViewpointId) {
+      setDismissedPromptZoneId(null);
+      return;
+    }
+    if (dismissedPromptZoneId === nearbyViewpointId) return;
+
+    const timer = window.setTimeout(() => {
+      setDismissedPromptZoneId(nearbyViewpointId);
+    }, 4200);
+    return () => window.clearTimeout(timer);
   }, [nearbyViewpointId, dismissedPromptZoneId]);
 
   // Bé Dê Auto-Tour timer: smoothly leads visitor across all 12 spots every 7.5s
@@ -1142,25 +1151,7 @@ export const App: React.FC = () => {
                         )}
                       </div>
                     </motion.div>
-                  ) : (
-                    <motion.button
-                      key={`mini-pill-${currentZoneVp.id}`}
-                      type="button"
-                      id="btn-zone-activity"
-                      className={`zone-mini-pill type-${currentZoneVp.activityType}`}
-                      onClick={() =>
-                        handleOpenActivityByType(currentZoneVp.activityType, currentZoneVp.label)
-                      }
-                      initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      title={`Mở hoạt động tại ${currentZoneVp.label}`}
-                    >
-                      {renderZoneActivityIcon(currentZoneVp.activityType)}
-                      <span>{currentZoneVp.enterLabel}</span>
-                    </motion.button>
-                  )}
+                  ) : null}
                 </AnimatePresence>
               </div>
             )}
