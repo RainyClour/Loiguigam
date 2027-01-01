@@ -949,29 +949,31 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 
-      // 360° Far Anime Silhouette Mountain Ridges cleanly outside the expanded North & South valley
+      // 360° Far Anime Silhouette Mountain Ridges (smooth sculpted multi-lobe Ghibli horizons!)
       const mountainGroup = new THREE.Group();
       const farMountainMat = new THREE.MeshBasicMaterial({
-        color: 0x241d46,
+        color: 0x261f4d,
         fog: true,
       });
       const nearRidgeMat = new THREE.MeshBasicMaterial({
-        color: 0x1a1536,
+        color: 0x1b163b,
         fog: true,
       });
+      const farDomeGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
       for (let i = 0; i < 32; i += 1) {
         const angle = (i / 32) * Math.PI * 2;
-        const rx = 122 + (i % 3) * 14;
-        const rz = 132 + ((i + 1) % 3) * 14;
-        const mHeight = 24 + ((i * 7) % 22);
-        const mRad = 26 + (i % 4) * 6;
-        const cone = new THREE.Mesh(
-          new THREE.ConeGeometry(mRad, mHeight, 7),
+        const rx = 124 + (i % 3) * 14;
+        const rz = 134 + ((i + 1) % 3) * 14;
+        const mHeight = 24 + ((i * 7) % 20);
+        const mRad = 32 + (i % 4) * 7;
+        const ridge = new THREE.Mesh(
+          farDomeGeo,
           i % 2 === 0 ? farMountainMat : nearRidgeMat,
         );
-        cone.position.set(Math.cos(angle) * rx, mHeight * 0.44 - 2.0, Math.sin(angle) * rz + 16);
-        cone.rotation.y = angle;
-        mountainGroup.add(cone);
+        ridge.scale.set(mRad * 1.3, mHeight, mRad * 0.9);
+        ridge.position.set(Math.cos(angle) * rx, -2.5, Math.sin(angle) * rz + 16);
+        ridge.rotation.y = angle;
+        mountainGroup.add(ridge);
       }
 
       // Few tiny warm practical lights along the distant silhouette (html-anime-cel detail)

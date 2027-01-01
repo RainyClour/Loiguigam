@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import {
+  createAnimeFoliageTexture,
+  createDoorCoupletTexture,
   createHouseWallTexture,
   createHouseWindowTexture,
   createRoofTileTexture,
   createShopSignTexture,
+  createStreetBoulevardTexture,
   createWoodPlankTexture,
 } from './tetTextures';
 
@@ -537,6 +540,12 @@ export function buildAnimeTetVillage({
   const signMarketTex = createShopSignTexture('CHỢ TẾT', 'XÓC ĐĨA · BÁNH CHƯNG');
   const signShrineTex = createShopSignTexture('GIEO QUẺ', '36 QUẺ ĐẦU XUÂN SSC');
   const signGardenTex = createShopSignTexture('HỒ CÁ KOI', 'VƯỜN ĐÀO MAI');
+  const banyanFoliageTex = createAnimeFoliageTexture('banyan');
+  const bambooFoliageTex = createAnimeFoliageTexture('bamboo');
+  const willowCurtainTex = createAnimeFoliageTexture('willow');
+  const coupletLeftTex = createDoorCoupletTexture('left');
+  const coupletRightTex = createDoorCoupletTexture('right');
+  const boulevardTex = createStreetBoulevardTexture();
 
   const disposeTextures: THREE.Texture[] = [
     wallOchreTex,
@@ -552,6 +561,12 @@ export function buildAnimeTetVillage({
     signMarketTex,
     signShrineTex,
     signGardenTex,
+    banyanFoliageTex,
+    bambooFoliageTex,
+    willowCurtainTex,
+    coupletLeftTex,
+    coupletRightTex,
+    boulevardTex,
   ];
 
   // Shared anime cel materials
@@ -562,20 +577,45 @@ export function buildAnimeTetVillage({
   };
   const roofMat = new THREE.MeshToonMaterial({ map: roofTileTex, gradientMap: celGradientMap });
   const woodDarkMat = new THREE.MeshToonMaterial({ color: 0x4b2722, gradientMap: celGradientMap });
+  const woodShutterMat = new THREE.MeshToonMaterial({ color: 0x69342a, gradientMap: celGradientMap });
   const woodPlankMat = new THREE.MeshToonMaterial({ map: woodPlankTex, gradientMap: celGradientMap });
   const lacquerRedMat = new THREE.MeshToonMaterial({ color: 0x9e212b, gradientMap: celGradientMap });
   const stoneQuayMat = new THREE.MeshToonMaterial({ color: 0x6f6587, gradientMap: celGradientMap });
   const outerWallMat = new THREE.MeshToonMaterial({ color: 0x5c5373, gradientMap: celGradientMap });
   const windowGlowMat = new THREE.MeshBasicMaterial({ map: windowTex });
-  const coupletMat = new THREE.MeshBasicMaterial({ color: 0xdc2e2e });
+  const coupletLeftMat = new THREE.MeshBasicMaterial({ map: coupletLeftTex });
+  const coupletRightMat = new THREE.MeshBasicMaterial({ map: coupletRightTex });
   const goldAccentMat = new THREE.MeshToonMaterial({ color: 0xf7cf6d, gradientMap: celGradientMap });
   const banhChungMat = new THREE.MeshToonMaterial({ color: 0x3b8a4e, gradientMap: celGradientMap });
   const watermelonMat = new THREE.MeshToonMaterial({ color: 0x266b38, gradientMap: celGradientMap });
   const gardenGrassMat = new THREE.MeshToonMaterial({ color: 0x2a664a, gradientMap: celGradientMap });
-  const valleyHillMat = new THREE.MeshToonMaterial({ color: 0x21244d, gradientMap: celGradientMap });
-  const bambooGroveMat = new THREE.MeshToonMaterial({ color: 0x2e754d, gradientMap: celGradientMap });
+  const valleyHillMat = new THREE.MeshToonMaterial({ color: 0x1e214a, gradientMap: celGradientMap });
+  const valleyHillFarMat = new THREE.MeshToonMaterial({ color: 0x282658, gradientMap: celGradientMap });
+  const bambooCulmMat = new THREE.MeshToonMaterial({ color: 0x3d9960, gradientMap: celGradientMap });
+  const kumquatOrangeMat = new THREE.MeshBasicMaterial({ color: 0xff9f2e });
+  const banyanFoliageMat = new THREE.MeshBasicMaterial({
+    map: banyanFoliageTex,
+    alphaTest: 0.28,
+    side: THREE.DoubleSide,
+  });
+  const bambooFoliageMat = new THREE.MeshBasicMaterial({
+    map: bambooFoliageTex,
+    alphaTest: 0.28,
+    side: THREE.DoubleSide,
+  });
+  const willowCurtainMat = new THREE.MeshBasicMaterial({
+    map: willowCurtainTex,
+    alphaTest: 0.22,
+    side: THREE.DoubleSide,
+  });
+  const boulevardMat = new THREE.MeshToonMaterial({
+    map: boulevardTex,
+    gradientMap: celGradientMap,
+  });
 
   const hangingLanterns: { group: THREE.Group; phase: number }[] = [];
+  const swayFoliage: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
+  let animatedLionHead: THREE.Group | null = null;
   const walkableMeshes: THREE.Mesh[] = [];
 
   // =========================================================================
@@ -995,7 +1035,9 @@ export function buildAnimeTetVillage({
     }
   };
 
+  let villageClock = 0;
   const updateEffects = (dt: number) => {
+    villageClock += dt;
     for (let i = rippleFxs.length - 1; i >= 0; i -= 1) {
       const fx = rippleFxs[i];
       fx.age += dt;
@@ -1011,10 +1053,24 @@ export function buildAnimeTetVillage({
       fx.mesh.scale.set(sc, sc, 1);
       (fx.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.88;
     }
+
+    // Gentle anime breeze swaying willow curtains & bamboo sprays
+    for (let i = 0; i < swayFoliage.length; i += 1) {
+      const sf = swayFoliage[i];
+      sf.obj.rotation.z = Math.sin(villageClock * 1.45 + sf.phase) * sf.amp;
+      sf.obj.rotation.x = Math.cos(villageClock * 1.05 + sf.phase) * (sf.amp * 0.55);
+    }
+
+    // Joyful Lion Dance head bobbing & nodding on the South Bank stage
+    if (animatedLionHead) {
+      animatedLionHead.position.y = 1.88 + Math.abs(Math.sin(villageClock * 3.1)) * 0.14;
+      animatedLionHead.rotation.y = Math.sin(villageClock * 1.7) * 0.24;
+      animatedLionHead.rotation.z = Math.cos(villageClock * 3.1) * 0.08;
+    }
   };
 
   // =========================================================================
-  // 5. DETAILED VIETNAMESE ANCIENT HOUSES WITH SOLID COLLISION REGISTRATION
+  // 5. DETAILED HỘI AN ANIME TOWNHOUSES (Steps, Shutters, Balusters, Couplets, Kumquats, Finials)
   // =========================================================================
   interface HouseOptions {
     width: number;
@@ -1026,93 +1082,195 @@ export function buildAnimeTetVillage({
     hasShopBench?: boolean;
   }
 
+  const sharedKumquatPotGeo = new THREE.CylinderGeometry(0.24, 0.18, 0.34, 8);
+  const sharedKumquatBushGeo = new THREE.SphereGeometry(0.32, 8, 7);
+  const sharedKumquatFruitGeo = new THREE.SphereGeometry(0.055, 5, 5);
+  const sharedBalusterGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.62, 6);
+
+  const buildMiniKumquatPlanter = (): THREE.Group => {
+    const g = new THREE.Group();
+    const pot = new THREE.Mesh(sharedKumquatPotGeo, lacquerRedMat);
+    pot.position.y = 0.17;
+    addOutline(pot, inkMat, 1.08, 1.04, 1.08);
+    g.add(pot);
+    const bush = new THREE.Mesh(sharedKumquatBushGeo, gardenGrassMat);
+    bush.position.y = 0.54;
+    bush.scale.set(1, 1.15, 1);
+    addOutline(bush, inkMat, 1.08);
+    g.add(bush);
+    for (let k = 0; k < 5; k += 1) {
+      const a = (k / 5) * Math.PI * 2;
+      const fruit = new THREE.Mesh(sharedKumquatFruitGeo, kumquatOrangeMat);
+      fruit.position.set(Math.cos(a) * 0.26, 0.48 + (k % 2) * 0.14, Math.sin(a) * 0.26);
+      g.add(fruit);
+    }
+    return g;
+  };
+
   const buildAncientHouse = (opts: HouseOptions): THREE.Group => {
     const house = new THREE.Group();
     const { width, depth, stories, wallVariant, signTex, lanternCount = 3 } = opts;
-    const floorH = 3.1;
+    const floorH = 3.15;
     const totalH = floorH * stories;
 
+    // Carved stone foundation plinth protruding cleanly beneath walls
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(width + 0.34, 0.32, depth + 0.34), stoneQuayMat);
+    plinth.position.y = 0.16;
+    plinth.receiveShadow = true;
+    addOutline(plinth, inkMat, 1.012, 1.08, 1.015);
+    house.add(plinth);
+
     const body = new THREE.Mesh(new THREE.BoxGeometry(width, totalH, depth), wallMats[wallVariant]);
-    body.position.y = totalH * 0.5;
+    body.position.y = totalH * 0.5 + 0.12;
     body.receiveShadow = true;
-    addOutline(body, inkMat, 1.015, 1.012, 1.015);
+    addOutline(body, inkMat, 1.014, 1.01, 1.014);
     house.add(body);
 
     const frontZ = depth * 0.5;
-    const eaveY = floorH - 0.15;
-    const eaveDepth = 1.45;
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.16, eaveDepth), roofMat);
-    eave.position.set(0, eaveY, frontZ + eaveDepth * 0.45);
+    const eaveY = floorH + 0.02;
+    const eaveDepth = 1.65;
+
+    // Carved stone entrance threshold step in front of doorway
+    const step = new THREE.Mesh(new THREE.BoxGeometry(Math.min(3.2, width * 0.52), 0.18, 0.72), stoneQuayMat);
+    step.position.set(0, 0.09, frontZ + 0.36);
+    house.add(step);
+
+    // Overhanging tiled veranda canopy (mái hiên) + timber fascia beam
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(width + 0.65, 0.18, eaveDepth), roofMat);
+    eave.position.set(0, eaveY, frontZ + eaveDepth * 0.44);
     eave.rotation.x = 0.28;
     addOutline(eave, inkMat, 1.015, 1.2, 1.04);
     house.add(eave);
 
-    [-width * 0.44, -width * 0.16, width * 0.16, width * 0.44].forEach((px) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, floorH - 0.25, 0.16), woodDarkMat);
-      post.position.set(px, (floorH - 0.25) * 0.5, frontZ + eaveDepth * 0.78);
+    const eaveBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.4, 0.14, 0.16), lacquerRedMat);
+    eaveBeam.position.set(0, eaveY - 0.24, frontZ + eaveDepth * 0.78);
+    house.add(eaveBeam);
+
+    // Exposed dark timber veranda pillars + carved lacquer knee braces (kèo gỗ)
+    [-width * 0.44, -width * 0.18, width * 0.18, width * 0.44].forEach((px) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.17, floorH - 0.22, 0.17), woodDarkMat);
+      post.position.set(px, (floorH - 0.22) * 0.5, frontZ + eaveDepth * 0.78);
+      addOutline(post, inkMat, 1.12, 1.01, 1.12);
       house.add(post);
+
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.1), lacquerRedMat);
+      brace.position.set(px, eaveY - 0.44, frontZ + eaveDepth * 0.64);
+      brace.rotation.x = 0.68;
+      house.add(brace);
     });
 
-    const doorW = Math.min(2.6, width * 0.42);
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, 2.25), windowGlowMat);
-    door.position.set(0, 1.22, frontZ + 0.04);
+    // Warm lantern-lit recessed shop doorway + carved timber lintel + painted red Tet couplets
+    const doorW = Math.min(2.65, width * 0.42);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, 2.3), windowGlowMat);
+    door.position.set(0, 1.32, frontZ + 0.04);
     house.add(door);
 
-    [-doorW * 0.5 - 0.24, doorW * 0.5 + 0.24].forEach((cx) => {
-      const scroll = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.85), coupletMat);
-      scroll.position.set(cx, 1.38, frontZ + 0.05);
-      house.add(scroll);
+    const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.42, 0.16, 0.16), woodDarkMat);
+    doorLintel.position.set(0, 2.52, frontZ + 0.08);
+    house.add(doorLintel);
+
+    const leftCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.95), coupletLeftMat);
+    leftCouplet.position.set(-doorW * 0.5 - 0.26, 1.46, frontZ + 0.05);
+    house.add(leftCouplet);
+
+    const rightCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.95), coupletRightMat);
+    rightCouplet.position.set(doorW * 0.5 + 0.26, 1.46, frontZ + 0.05);
+    house.add(rightCouplet);
+
+    // Pair of festive potted golden Kumquat trees (Quất Tết) flanking the doorway veranda!
+    [-width * 0.34, width * 0.34].forEach((kx) => {
+      const kPot = buildMiniKumquatPlanter();
+      kPot.position.set(kx, 0, frontZ + 1.05);
+      house.add(kPot);
     });
 
+    // Ground-floor shuttered windows with carved sills
     if (width >= 6.2) {
-      [-width * 0.34, width * 0.34].forEach((wx) => {
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.35), windowGlowMat);
-        win.position.set(wx, 1.55, frontZ + 0.04);
+      [-width * 0.36, width * 0.36].forEach((wx) => {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.32), windowGlowMat);
+        win.position.set(wx, 1.62, frontZ + 0.04);
         house.add(win);
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.1, 0.2), woodDarkMat);
+        sill.position.set(wx, 0.94, frontZ + 0.09);
+        house.add(sill);
+
+        [-0.64, 0.64].forEach((sx) => {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.32, 0.07), woodShutterMat);
+          shutter.position.set(wx + sx, 1.62, frontZ + 0.06);
+          house.add(shutter);
+        });
       });
     }
 
     if (signTex) {
       const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(2.75, 0.82, 0.1),
+        new THREE.BoxGeometry(2.85, 0.86, 0.12),
         new THREE.MeshBasicMaterial({ map: signTex }),
       );
-      sign.position.set(0, eaveY + 0.18, frontZ + eaveDepth * 0.85);
-      addOutline(sign, inkMat, 1.04, 1.08, 1.25);
+      sign.position.set(0, eaveY + 0.2, frontZ + eaveDepth * 0.86);
+      addOutline(sign, inkMat, 1.04, 1.08, 1.22);
       house.add(sign);
     }
 
     if (stories === 2) {
-      const balY = floorH + 0.12;
-      const balcony = new THREE.Mesh(new THREE.BoxGeometry(width - 0.6, 0.16, 1.05), woodPlankMat);
-      balcony.position.set(0, balY, frontZ + 0.5);
+      const balY = floorH + 0.22;
+      const balW = width - 0.5;
+      const balcony = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.16, 1.15), woodPlankMat);
+      balcony.position.set(0, balY, frontZ + 0.55);
+      addOutline(balcony, inkMat, 1.015, 1.15, 1.03);
       house.add(balcony);
 
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(width - 0.6, 0.68, 0.1), woodDarkMat);
-      rail.position.set(0, balY + 0.42, frontZ + 0.96);
-      house.add(rail);
+      // Ornate turned wooden balcony balustrade (lan can con tiện) instead of a solid block!
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.1, 0.12), lacquerRedMat);
+      topRail.position.set(0, balY + 0.72, frontZ + 1.04);
+      house.add(topRail);
 
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.08, 0.1), woodDarkMat);
+      botRail.position.set(0, balY + 0.12, frontZ + 1.04);
+      house.add(botRail);
+
+      const balCount = Math.max(6, Math.floor(balW * 1.5));
+      for (let b = 0; b <= balCount; b += 1) {
+        const bx = (b / balCount - 0.5) * (balW - 0.2);
+        const spindle = new THREE.Mesh(sharedBalusterGeo, woodShutterMat);
+        spindle.position.set(bx, balY + 0.42, frontZ + 1.04);
+        house.add(spindle);
+      }
+
+      // 2nd-floor shuttered windows with wooden lintels & sills
       const winCount = width >= 6.5 ? 3 : 2;
       for (let w = 0; w < winCount; w += 1) {
-        const wx = (w / (winCount - 1) - 0.5) * (width * 0.56);
-        const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.48), windowGlowMat);
-        uWin.position.set(wx, floorH + 1.55, frontZ + 0.04);
+        const wx = (w / (winCount - 1) - 0.5) * (width * 0.58);
+        const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.48), windowGlowMat);
+        uWin.position.set(wx, floorH + 1.66, frontZ + 0.04);
         house.add(uWin);
+
+        const uSill = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.1, 0.18), woodDarkMat);
+        uSill.position.set(wx, floorH + 0.9, frontZ + 0.08);
+        house.add(uSill);
+
+        [-0.66, 0.66].forEach((sx) => {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.48, 0.07), woodShutterMat);
+          shutter.position.set(wx + sx, floorH + 1.66, frontZ + 0.06);
+          house.add(shutter);
+        });
       }
     }
 
-    const roofH = 1.95;
-    const slopeLen = Math.hypot(depth * 0.64, roofH);
-    const roofAngle = Math.atan2(roofH, depth * 0.58);
+    // Sweeping curved-look Vietnamese Yin-Yang tiled double roof + upturned golden dragon finials
+    const roofH = 2.05;
+    const slopeLen = Math.hypot(depth * 0.68, roofH);
+    const roofAngle = Math.atan2(roofH, depth * 0.6);
 
-    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.05, 0.22, slopeLen), roofMat);
-    frontSlope.position.set(0, totalH + roofH * 0.46, depth * 0.29);
+    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.25, 0.22, slopeLen), roofMat);
+    frontSlope.position.set(0, totalH + roofH * 0.48 + 0.1, depth * 0.3);
     frontSlope.rotation.x = roofAngle;
     addOutline(frontSlope, inkMat, 1.015, 1.15, 1.02);
     house.add(frontSlope);
 
-    const backSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.05, 0.22, slopeLen), roofMat);
-    backSlope.position.set(0, totalH + roofH * 0.46, -depth * 0.29);
+    const backSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.25, 0.22, slopeLen), roofMat);
+    backSlope.position.set(0, totalH + roofH * 0.48 + 0.1, -depth * 0.3);
     backSlope.rotation.x = -roofAngle;
     house.add(backSlope);
 
@@ -1125,25 +1283,39 @@ export function buildAnimeTetVillage({
     [-width * 0.5, width * 0.5].forEach((gx) => {
       const gable = new THREE.Mesh(gableGeo, wallMats[wallVariant]);
       gable.rotation.y = Math.PI / 2;
-      gable.position.set(gx, totalH, 0);
+      gable.position.set(gx, totalH + 0.12, 0);
       house.add(gable);
     });
 
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(width + 1.35, 0.24, 0.26), lacquerRedMat);
-    ridge.position.set(0, totalH + roofH + 0.04, 0);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(width + 1.5, 0.26, 0.28), lacquerRedMat);
+    ridge.position.set(0, totalH + roofH + 0.16, 0);
+    addOutline(ridge, inkMat, 1.02, 1.15, 1.15);
     house.add(ridge);
 
-    [-width * 0.5 - 0.58, width * 0.5 + 0.58].forEach((fx) => {
-      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 5), goldAccentMat);
-      finial.position.set(fx, totalH + roofH + 0.28, 0);
-      finial.rotation.z = fx < 0 ? 0.38 : -0.38;
+    // Ornamental golden roof peak lotus medallion + upturned corner finials (đầu đao)
+    const peakJewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), goldAccentMat);
+    peakJewel.position.set(0, totalH + roofH + 0.44, 0);
+    house.add(peakJewel);
+
+    [-width * 0.5 - 0.64, width * 0.5 + 0.64].forEach((fx) => {
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 5), goldAccentMat);
+      finial.position.set(fx, totalH + roofH + 0.42, 0);
+      finial.rotation.z = fx < 0 ? 0.42 : -0.42;
       house.add(finial);
+
+      // Upturned lower eave corners
+      [-depth * 0.56, depth * 0.56].forEach((fz) => {
+        const cornerTip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 4), goldAccentMat);
+        cornerTip.position.set(fx * 0.96, totalH + 0.34, fz);
+        cornerTip.rotation.z = fx < 0 ? 0.52 : -0.52;
+        house.add(cornerTip);
+      });
     });
 
     for (let l = 0; l < lanternCount; l += 1) {
       const lx = lanternCount === 1 ? 0 : (l / (lanternCount - 1) - 0.5) * (width * 0.78);
       const lp = new THREE.Group();
-      lp.position.set(lx, eaveY - 0.25, frontZ + eaveDepth * 0.84);
+      lp.position.set(lx, eaveY - 0.25, frontZ + eaveDepth * 0.86);
       const lan = buildLantern(
         l % 2 === 0 ? silkCrimsonTex : silkAmberTex,
         warmGlowTex,
@@ -1160,6 +1332,7 @@ export function buildAnimeTetVillage({
     if (opts.hasShopBench) {
       const table = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, 0.72), woodPlankMat);
       table.position.set(-width * 0.26, 0.325, frontZ + 1.55);
+      addOutline(table, inkMat, 1.04, 1.05, 1.06);
       house.add(table);
       [-0.45, 0.45].forEach((sx) => {
         const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 8), woodDarkMat);
@@ -1762,6 +1935,7 @@ export function buildAnimeTetVillage({
     lionHead.add(pupil);
   });
   stageGroup.add(lionHead);
+  animatedLionHead = lionHead;
 
   // Stage Hanging Lanterns & Warm Spotlight
   [-4.2, -1.4, 1.4, 4.2].forEach((lx, i) => {
@@ -1907,23 +2081,228 @@ export function buildAnimeTetVillage({
   });
 
   // =========================================================================
-  // 10. 360° NATURAL VALLEY ENCLOSURE (Ancient Walls + Bamboo Groves + Rolling Hills!)
-  //     Pushed cleanly outside the expanded North & South town so ZERO hills clip any house!
+  // 10. DETAILED STREETSCAPE FURNITURE (Carved Boulevards, Archways, Flower Carts, Quay Bollards)
   // =========================================================================
+  const addBoulevardStrip = (x: number, z: number, w: number, len: number, rotY = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), boulevardMat);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = rotY;
+    m.position.set(x, 0.025, z);
+    m.receiveShadow = true;
+    villageGroup.add(m);
+  };
+
+  // North & South main festival boulevards with carved curbs
+  addBoulevardStrip(0, -24.5, 4.4, 21.0, 0); // North Tam Quan -> Miếu Gieo Quẻ Avenue
+  addBoulevardStrip(0, 11.4, 3.6, 78.0, Math.PI / 2); // North River Quay Promenade
+  addBoulevardStrip(0, 37.8, 3.6, 78.0, Math.PI / 2); // South River Quay Promenade
+  addBoulevardStrip(0, 50.8, 4.4, 15.5, 0); // South Thủy Đình -> Sân Khấu Múa Lân Avenue
+  addBoulevardStrip(0, 51.0, 3.8, 66.0, Math.PI / 2); // South Cross Festival Avenue (Lì Xì <-> Bầu Cua)
+
+  // Ornate Red-and-Gold Wooden Lantern Archways (Cổng Chào Phố Cổ) spanning district approaches
+  const buildStreetArchway = (x: number, z: number, rotY = 0) => {
+    const arch = new THREE.Group();
+    arch.position.set(x, 0, z);
+    arch.rotation.y = rotY;
+
+    [-2.75, 2.75].forEach((px) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 4.4, 8), lacquerRedMat);
+      col.position.set(px, 2.2, 0);
+      addOutline(col, inkMat, 1.12, 1.01, 1.12);
+      arch.add(col);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.54), stoneQuayMat);
+      base.position.set(px, 0.18, 0);
+      arch.add(base);
+    });
+
+    const beam1 = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.24, 0.28), lacquerRedMat);
+    beam1.position.y = 4.2;
+    addOutline(beam1, inkMat, 1.02, 1.14, 1.14);
+    arch.add(beam1);
+
+    const beam2 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.16, 0.22), goldAccentMat);
+    beam2.position.y = 3.72;
+    arch.add(beam2);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.26, 0.9), roofMat);
+    cap.position.y = 4.55;
+    addOutline(cap, inkMat, 1.02, 1.18, 1.08);
+    arch.add(cap);
+
+    [-1.6, 0, 1.6].forEach((lx, i) => {
+      const lp = new THREE.Group();
+      lp.position.set(lx, 3.65, 0);
+      const lan = buildLantern(
+        i === 1 ? silkCrimsonTex : silkAmberTex,
+        warmGlowTex,
+        celGradientMap,
+        inkMat,
+        0.5,
+      );
+      lan.position.y = -0.36;
+      lp.add(lan);
+      arch.add(lp);
+      hangingLanterns.push({ group: lp, phase: x * 0.2 + i * 1.1 });
+    });
+
+    villageGroup.add(arch);
+    // Register the two archway pillar colliders cleanly (wide 5.5m center remains 100% walkable!)
+    const cosR = Math.cos(rotY);
+    const sinR = Math.sin(rotY);
+    [-2.75, 2.75].forEach((px) => {
+      addCircleCollider(x + px * cosR, z - px * sinR, 0.34);
+    });
+  };
+
+  buildStreetArchway(-10.2, 1.6, Math.PI / 2); // Entrance to Phố Ông Đồ (West)
+  buildStreetArchway(10.2, 1.6, Math.PI / 2); // Entrance to Quán Trà Xuân (East)
+  buildStreetArchway(-10.6, 51.0, Math.PI / 2); // Entrance to Trạm Lì Xì (Southwest)
+  buildStreetArchway(10.6, 51.0, Math.PI / 2); // Entrance to Sới Bầu Cua (Southeast)
+
+  // Traditional Wooden Tet Flower Carts (Xe Hoa Đào Mai) parked along bustling streets
+  const buildFlowerCart = (x: number, z: number, rotY: number, kind: 'mai' | 'dao') => {
+    const cart = new THREE.Group();
+    cart.position.set(x, 0, z);
+    cart.rotation.y = rotY;
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 1.05), woodPlankMat);
+    bed.position.y = 0.62;
+    addOutline(bed, inkMat, 1.04, 1.08, 1.05);
+    cart.add(bed);
+
+    // 2 wooden cart wheels
+    [-0.56, 0.56].forEach((wz) => {
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), woodDarkMat);
+      wheel.position.set(0, 0.34, wz);
+      cart.add(wheel);
+    });
+
+    // Handles
+    [-0.36, 0.36].forEach((hz) => {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), woodDarkMat);
+      handle.rotation.z = Math.PI / 2;
+      handle.position.set(1.22, 0.62, hz);
+      cart.add(handle);
+    });
+
+    // Lush blooming Tet flower bunches piled on cart
+    const flowerMat = new THREE.MeshBasicMaterial({
+      map: kind === 'mai' ? maiClusterTex : daoClusterTex,
+      alphaTest: 0.3,
+      side: THREE.DoubleSide,
+    });
+    [-0.4, 0, 0.4].forEach((fx, i) => {
+      const c1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.1), flowerMat);
+      c1.position.set(fx, 1.12 + (i === 1 ? 0.14 : 0), 0);
+      c1.rotation.y = i * 0.7;
+      cart.add(c1);
+      const c2 = c1.clone();
+      c2.rotation.y += Math.PI / 2;
+      cart.add(c2);
+    });
+
+    // Tiny cart canopy pole + glowing lantern
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.65, 6), lacquerRedMat);
+    pole.position.set(-0.75, 1.4, 0);
+    cart.add(pole);
+    const lan = buildLantern(silkAmberTex, warmGlowTex, celGradientMap, inkMat, 0.34);
+    lan.position.set(-0.75, 2.02, 0);
+    cart.add(lan);
+
+    villageGroup.add(cart);
+    addCircleCollider(x, z, 1.05);
+  };
+
+  buildFlowerCart(-8.8, 9.2, 0.35, 'dao');
+  buildFlowerCart(9.4, -9.2, -0.4, 'mai');
+  buildFlowerCart(-9.5, 44.5, 0.28, 'mai');
+  buildFlowerCart(9.8, 44.8, -0.32, 'dao');
+
+  // Carved Stone River Quay Bollards along North & South river edges
+  const quayBollardGeo = new THREE.CylinderGeometry(0.14, 0.18, 0.66, 8);
+  const quayBollardCapGeo = new THREE.SphereGeometry(0.15, 8, 6);
+  [-38, -30, -21, -5, 11.5, 24.5, 34].forEach((bx) => {
+    [13.85, 35.8].forEach((bz) => {
+      const b = new THREE.Mesh(quayBollardGeo, stoneQuayMat);
+      b.position.set(bx, 0.33, bz);
+      addOutline(b, inkMat, 1.12, 1.04, 1.12);
+      villageGroup.add(b);
+      const cap = new THREE.Mesh(quayBollardCapGeo, goldAccentMat);
+      cap.position.set(bx, 0.7, bz);
+      villageGroup.add(cap);
+    });
+  });
+
+  // =========================================================================
+  // 11. BOTANICAL ANIME TREES (ZERO PRIMITIVE CONES!)
+  //     Riverside Weeping Willows, Gnarled Ancient Banyans & Multi-Stalk Bamboo Groves!
+  // =========================================================================
+  // A. 8 Sculpted Arched Riverside Weeping Willows leaning over Sông Hoài (North & South banks)
+  const buildWeepingWillow = (x: number, z: number, leanToWaterZ: number, phase: number) => {
+    const wg = new THREE.Group();
+    wg.position.set(x, 0, z);
+
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 1.7, leanToWaterZ * 0.45),
+      new THREE.Vector3(0, 3.3, leanToWaterZ * 1.25),
+      new THREE.Vector3(0, 4.3, leanToWaterZ * 2.1),
+    ]);
+    const trunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 10, 0.22, 7, false), woodDarkMat);
+    addOutline(trunk, inkMat, 1.08, 1.01, 1.08);
+    wg.add(trunk);
+
+    // Crown foliage cloud + swaying cascading willow leaf curtains dipping over water
+    const crownPivot = new THREE.Group();
+    crownPivot.position.set(0, 4.2, leanToWaterZ * 2.05);
+
+    const crownC1 = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.4), banyanFoliageMat);
+    crownC1.position.y = 0.55;
+    crownPivot.add(crownC1);
+    const crownC2 = crownC1.clone();
+    crownC2.rotation.y = Math.PI / 2;
+    crownPivot.add(crownC2);
+
+    // 4 Trailing Willow Curtains swaying softly in the river breeze!
+    for (let k = 0; k < 4; k += 1) {
+      const a = (k / 4) * Math.PI * 2 + 0.4;
+      const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.8), willowCurtainMat);
+      curtain.position.set(Math.cos(a) * 1.1, -1.5, Math.sin(a) * 1.1);
+      curtain.rotation.y = a;
+      crownPivot.add(curtain);
+    }
+
+    wg.add(crownPivot);
+    swayFoliage.push({ obj: crownPivot, phase, amp: 0.055 });
+    villageGroup.add(wg);
+    addCircleCollider(x, z, 0.65);
+  };
+
+  // Place 8 romantic weeping willows along both banks (clear of bridges & boat dock!)
+  buildWeepingWillow(-26.5, 13.4, 1, 0.4);
+  buildWeepingWillow(-3.6, 13.4, 1, 1.6);
+  buildWeepingWillow(26.5, 13.4, 1, 2.8);
+  buildWeepingWillow(36.0, 13.4, 1, 4.1);
+  buildWeepingWillow(-29.5, 36.2, -1, 0.9);
+  buildWeepingWillow(-7.8, 36.2, -1, 2.1);
+  buildWeepingWillow(9.6, 36.2, -1, 3.4);
+  buildWeepingWillow(31.5, 36.2, -1, 4.8);
+
+  // B. 360° Ancient Perimeter Walls enclosing North & South village edges
   const buildPerimeterWall = (x: number, z: number, len: number, rotY = 0) => {
     const wg = new THREE.Group();
     wg.position.set(x, 0, z);
     wg.rotation.y = rotY;
-    const w = new THREE.Mesh(new THREE.BoxGeometry(len, 2.5, 0.65), outerWallMat);
-    w.position.y = 1.25;
+    const w = new THREE.Mesh(new THREE.BoxGeometry(len, 2.6, 0.72), outerWallMat);
+    w.position.y = 1.3;
+    addOutline(w, inkMat, 1.005, 1.04, 1.12);
     wg.add(w);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 0.38, 1.1), roofMat);
-    cap.position.y = 2.62;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.35, 0.42, 1.2), roofMat);
+    cap.position.y = 2.72;
     wg.add(cap);
     villageGroup.add(wg);
   };
 
-  // Enclose West, East, North & expanded South village edges with tiled ancient village walls
   buildPerimeterWall(-48.5, -14.0, 56, Math.PI / 2);
   buildPerimeterWall(48.5, -14.0, 56, Math.PI / 2);
   buildPerimeterWall(-48.5, 54.5, 38, Math.PI / 2);
@@ -1931,47 +2310,149 @@ export function buildAnimeTetVillage({
   buildPerimeterWall(0, -41.5, 98, 0);
   buildPerimeterWall(0, 72.5, 98, 0);
 
-  // Dense decorative bamboo & hill-tree groves strictly OUTSIDE the expanded perimeter walls!
-  const groveGeo = new THREE.ConeGeometry(2.8, 7.6, 6);
-  const groveTrunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 2.6, 6);
-  for (let i = 0; i < 56; i += 1) {
-    const a = (i / 56) * Math.PI * 2;
-    const rx = 56 + (i % 3) * 5;
-    const rz = 64 + ((i + 1) % 3) * 5;
+  // C. 54 Hand-Painted Sculptural Outer Banyan Trees & Multi-Stalk Curved Bamboo Groves (ZERO CONES!)
+  const sharedBanyanCardGeo = new THREE.PlaneGeometry(1, 1);
+  const sharedBambooCulmGeo = new THREE.CylinderGeometry(0.08, 0.13, 6.2, 6);
+  const sharedBanyanTrunkGeo = new THREE.CylinderGeometry(0.28, 0.46, 3.8, 7);
+  const sharedBanyanLimbGeo = new THREE.CylinderGeometry(0.14, 0.24, 2.4, 6);
+
+  for (let i = 0; i < 54; i += 1) {
+    const a = (i / 54) * Math.PI * 2;
+    const rx = 55 + (i % 3) * 5.5;
+    const rz = 63 + ((i + 1) % 3) * 5.5;
     const gx = Math.cos(a) * rx;
     const gz = Math.sin(a) * rz + 16;
-    // Leave clean river channel open far East & West so the river visibly winds into the hills!
-    if (gz > 13.0 && gz < 36.8) continue;
+    if (gz > 12.8 && gz < 37.2) continue;
 
     const tg = new THREE.Group();
     tg.position.set(gx, 0, gz);
-    const trunk = new THREE.Mesh(groveTrunkGeo, woodDarkMat);
-    trunk.position.y = 1.3;
-    tg.add(trunk);
-    const foliage = new THREE.Mesh(groveGeo, bambooGroveMat);
-    foliage.position.y = 5.2 + (i % 3) * 0.8;
-    const sc = 0.9 + (i % 4) * 0.28;
-    foliage.scale.set(sc, sc * 1.15, sc);
-    tg.add(foliage);
+    const sc = 0.88 + (i % 4) * 0.22;
+
+    if (i % 2 === 0) {
+      // Sculpted Ancient Banyan Tree (Gnarled Forked Trunk + Multi-Layer Billowing Studio Ghibli Cloud Foliage)
+      const trunk = new THREE.Mesh(sharedBanyanTrunkGeo, woodDarkMat);
+      trunk.position.y = 1.9;
+      trunk.rotation.z = ((i % 3) - 1) * 0.08;
+      tg.add(trunk);
+
+      [-0.55, 0.55].forEach((side, lIdx) => {
+        const limb = new THREE.Mesh(sharedBanyanLimbGeo, woodDarkMat);
+        limb.position.set(side * 0.9, 3.6 + lIdx * 0.2, (lIdx - 0.5) * 0.5);
+        limb.rotation.z = -side * 0.62;
+        tg.add(limb);
+      });
+
+      // 3 layered crossed anime leaf-cloud bouquets!
+      const canopy = new THREE.Group();
+      canopy.position.y = 5.4;
+      const tiers: [number, number, number, number][] = [
+        [0, 0.4, 0, 7.6],
+        [-2.0, -0.5, 0.8, 5.4],
+        [2.0, -0.4, -0.8, 5.6],
+      ];
+      tiers.forEach(([ox, oy, oz, sz], tIdx) => {
+        const p1 = new THREE.Mesh(sharedBanyanCardGeo, banyanFoliageMat);
+        p1.scale.set(sz, sz * 0.78, 1);
+        p1.position.set(ox, oy, oz);
+        p1.rotation.y = a + tIdx * 0.9;
+        canopy.add(p1);
+        const p2 = p1.clone();
+        p2.rotation.y += Math.PI * 0.52;
+        canopy.add(p2);
+      });
+      tg.add(canopy);
+      swayFoliage.push({ obj: canopy, phase: i * 0.8, amp: 0.022 });
+    } else {
+      // Multi-Stalk Arched Vietnamese Bamboo Clump (Lũy Tre Làng)
+      const clump = new THREE.Group();
+      for (let s = 0; s < 4; s += 1) {
+        const sa = (s / 4) * Math.PI * 2 + i * 0.5;
+        const culm = new THREE.Mesh(sharedBambooCulmGeo, bambooCulmMat);
+        culm.position.set(Math.cos(sa) * 0.55, 3.0 + (s % 2) * 0.6, Math.sin(sa) * 0.55);
+        culm.rotation.z = Math.cos(sa) * 0.14;
+        culm.rotation.x = Math.sin(sa) * 0.14;
+        clump.add(culm);
+      }
+      const leafCrown = new THREE.Group();
+      leafCrown.position.y = 5.8;
+      for (let k = 0; k < 2; k += 1) {
+        const sp1 = new THREE.Mesh(sharedBanyanCardGeo, bambooFoliageMat);
+        sp1.scale.set(6.2, 5.2, 1);
+        sp1.position.y = k * 1.1;
+        sp1.rotation.y = k * 0.8 + i;
+        leafCrown.add(sp1);
+        const sp2 = sp1.clone();
+        sp2.rotation.y += Math.PI / 2;
+        leafCrown.add(sp2);
+      }
+      clump.add(leafCrown);
+      swayFoliage.push({ obj: leafCrown, phase: i * 1.1, amp: 0.048 });
+      tg.add(clump);
+    }
+
+    tg.scale.setScalar(sc);
     villageGroup.add(tg);
   }
 
-  // Rolling mid-ground anime valley hills wrapping 360° strictly OUTSIDE the expanded town
+  // =========================================================================
+  // 12. SMOOTH ROLLING ANIME VALLEY MOUNTAINS + HILLTOP PAGODA SILHOUETTE
+  //     (Replaces spiky cones with soft multi-lobe Studio Ghibli ridge silhouettes!)
+  // =========================================================================
+  const sharedHillDomeGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
   for (let i = 0; i < 32; i += 1) {
     const a = (i / 32) * Math.PI * 2;
     const rx = 82 + (i % 3) * 10;
     const rz = 90 + ((i + 1) % 3) * 10;
     const hx = Math.cos(a) * rx;
     const hz = Math.sin(a) * rz + 16;
-    // Lower hills slightly at river exits (East/West) to form scenic misty river gorges!
     const isRiverExit = hz > 11 && hz < 39;
-    const hillH = isRiverExit ? 9 + (i % 3) * 3 : 16 + ((i * 5) % 16);
-    const hillR = 16 + (i % 4) * 4;
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(hillR, hillH, 8), valleyHillMat);
-    hill.position.set(hx, hillH * 0.42 - 1.5, hz);
+    const hillH = isRiverExit ? 9 + (i % 3) * 3 : 16 + ((i * 5) % 14);
+    const hillR = 20 + (i % 4) * 5;
+    const hill = new THREE.Mesh(
+      sharedHillDomeGeo,
+      i % 2 === 0 ? valleyHillMat : valleyHillFarMat,
+    );
+    hill.scale.set(hillR * 1.25, hillH, hillR * 0.95);
+    hill.position.set(hx, -1.5, hz);
     hill.rotation.y = a;
     villageGroup.add(hill);
   }
+
+  // Scenic Distant Hilltop 3-Tier Pagoda Silhouette (Chùa Trên Đồi) on North-West Ridge!
+  const pagodaGroup = new THREE.Group();
+  pagodaGroup.position.set(-48, 12.5, -72);
+  [
+    { y: 0, r: 4.2, h: 2.2 },
+    { y: 2.6, r: 3.3, h: 2.0 },
+    { y: 5.0, r: 2.4, h: 1.8 },
+  ].forEach((tier) => {
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(tier.r * 0.55, tier.r * 0.62, tier.h, 6),
+      valleyHillMat,
+    );
+    body.position.y = tier.y + tier.h * 0.5;
+    pagodaGroup.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(tier.r, 1.35, 6), roofMat);
+    roof.position.y = tier.y + tier.h + 0.55;
+    pagodaGroup.add(roof);
+  });
+  const pagodaSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 2.2, 6), goldAccentMat);
+  pagodaSpire.position.y = 8.4;
+  pagodaGroup.add(pagodaSpire);
+  const pagodaGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: warmGlowTex,
+      color: 0xffd078,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  pagodaGlow.scale.set(9, 9, 1);
+  pagodaGlow.position.y = 4.2;
+  pagodaGroup.add(pagodaGlow);
+  villageGroup.add(pagodaGroup);
 
   // Register 4 inner square lantern column colliders (placed by CayNeu3DScene at (±7.6, ±6.8))
   addCircleCollider(-7.6, -6.8, 0.55);

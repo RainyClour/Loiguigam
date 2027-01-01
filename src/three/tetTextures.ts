@@ -913,45 +913,63 @@ export function createSkyLanternTexture(wish: Wish): THREE.CanvasTexture {
   return tex;
 }
 
-/** Anime cel-painted Hội An plastered house wall texture */
+/** Anime cel-painted Hội An plastered house wall texture with timber wainscoting & patina */
 export function createHouseWallTexture(variant: 'ochre' | 'ivory' | 'terracotta' = 'ochre'): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(256, 256);
 
   const palettes = {
-    ochre: { top: '#ebbf66', mid: '#d8a248', base: '#6e503b', trim: '#593326' },
-    ivory: { top: '#f0e5cc', mid: '#dcd0b4', base: '#655c61', trim: '#4f3532' },
-    terracotta: { top: '#d98a64', mid: '#bd6d4c', base: '#593836', trim: '#422226' },
+    ochre: { top: '#f0c46c', mid: '#d89f44', base: '#5f463d', trim: '#592e24', frieze: '#b8382c' },
+    ivory: { top: '#f4ead2', mid: '#ded1b4', base: '#59515d', trim: '#4b2f2d', frieze: '#a8332b' },
+    terracotta: { top: '#de8e67', mid: '#be6c4a', base: '#513438', trim: '#3f2024', frieze: '#c98e32' },
   };
   const p = palettes[variant];
 
   ctx.fillStyle = p.top;
   ctx.fillRect(0, 0, 256, 256);
 
+  // Decorative carved Hội An frieze band beneath eaves
+  ctx.fillStyle = p.frieze;
+  ctx.fillRect(14, 6, 228, 12);
+  ctx.fillStyle = '#ffe08a';
+  for (let fx = 22; fx < 236; fx += 18) {
+    ctx.fillRect(fx, 10, 8, 4);
+  }
+  ctx.fillStyle = '#1a1126';
+  ctx.fillRect(14, 18, 228, 3);
+
   // Hard cel horizontal weather band on lower wall
   ctx.fillStyle = p.mid;
-  ctx.fillRect(0, 152, 256, 68);
+  ctx.fillRect(0, 152, 256, 66);
 
-  // Stone foundation plinth
+  // Carved stone plinth with block mortar joints
   ctx.fillStyle = p.base;
   ctx.fillRect(0, 218, 256, 38);
   ctx.fillStyle = '#1b142c';
   ctx.fillRect(0, 216, 256, 4);
+  for (let bx = 32; bx < 256; bx += 44) {
+    ctx.fillRect(bx, 220, 3, 36);
+  }
+  ctx.fillStyle = 'rgba(255, 240, 210, 0.14)';
+  ctx.fillRect(0, 221, 256, 3);
 
-  // Subtle hand-painted anime plaster strokes
-  for (let i = 0; i < 18; i += 1) {
-    const x = (i * 53) % 240;
-    const y = 14 + ((i * 37) % 190);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 224, 0.14)' : 'rgba(42, 24, 34, 0.11)';
-    ctx.fillRect(x, y, 22 + (i % 4) * 8, 5);
+  // Hand-painted anime plaster warmth & soft aged moss flecks near eaves
+  for (let i = 0; i < 22; i += 1) {
+    const x = (i * 53) % 236 + 10;
+    const y = 24 + ((i * 37) % 184);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 248, 224, 0.16)' : i % 3 === 1 ? 'rgba(42, 24, 34, 0.11)' : 'rgba(62, 108, 76, 0.12)';
+    ctx.fillRect(x, y, 20 + (i % 4) * 8, 4);
   }
 
-  // Vertical wooden corner pilaster trim
+  // Vertical wooden corner pilaster trim with cel highlight
   ctx.fillStyle = p.trim;
-  ctx.fillRect(0, 0, 12, 256);
-  ctx.fillRect(244, 0, 12, 256);
+  ctx.fillRect(0, 0, 13, 256);
+  ctx.fillRect(243, 0, 13, 256);
+  ctx.fillStyle = 'rgba(255, 214, 156, 0.18)';
+  ctx.fillRect(3, 0, 3, 256);
+  ctx.fillRect(246, 0, 3, 256);
   ctx.fillStyle = '#1a1126';
-  ctx.fillRect(12, 0, 3, 256);
-  ctx.fillRect(241, 0, 3, 256);
+  ctx.fillRect(13, 0, 3, 256);
+  ctx.fillRect(240, 0, 3, 256);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -974,14 +992,13 @@ export function createRoofTileTexture(): THREE.CanvasTexture {
     const y = r * rowH;
     for (let col = 0; col < cols; col += 1) {
       const x = col * colW;
-      // Alternating tile warmth
-      ctx.fillStyle = (r + col) % 2 === 0 ? '#9c3d3b' : '#853236';
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#a13f3d' : '#853236';
       ctx.beginPath();
       ctx.roundRect(x + 2, y + 2, colW - 4, rowH - 3, [0, 0, 10, 10]);
       ctx.fill();
 
       // Moonlit rim highlight along left edge of each curved tile
-      ctx.fillStyle = 'rgba(255, 220, 186, 0.24)';
+      ctx.fillStyle = 'rgba(255, 224, 192, 0.28)';
       ctx.fillRect(x + 4, y + 3, 4, rowH - 10);
 
       // Deep anime ink ridge shadow
@@ -1005,19 +1022,16 @@ export function createRoofTileTexture(): THREE.CanvasTexture {
 export function createHouseWindowTexture(): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(128, 160);
 
-  // Warm lantern-lit interior glow
   const g = ctx.createLinearGradient(0, 0, 0, 160);
-  g.addColorStop(0, '#ffd478');
-  g.addColorStop(0.55, '#ffaa44');
+  g.addColorStop(0, '#ffe08a');
+  g.addColorStop(0.55, '#ffad44');
   g.addColorStop(1, '#e6782e');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 160);
 
-  // Crisp anime inner highlight pane
-  ctx.fillStyle = 'rgba(255, 250, 220, 0.45)';
+  ctx.fillStyle = 'rgba(255, 250, 220, 0.48)';
   ctx.fillRect(16, 16, 40, 56);
 
-  // Dark carved wood lattice bars (song con tiện)
   ctx.fillStyle = '#3b1e1f';
   ctx.fillRect(0, 0, 128, 12);
   ctx.fillRect(0, 148, 128, 12);
@@ -1026,12 +1040,10 @@ export function createHouseWindowTexture(): THREE.CanvasTexture {
   ctx.fillRect(60, 0, 8, 160);
   ctx.fillRect(0, 74, 128, 8);
 
-  // Fine inner mullions
   ctx.fillStyle = '#4f2828';
   [34, 90].forEach((vx) => ctx.fillRect(vx, 12, 4, 136));
   [42, 112].forEach((hy) => ctx.fillRect(12, hy, 104, 4));
 
-  // Crisp outer ink frame
   ctx.strokeStyle = '#180d1e';
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, 124, 156);
@@ -1097,3 +1109,173 @@ export function createWoodPlankTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * Hand-painted Studio Ghibli / Makoto Shinkai anime cel foliage cluster textures
+ * (Replaces primitive low-poly cones with lush layered botanical ink-outlined cards!).
+ */
+export function createAnimeFoliageTexture(kind: 'banyan' | 'bamboo' | 'willow'): THREE.CanvasTexture {
+  const size = 512;
+  const [c, ctx] = createCanvas(size, size);
+  let seed = kind === 'banyan' ? 131 : kind === 'bamboo' ? 277 : 419;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  if (kind === 'banyan') {
+    // 3 cel-shaded depth layers of billowing ancient tree leaf clouds
+    const layers: { color: string; stroke: string; count: number; yOff: number; rBase: number }[] = [
+      { color: '#163544', stroke: '#0e192b', count: 18, yOff: 34, rBase: 54 },
+      { color: '#215c58', stroke: '#122732', count: 20, yOff: 4, rBase: 48 },
+      { color: '#3b8c6e', stroke: '#17383a', count: 14, yOff: -32, rBase: 40 },
+      { color: '#78cf95', stroke: 'rgba(20, 48, 46, 0.7)', count: 9, yOff: -60, rBase: 28 },
+    ];
+    layers.forEach((layer) => {
+      for (let i = 0; i < layer.count; i += 1) {
+        const a = (i / layer.count) * Math.PI * 2 + rand() * 0.45;
+        const dist = 28 + rand() * 128;
+        const x = 256 + Math.cos(a) * dist;
+        const y = 256 + Math.sin(a) * dist * 0.8 + layer.yOff;
+        const r = layer.rBase * (0.72 + rand() * 0.55);
+        ctx.fillStyle = layer.color;
+        ctx.strokeStyle = layer.stroke;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    });
+  } else if (kind === 'bamboo') {
+    // Sweeping botanical Vietnamese bamboo leaf sprays in 3 cel greens
+    const tones = ['#1a4a3f', '#2d7d57', '#58b874', '#9be894'];
+    for (let i = 0; i < 42; i += 1) {
+      const tier = Math.min(3, Math.floor((i / 42) * 4));
+      const cx = 110 + rand() * 292;
+      const cy = 110 + rand() * 292;
+      const ang = (rand() - 0.5) * 2.2 + Math.PI * 0.15;
+      const len = 72 + rand() * 76;
+      const wid = 14 + rand() * 10;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.fillStyle = tones[tier];
+      ctx.strokeStyle = '#112622';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.45, 0);
+      ctx.quadraticCurveTo(0, -wid, len * 0.55, 0);
+      ctx.quadraticCurveTo(0, wid, -len * 0.45, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else {
+    // Cascading weeping willow curtains trailing vertically with moonlit jade leaves
+    const strands = 9;
+    for (let s = 0; s < strands; s += 1) {
+      const sx = 64 + (s / (strands - 1)) * 384 + (rand() - 0.5) * 18;
+      const topY = 18 + rand() * 34;
+      const botY = 390 + rand() * 104;
+      ctx.strokeStyle = '#1d4d42';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, topY);
+      ctx.quadraticCurveTo(sx + (rand() - 0.5) * 26, (topY + botY) * 0.5, sx + (rand() - 0.5) * 16, botY);
+      ctx.stroke();
+
+      for (let y = topY + 18; y < botY - 12; y += 26) {
+        const side = Math.floor(y / 26) % 2 === 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(sx, y);
+        ctx.rotate(side * 0.48);
+        ctx.fillStyle = y < 180 ? '#5ec288' : y < 320 ? '#378f67' : '#20594c';
+        ctx.strokeStyle = '#112824';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * 12, 16, 0, 38);
+        ctx.quadraticCurveTo(-side * 8, 16, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Crisp crimson & gold vertical Tet couplet scrolls flanking Hội An house doorways */
+export function createDoorCoupletTexture(side: 'left' | 'right'): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(64, 256);
+  ctx.fillStyle = '#bd2622';
+  ctx.fillRect(0, 0, 64, 256);
+  ctx.strokeStyle = '#ffd573';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(5, 5, 54, 246);
+
+  const words = side === 'left' ? ['TÂN', 'NIÊN', 'VẠN', 'PHÚC'] : ['XUÂN', 'NHẬT', 'BÌNH', 'AN'];
+  ctx.fillStyle = '#fff0b0';
+  ctx.font = '700 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  words.forEach((w, idx) => {
+    ctx.fillText(w, 32, 46 + idx * 54);
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Warm twilight Hội An avenue flagstone runner texture with carved curb borders */
+export function createStreetBoulevardTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 256);
+  ctx.fillStyle = '#383052';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Carved light-stone curb edges on left & right sides
+  ctx.fillStyle = '#6c6082';
+  ctx.fillRect(0, 0, 20, 256);
+  ctx.fillRect(236, 0, 20, 256);
+  ctx.fillStyle = '#181228';
+  ctx.fillRect(20, 0, 4, 256);
+  ctx.fillRect(232, 0, 4, 256);
+
+  // Warm central flagstone blocks
+  const rows = 6;
+  const rh = 256 / rows;
+  for (let r = 0; r < rows; r += 1) {
+    const y = r * rh;
+    const cols = 3;
+    const cw = 208 / cols;
+    for (let col = 0; col < cols; col += 1) {
+      const x = 24 + col * cw;
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#5b4e73' : '#4d4266';
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, cw - 4, rh - 4, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 224, 178, 0.14)';
+      ctx.fillRect(x + 4, y + 4, cw - 10, 4);
+      ctx.strokeStyle = '#1b152c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 8);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
