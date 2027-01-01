@@ -912,3 +912,188 @@ export function createSkyLanternTexture(wish: Wish): THREE.CanvasTexture {
   tex.anisotropy = 4;
   return tex;
 }
+
+/** Anime cel-painted Hội An plastered house wall texture */
+export function createHouseWallTexture(variant: 'ochre' | 'ivory' | 'terracotta' = 'ochre'): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 256);
+
+  const palettes = {
+    ochre: { top: '#ebbf66', mid: '#d8a248', base: '#6e503b', trim: '#593326' },
+    ivory: { top: '#f0e5cc', mid: '#dcd0b4', base: '#655c61', trim: '#4f3532' },
+    terracotta: { top: '#d98a64', mid: '#bd6d4c', base: '#593836', trim: '#422226' },
+  };
+  const p = palettes[variant];
+
+  ctx.fillStyle = p.top;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Hard cel horizontal weather band on lower wall
+  ctx.fillStyle = p.mid;
+  ctx.fillRect(0, 152, 256, 68);
+
+  // Stone foundation plinth
+  ctx.fillStyle = p.base;
+  ctx.fillRect(0, 218, 256, 38);
+  ctx.fillStyle = '#1b142c';
+  ctx.fillRect(0, 216, 256, 4);
+
+  // Subtle hand-painted anime plaster strokes
+  for (let i = 0; i < 18; i += 1) {
+    const x = (i * 53) % 240;
+    const y = 14 + ((i * 37) % 190);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 224, 0.14)' : 'rgba(42, 24, 34, 0.11)';
+    ctx.fillRect(x, y, 22 + (i % 4) * 8, 5);
+  }
+
+  // Vertical wooden corner pilaster trim
+  ctx.fillStyle = p.trim;
+  ctx.fillRect(0, 0, 12, 256);
+  ctx.fillRect(244, 0, 12, 256);
+  ctx.fillStyle = '#1a1126';
+  ctx.fillRect(12, 0, 3, 256);
+  ctx.fillRect(241, 0, 3, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Anime cel-painted Vietnamese ngói âm dương (terracotta curved roof tiles) */
+export function createRoofTileTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 256);
+
+  ctx.fillStyle = '#6e2c33';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rows = 8;
+  const cols = 8;
+  const rowH = 256 / rows;
+  const colW = 256 / cols;
+
+  for (let r = 0; r < rows; r += 1) {
+    const y = r * rowH;
+    for (let col = 0; col < cols; col += 1) {
+      const x = col * colW;
+      // Alternating tile warmth
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#9c3d3b' : '#853236';
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, colW - 4, rowH - 3, [0, 0, 10, 10]);
+      ctx.fill();
+
+      // Moonlit rim highlight along left edge of each curved tile
+      ctx.fillStyle = 'rgba(255, 220, 186, 0.24)';
+      ctx.fillRect(x + 4, y + 3, 4, rowH - 10);
+
+      // Deep anime ink ridge shadow
+      ctx.strokeStyle = '#241124';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, colW - 4, rowH - 3, [0, 0, 10, 10]);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Cozy warm-lit wooden Vietnamese lattice window texture (practical anime light) */
+export function createHouseWindowTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(128, 160);
+
+  // Warm lantern-lit interior glow
+  const g = ctx.createLinearGradient(0, 0, 0, 160);
+  g.addColorStop(0, '#ffd478');
+  g.addColorStop(0.55, '#ffaa44');
+  g.addColorStop(1, '#e6782e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 160);
+
+  // Crisp anime inner highlight pane
+  ctx.fillStyle = 'rgba(255, 250, 220, 0.45)';
+  ctx.fillRect(16, 16, 40, 56);
+
+  // Dark carved wood lattice bars (song con tiện)
+  ctx.fillStyle = '#3b1e1f';
+  ctx.fillRect(0, 0, 128, 12);
+  ctx.fillRect(0, 148, 128, 12);
+  ctx.fillRect(0, 0, 12, 160);
+  ctx.fillRect(116, 0, 12, 160);
+  ctx.fillRect(60, 0, 8, 160);
+  ctx.fillRect(0, 74, 128, 8);
+
+  // Fine inner mullions
+  ctx.fillStyle = '#4f2828';
+  [34, 90].forEach((vx) => ctx.fillRect(vx, 12, 4, 136));
+  [42, 112].forEach((hy) => ctx.fillRect(12, hy, 104, 4));
+
+  // Crisp outer ink frame
+  ctx.strokeStyle = '#180d1e';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 124, 156);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Traditional Vietnamese carved lacquer signboard texture */
+export function createShopSignTexture(title: string, subtitle = 'XUÂN SSC'): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(384, 128);
+
+  ctx.fillStyle = '#42161d';
+  ctx.fillRect(0, 0, 384, 128);
+
+  ctx.strokeStyle = '#180b1c';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 376, 120);
+
+  ctx.strokeStyle = '#ffd573';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, 360, 104);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff2c2';
+  ctx.font = '700 40px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(title, 192, 54);
+
+  ctx.fillStyle = '#f5bd5c';
+  ctx.font = '600 18px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(subtitle, 192, 92);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Warm anime aged timber plank texture (wooden bridge deck, verandas, boats) */
+export function createWoodPlankTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 256);
+
+  ctx.fillStyle = '#5e3528';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const planks = 6;
+  const ph = 256 / planks;
+  for (let i = 0; i < planks; i += 1) {
+    const y = i * ph;
+    ctx.fillStyle = i % 2 === 0 ? '#6e3f2f' : '#593125';
+    ctx.fillRect(0, y + 2, 256, ph - 4);
+    ctx.fillStyle = 'rgba(255, 214, 168, 0.12)';
+    ctx.fillRect(0, y + 4, 256, 4);
+    ctx.fillStyle = '#21111d';
+    ctx.fillRect(0, y, 256, 3);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

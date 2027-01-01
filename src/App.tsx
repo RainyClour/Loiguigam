@@ -34,6 +34,11 @@ import {
   TreePine,
   Lamp,
   Rotate3d,
+  Compass,
+  Globe,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
 } from 'lucide-react';
 import {
   auth,
@@ -58,7 +63,12 @@ import {
   type WishCategory,
 } from './types';
 import { soundscape } from './audio';
-import { CayNeu3DScene, type CayNeu3DSceneHandle } from './components/CayNeu3DScene';
+import {
+  CayNeu3DScene,
+  type CameraViewMode,
+  type CayNeu3DSceneHandle,
+} from './components/CayNeu3DScene';
+import { STREET_VIEWPOINTS } from './three/tetVillage';
 import { ExhibitionGallery } from './components/ExhibitionGallery';
 import { GrandFinaleOverlay } from './components/GrandFinaleOverlay';
 import { WishComposerModal } from './components/WishComposerModal';
@@ -88,7 +98,9 @@ export const App: React.FC = () => {
   const [scene, setScene] = useState<SceneMode>('cay-neu');
   const [hideHud, setHideHud] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [autoOrbit, setAutoOrbit] = useState(true);
+  const [autoOrbit, setAutoOrbit] = useState(false);
+  const [viewMode, setViewMode] = useState<CameraViewMode>('street');
+  const [activeViewpointId, setActiveViewpointId] = useState<string>(STREET_VIEWPOINTS[0].id);
   const [soundOn, setSoundOn] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -148,11 +160,22 @@ export const App: React.FC = () => {
         if (e.key === '+' || e.key === '=') canvasRef.current?.zoomIn();
         if (e.key === '-') canvasRef.current?.zoomOut();
         if (e.key === '0') canvasRef.current?.resetView();
+        if (scene === 'cay-neu' && viewMode === 'street') {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+            canvasRef.current?.stepViewpoint(1);
+          } else if (
+            e.key === 'ArrowLeft' ||
+            e.key === 'ArrowDown' ||
+            e.key.toLowerCase() === 's'
+          ) {
+            canvasRef.current?.stepViewpoint(-1);
+          }
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scene, introActive, authReady, user]);
+  }, [scene, viewMode, introActive, authReady, user]);
 
   // 1. Subscribe to public visible wishes (real-time across all users)
   useEffect(() => {
@@ -591,21 +614,105 @@ export const App: React.FC = () => {
               fireworksIntensity={stage.fireworksIntensity}
               highlightedWishId={highlightedWishId}
               autoOrbit={autoOrbit}
+              viewMode={viewMode}
+              activeViewpointId={activeViewpointId}
               onSelectWish={(w) => setSelectedWishId(w.id)}
               onZoomChange={(z) => setZoomLevel(z)}
               onUserOrbitStart={() => setAutoOrbit(false)}
+              onViewpointChange={(id) => setActiveViewpointId(id)}
             />
 
-            {/* Subtle Domain Watermark Title on Canvas (fades in Hide HUD mode) */}
+            {/* Subtle Street View / Domain Location Overlay (fades in Hide HUD mode) */}
             {!hideHud && (
               <div className="stage-poetic-caption" aria-hidden="true">
                 <h1>
-                  {scene === 'cay-neu' ? 'Cây Nêu Ước Nguyện 3D' : 'Đèn Lồng Khát Vọng 3D'}
+                  {scene === 'cay-neu'
+                    ? viewMode === 'street'
+                      ? STREET_VIEWPOINTS.find((v) => v.id === activeViewpointId)?.label ||
+                        'Phố Cổ Ven Sông · Cây Nêu'
+                      : 'Phố Cổ Cây Nêu 3D'
+                    : 'Đèn Lồng Khát Vọng 3D'}
                 </h1>
                 <p>
-                  Kéo để xoay 360° · Chụm 2 ngón phóng to · {wishes.length} lời chúc
+                  {scene === 'cay-neu' && viewMode === 'street'
+                    ? `Kéo xoay 360° · Bấm điểm sáng hoặc mặt phố để di chuyển · ${wishes.length} lời chúc`
+                    : `Kéo để xoay 360° · Chụm 2 ngón phóng to · ${wishes.length} lời chúc`}
                 </p>
               </div>
+            )}
+
+            {/* Google Street View / Mapillary-Inspired Navigation Strip (Scene 1) */}
+            {!hideHud && scene === 'cay-neu' && (
+              <aside
+                className="streetview-nav-bar"
+                aria-label="Điều hướng Chế độ Xem Phố 3D"
+              >
+                <div className="sv-mode-toggle" role="group" aria-label="Chế độ góc nhìn">
+                  <button
+                    type="button"
+                    id="btn-mode-street"
+                    className={`sv-mode-btn ${viewMode === 'street' ? 'active' : ''}`}
+                    onClick={() => setViewMode('street')}
+                    title="Đi dạo phố cổ & bờ sông ở góc nhìn người thật (Street View)"
+                  >
+                    <Compass size={14} strokeWidth={1.8} />
+                    <span>Xem Phố</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-mode-orbit"
+                    className={`sv-mode-btn ${viewMode === 'orbit' ? 'active' : ''}`}
+                    onClick={() => setViewMode('orbit')}
+                    title="Bay cao ngắm toàn cảnh 360° phố cổ, bờ sông và Cây Nêu"
+                  >
+                    <Globe size={14} strokeWidth={1.8} />
+                    <span>Toàn Cảnh</span>
+                  </button>
+                </div>
+
+                {viewMode === 'street' && (
+                  <>
+                    <span className="sv-divider" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="sv-step-btn"
+                      onClick={() => canvasRef.current?.stepViewpoint(-1)}
+                      title="Điểm phố trước (←)"
+                      aria-label="Điểm phố trước"
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+
+                    <div className="sv-chips-scroll">
+                      {STREET_VIEWPOINTS.map((vp) => {
+                        const active = vp.id === activeViewpointId;
+                        return (
+                          <button
+                            key={vp.id}
+                            type="button"
+                            className={`sv-chip ${active ? 'active' : ''}`}
+                            onClick={() => canvasRef.current?.goToViewpoint(vp.id)}
+                            title={vp.description}
+                          >
+                            {active && <MapPin size={12} strokeWidth={2} />}
+                            <span>{vp.shortLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sv-step-btn"
+                      onClick={() => canvasRef.current?.stepViewpoint(1)}
+                      title="Điểm phố tiếp theo (→)"
+                      aria-label="Điểm phố tiếp theo"
+                    >
+                      <ChevronRight size={15} />
+                    </button>
+                  </>
+                )}
+              </aside>
             )}
 
             {/* Subtle Empty State Prompt when no wishes yet */}
