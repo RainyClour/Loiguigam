@@ -191,14 +191,14 @@ export const GoatGuide: React.FC<GoatGuideProps> = ({
   } else if (viewMode === 'orbit') {
     title = 'Bé Dê · Góc Toàn Cảnh';
     line =
-      'Từ trên cao nhìn xuống thấy trọn phố cổ, hai cây cầu bắc qua sông, Chợ Tết bên Đông và Vườn Đào Mai bên Tây luôn đó!';
+      'Kéo nút tròn bên phải để bay tự do sang Chợ Tết, Vườn Đào Mai, Chùa Cầu hay Bờ Nam! Ở dưới có cả đàn chim én, vịt bơi và cún chạy nữa đó.';
   } else if (currentVp) {
     title = `Bé Dê · ${currentVp.shortLabel}`;
     line = currentVp.goatLine;
   } else {
     title = 'Bé Dê · Đang dạo phố';
     line =
-      'Bạn đang tự do dạo quanh phố cổ nè! Thử băng qua Chùa Cầu hoặc Cầu Đèn Lồng để qua hẳn bờ Nam ngắm ngược về Cây Nêu nha.';
+      'Bạn kéo nút tròn lên xuống để đi dạo tự do, kéo màn hình để ngoái nhìn 360° nha! Thử ghé Quán Trà Xuân tìm mèo tam thể hay ra hồ sen xem cá koi nè.';
   }
 
   return (

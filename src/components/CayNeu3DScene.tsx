@@ -25,6 +25,7 @@ import {
   getWalkableGroundY,
   STREET_VIEWPOINTS,
 } from '../three/tetVillage';
+import { buildAnimeTetWildlife } from '../three/tetWildlife';
 
 export type CameraViewMode = 'street' | 'orbit';
 
@@ -111,7 +112,6 @@ const MIN_CAM_DISTANCE = 4.6;
 const MAX_CAM_DISTANCE = 54;
 const ORBIT_FOV = 46;
 const STREET_FOV = 58;
-const STREET_TARGET_DIST = 0.45;
 
 // Anime closed color script firework highlights (cel-bright festive hues)
 const FIREWORK_COLORS = [
@@ -663,58 +663,83 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         0.1,
         260,
       );
+      camera.rotation.order = 'YXZ';
 
-      // 3. OrbitControls (switches seamlessly between 360° Street View Panorama and Aerial Orbit)
+      // Native Euler YXZ Street View spherical look state (100% bug-free 360° hand-drag!)
+      let streetYaw = 0;
+      let streetPitch = 0;
+      let targetYaw = 0;
+      let targetPitch = 0;
+
+      const shortestAngleDelta = (from: number, to: number): number => {
+        let diff = (to - from + Math.PI) % (Math.PI * 2);
+        if (diff < 0) diff += Math.PI * 2;
+        return diff - Math.PI;
+      };
+
+      const computeYawPitch = (from: THREE.Vector3, lookAt: THREE.Vector3) => {
+        const dx = lookAt.x - from.x;
+        const dy = lookAt.y - from.y;
+        const dz = lookAt.z - from.z;
+        const horiz = Math.max(1e-5, Math.hypot(dx, dz));
+        const yaw = Math.atan2(-dx, -dz);
+        const pitch = Math.max(-Math.PI * 0.43, Math.min(Math.PI * 0.45, Math.atan2(dy, horiz)));
+        return { yaw, pitch };
+      };
+
+      const applyStreetLook = () => {
+        camera.rotation.set(streetPitch, streetYaw, 0, 'YXZ');
+      };
+
+      // 3. OrbitControls (active ONLY in Aerial Orbit / Đèn Lồng mode; disabled in Street View!)
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.075;
       controls.screenSpacePanning = false;
+      controls.panSpeed = 1.45;
       controls.zoomSpeed = 1.05;
+      controls.minDistance = MIN_CAM_DISTANCE;
+      controls.maxDistance = MAX_CAM_DISTANCE;
+      controls.minPolarAngle = 0.14;
+      controls.maxPolarAngle = Math.PI * 0.482;
+      controls.rotateSpeed = 0.78;
+      controls.autoRotate = autoOrbitRef.current;
+      controls.autoRotateSpeed = 0.58;
 
       const applyControlProfile = (street: boolean) => {
         if (street) {
-          controls.enablePan = false;
-          controls.enableZoom = false; // Handled via smooth optical FOV zoom (wheel + 2-finger pinch)
-          controls.minDistance = STREET_TARGET_DIST;
-          controls.maxDistance = STREET_TARGET_DIST;
-          controls.minPolarAngle = 0.1;
-          controls.maxPolarAngle = Math.PI * 0.88;
-          controls.rotateSpeed = -0.68; // Snappy 360° Street View panorama drag-to-look
-          controls.autoRotate = autoOrbitRef.current;
-          controls.autoRotateSpeed = 0.28;
+          controls.enabled = false; // Native Euler YXZ handles 360° look + pinch zoom cleanly!
+          applyStreetLook();
         } else {
+          controls.enabled = true;
           controls.enablePan = true;
           controls.enableZoom = true;
-          controls.minDistance = MIN_CAM_DISTANCE;
-          controls.maxDistance = MAX_CAM_DISTANCE;
-          controls.minPolarAngle = 0.15;
-          controls.maxPolarAngle = Math.PI * 0.482;
-          controls.rotateSpeed = 0.78;
           controls.autoRotate = autoOrbitRef.current;
           controls.autoRotateSpeed = 0.58;
         }
-      };
-
-      const computeStreetTarget = (pos: THREE.Vector3, lookAt: THREE.Vector3): THREE.Vector3 => {
-        const dir = lookAt.clone().sub(pos);
-        if (dir.lengthSq() < 1e-5) dir.set(0, 0, -1);
-        dir.normalize().multiplyScalar(STREET_TARGET_DIST);
-        return pos.clone().add(dir);
       };
 
       if (isStreetActive()) {
         const p = new THREE.Vector3(...initialVp.pos);
         const l = new THREE.Vector3(...initialVp.lookAt);
         camera.position.copy(p);
-        controls.target.copy(computeStreetTarget(p, l));
+        const yp = computeYawPitch(p, l);
+        streetYaw = yp.yaw;
+        streetPitch = yp.pitch;
+        targetYaw = yp.yaw;
+        targetPitch = yp.pitch;
         applyControlProfile(true);
       } else {
         const isNarrowInit = width < 700;
-        camera.position.set(0, isNarrowInit ? 13.0 : 12.6, isNarrowInit ? 29.0 : DEFAULT_CAM_DISTANCE);
+        camera.position.set(
+          0,
+          isNarrowInit ? 13.0 : 12.6,
+          isNarrowInit ? 29.0 : DEFAULT_CAM_DISTANCE,
+        );
         controls.target.set(0, 4.2, 2.0);
         applyControlProfile(false);
+        controls.update();
       }
-      controls.update();
 
       let activeCameraAnim: ReturnType<typeof animate> | null = null;
       const stopCameraFlight = () => {
@@ -1038,6 +1063,14 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         buildLantern: buildHoiAnLantern,
       });
 
+      // Populate lively anime wildlife (swallows, cats, dogs, river ducks, koi fish & butterflies!)
+      const wildlife = buildAnimeTetWildlife({
+        parent: cayNeuWorld,
+        celGradientMap,
+        inkMat: animeInkMat,
+        addOutline: addInkOutline,
+      });
+
       // Ceremonial glowing anime gold compass rings inlaid around Cây Nêu at square center
       const inlayRingOuter = new THREE.Mesh(
         new THREE.RingGeometry(4.25, 4.4, 56),
@@ -1177,7 +1210,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         innerDisc.position.y = 0.01;
         g.add(innerDisc);
 
-        // Floating anime diamond navigation beacon hovering above the stepping disc
         const pin = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.18, 0),
           new THREE.MeshBasicMaterial({
@@ -1190,12 +1222,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         addInkOutline(pin, animeInkMat, 1.18);
         g.add(pin);
 
-        // Generous clickable cylinder hitbox for effortless Street View stepping on mobile & PC
         const hitMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.86, 0.86, 1.15, 12),
+          new THREE.CylinderGeometry(0.95, 0.95, 1.35, 12),
           new THREE.MeshBasicMaterial({ visible: false }),
         );
-        hitMesh.position.y = 0.45;
+        hitMesh.position.y = 0.55;
         hitMesh.userData = { waypointId: vp.id };
         g.add(hitMesh);
 
@@ -1210,7 +1241,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         });
       });
 
-      // Google Street View / Mapillary ground hover cursor disc (glides smoothly along walkable pavement)
       const groundHoverRing = new THREE.Mesh(
         new THREE.RingGeometry(0.38, 0.54, 28),
         new THREE.MeshBasicMaterial({
@@ -1225,13 +1255,14 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuWorld.add(groundHoverRing);
 
       const syncStreetMarkersVisibility = () => {
+        const inTown = sceneModeRef.current === 'cay-neu';
         const showStreet = isStreetActive();
-        streetMarkersGroup.visible = showStreet;
+        streetMarkersGroup.visible = inTown;
         if (!showStreet) {
           groundHoverRing.visible = false;
         }
         streetMarkers.forEach((m) => {
-          m.group.visible = showStreet && m.id !== activeViewpointRef.current;
+          m.group.visible = inTown && (!showStreet || m.id !== activeViewpointRef.current);
         });
       };
       syncStreetMarkersVisibility();
@@ -2245,17 +2276,56 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const glideToStreetPoint = (
         destPos: THREE.Vector3,
-        lookAtTarget: THREE.Vector3,
+        lookAtTarget?: THREE.Vector3,
         duration = 880,
       ) => {
+        stopCameraFlight();
         applyControlProfile(true);
-        // Temporarily release distance clamp during glide so OrbitControls never fights Anime.js
-        controls.minDistance = 0.05;
-        controls.maxDistance = 40;
-        const destTarget = computeStreetTarget(destPos, lookAtTarget);
-        flyCameraTo(destPos, destTarget, duration, STREET_FOV, () => {
-          applyControlProfile(true);
-          controls.update();
+        const startYaw = streetYaw;
+        const startPitch = streetPitch;
+        let destYaw = startYaw;
+        let destPitch = startPitch;
+        if (lookAtTarget) {
+          const yp = computeYawPitch(destPos, lookAtTarget);
+          destYaw = startYaw + shortestAngleDelta(startYaw, yp.yaw);
+          destPitch = yp.pitch;
+        }
+        const state = {
+          px: camera.position.x,
+          py: camera.position.y,
+          pz: camera.position.z,
+          yaw: startYaw,
+          pitch: startPitch,
+          fov: camera.fov,
+        };
+        activeCameraAnim = animate(state, {
+          px: destPos.x,
+          py: destPos.y,
+          pz: destPos.z,
+          yaw: destYaw,
+          pitch: destPitch,
+          fov: STREET_FOV,
+          duration,
+          ease: 'inOutCubic',
+          onUpdate: () => {
+            camera.position.set(state.px, state.py, state.pz);
+            streetYaw = state.yaw;
+            streetPitch = state.pitch;
+            targetYaw = state.yaw;
+            targetPitch = state.pitch;
+            applyStreetLook();
+            if (Math.abs(camera.fov - state.fov) > 0.05) {
+              camera.fov = state.fov;
+              camera.updateProjectionMatrix();
+            }
+            emitZoomLevel();
+          },
+          onComplete: () => {
+            activeCameraAnim = null;
+            camera.fov = STREET_FOV;
+            camera.updateProjectionMatrix();
+            applyStreetLook();
+          },
         });
       };
 
@@ -2264,7 +2334,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         activeViewpointRef.current = vp.id;
         onViewpointChangeRef.current?.(vp.id);
         syncStreetMarkersVisibility();
-        glideToStreetPoint(new THREE.Vector3(...vp.pos), new THREE.Vector3(...vp.lookAt), duration);
+        if (isStreetActive()) {
+          glideToStreetPoint(new THREE.Vector3(...vp.pos), new THREE.Vector3(...vp.lookAt), duration);
+        } else {
+          // In Toàn Cảnh (Orbit) mode: freely fly the aerial camera to inspect that exact district!
+          applyControlProfile(false);
+          const target = new THREE.Vector3(vp.markerPos[0], 2.8, vp.markerPos[2]);
+          const pos = new THREE.Vector3(vp.markerPos[0] + 6.5, 11.2, vp.markerPos[2] + 15.5);
+          flyCameraTo(pos, target, duration, ORBIT_FOV);
+        }
       };
 
       const syncViewMode = () => {
@@ -2274,16 +2352,27 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const vp =
             STREET_VIEWPOINTS.find((v) => v.id === activeViewpointRef.current) ||
             STREET_VIEWPOINTS[0];
+          // Sync starting Euler look smoothly from current camera orientation
+          const fwd = new THREE.Vector3();
+          camera.getWorldDirection(fwd);
+          const curYp = computeYawPitch(camera.position, camera.position.clone().add(fwd));
+          streetYaw = curYp.yaw;
+          streetPitch = curYp.pitch;
+          targetYaw = curYp.yaw;
+          targetPitch = curYp.pitch;
           glideToStreetPoint(new THREE.Vector3(...vp.pos), new THREE.Vector3(...vp.lookAt), 860);
         } else {
+          // Smoothly transition out to aerial panorama centered near where you currently stand
+          const anchorX = Math.max(-24, Math.min(24, camera.position.x * 0.45));
+          const anchorZ = Math.max(-18, Math.min(28, camera.position.z * 0.45));
           applyControlProfile(false);
           const narrow = width < 700;
+          const target = new THREE.Vector3(anchorX, 3.8, anchorZ);
           const pos = new THREE.Vector3(
-            0,
-            narrow ? 13.0 : 12.6,
-            narrow ? 29.0 : DEFAULT_CAM_DISTANCE,
+            anchorX,
+            narrow ? 13.5 : 13.0,
+            anchorZ + (narrow ? 28.0 : DEFAULT_CAM_DISTANCE),
           );
-          const target = new THREE.Vector3(0, 4.2, 2.0);
           flyCameraTo(pos, target, 820, ORBIT_FOV);
         }
       };
@@ -2291,8 +2380,22 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       actionsRef.current = {
         zoomBy: (factor: number) => {
           if (isStreetActive()) {
+            stopCameraFlight();
             const nextFov = Math.max(28, Math.min(72, camera.fov * factor));
-            flyCameraTo(camera.position.clone(), controls.target.clone(), 280, nextFov);
+            const s = { fov: camera.fov };
+            activeCameraAnim = animate(s, {
+              fov: nextFov,
+              duration: 240,
+              ease: 'outCubic',
+              onUpdate: () => {
+                camera.fov = s.fov;
+                camera.updateProjectionMatrix();
+                emitZoomLevel();
+              },
+              onComplete: () => {
+                activeCameraAnim = null;
+              },
+            });
             return;
           }
           const offset = camera.position.clone().sub(controls.target);
@@ -2360,7 +2463,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         syncSceneVisibility,
         syncAutoOrbit: () => {
           controls.autoRotate = autoOrbitRef.current;
-          controls.autoRotateSpeed = isStreetActive() ? 0.28 : 0.58;
+          controls.autoRotateSpeed = 0.58;
         },
       };
 
@@ -2368,13 +2471,16 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       rebuildWishes();
 
       // =========================================================================
-      // RAYCASTING: Wishes + Street View Ground Stepping + Optical FOV Zoom
+      // RAYCASTING + BUG-FREE NATIVE STREET VIEW 360° HAND-DRAG + PINCH ZOOM
       // =========================================================================
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
       let downX = 0;
       let downY = 0;
       let downTime = 0;
+      let lastDragX = 0;
+      let lastDragY = 0;
+      let dragPointerId: number | null = null;
       const activePointers = new Map<number, { x: number; y: number }>();
       let lastPinchDist = 0;
 
@@ -2386,7 +2492,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const getWishTargets = (): THREE.Object3D[] => wishNodes.map((n) => n.hitMesh);
       const getVisibleMarkerTargets = (): THREE.Object3D[] =>
-        isStreetActive()
+        sceneModeRef.current === 'cay-neu'
           ? streetMarkers.filter((m) => m.group.visible).map((m) => m.hitMesh)
           : [];
 
@@ -2404,8 +2510,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         if (activePointers.size === 1) {
           downX = e.clientX;
           downY = e.clientY;
+          lastDragX = e.clientX;
+          lastDragY = e.clientY;
+          dragPointerId = e.pointerId;
           downTime = performance.now();
+          if (isStreetActive()) {
+            renderer.domElement.style.cursor = 'grabbing';
+          }
         } else if (activePointers.size === 2) {
+          dragPointerId = null;
           const pts = Array.from(activePointers.values());
           lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         }
@@ -2414,6 +2527,25 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const onPointerMove = (e: PointerEvent) => {
         if (activePointers.has(e.pointerId)) {
           activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          // 1-finger / mouse native Euler YXZ 360° look-around in Street View (silky smooth!)
+          if (activePointers.size === 1 && dragPointerId === e.pointerId && isStreetActive()) {
+            const dx = e.clientX - lastDragX;
+            const dy = e.clientY - lastDragY;
+            lastDragX = e.clientX;
+            lastDragY = e.clientY;
+            if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) {
+              stopCameraFlight();
+              if (autoOrbitRef.current) onUserOrbitStartRef.current?.();
+              targetYaw += dx * 0.0052;
+              targetPitch = Math.max(
+                -Math.PI * 0.43,
+                Math.min(Math.PI * 0.45, targetPitch + dy * 0.0046),
+              );
+            }
+          }
+
+          // 2-finger optical pinch-to-zoom in Street View mode!
           if (activePointers.size === 2 && isStreetActive()) {
             const pts = Array.from(activePointers.values());
             const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2443,7 +2575,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
         hoveredWishId = null;
 
-        if (isStreetActive()) {
+        if (sceneModeRef.current === 'cay-neu') {
           const markerHits = raycaster.intersectObjects(getVisibleMarkerTargets(), false);
           if (markerHits.length > 0) {
             hoveredWaypointId = String(markerHits[0].object.userData.waypointId || '');
@@ -2453,15 +2585,17 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
           hoveredWaypointId = null;
 
-          const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
-          if (groundHits.length > 0) {
-            const pt = groundHits[0].point;
-            const groundY = getWalkableGroundY(pt.x, pt.z);
-            if (groundY !== null) {
-              groundHoverRing.position.set(pt.x, Math.max(pt.y, groundY) + 0.04, pt.z);
-              groundHoverRing.visible = true;
-              renderer.domElement.style.cursor = 'pointer';
-              return;
+          if (isStreetActive()) {
+            const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
+            if (groundHits.length > 0) {
+              const pt = groundHits[0].point;
+              const groundY = getWalkableGroundY(pt.x, pt.z);
+              if (groundY !== null) {
+                groundHoverRing.position.set(pt.x, Math.max(pt.y, groundY) + 0.04, pt.z);
+                groundHoverRing.visible = true;
+                renderer.domElement.style.cursor = 'pointer';
+                return;
+              }
             }
           }
         }
@@ -2474,7 +2608,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const onPointerUp = (e: PointerEvent) => {
         const wasSinglePointer = activePointers.size === 1;
         activePointers.delete(e.pointerId);
+        if (dragPointerId === e.pointerId) dragPointerId = null;
         if (activePointers.size < 2) lastPinchDist = 0;
+        if (isStreetActive()) renderer.domElement.style.cursor = 'grab';
         if (!wasSinglePointer) return;
 
         const distMoved = Math.hypot(e.clientX - downX, e.clientY - downY);
@@ -2497,28 +2633,30 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         }
 
-        if (isStreetActive()) {
+        if (sceneModeRef.current === 'cay-neu') {
           const markerHits = raycaster.intersectObjects(getVisibleMarkerTargets(), false);
           if (markerHits.length > 0) {
             const wpId = String(markerHits[0].object.userData.waypointId || '');
             if (wpId) {
               soundscape.playChime(0.09);
-              goToViewpoint(wpId, 920);
+              goToViewpoint(wpId, 900);
               return;
             }
           }
 
-          const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
-          if (groundHits.length > 0) {
-            const pt = groundHits[0].point;
-            const groundY = getWalkableGroundY(pt.x, pt.z);
-            if (groundY !== null) {
-              const destPos = new THREE.Vector3(pt.x, Math.max(pt.y, groundY) + 2.15, pt.z);
-              const lookTarget = new THREE.Vector3(0, 4.6, 0);
-              activeViewpointRef.current = '';
-              syncStreetMarkersVisibility();
-              glideToStreetPoint(destPos, lookTarget, 780);
-              return;
+          if (isStreetActive()) {
+            const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
+            if (groundHits.length > 0) {
+              const pt = groundHits[0].point;
+              const groundY = getWalkableGroundY(pt.x, pt.z);
+              if (groundY !== null) {
+                const destPos = new THREE.Vector3(pt.x, Math.max(pt.y, groundY) + 2.15, pt.z);
+                // Keep the player's current look angle so you can freely explore anywhere without snapping back to center!
+                activeViewpointRef.current = '';
+                syncStreetMarkersVisibility();
+                glideToStreetPoint(destPos, undefined, 720);
+                return;
+              }
             }
           }
         }
@@ -2532,6 +2670,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const onPointerCancel = (e: PointerEvent) => {
         activePointers.delete(e.pointerId);
+        if (dragPointerId === e.pointerId) dragPointerId = null;
         if (activePointers.size < 2) lastPinchDist = 0;
       };
 
@@ -2566,30 +2705,39 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
 
-        // Continuous smooth walking in Street View (driven by Virtual D-Pad or WASD/Arrows)
+        const { forward, strafe } = moveInputRef.current;
+
         if (isStreetActive()) {
-          const { forward, strafe } = moveInputRef.current;
+          // 1. Native smooth damped 360° Street View look-around (zero OrbitControls glitches!)
+          if (autoOrbitRef.current && !activeCameraAnim) {
+            targetYaw += 0.14 * dt;
+          }
+          if (!activeCameraAnim) {
+            const lookLerp = Math.min(1, dt * 13);
+            streetYaw += (targetYaw - streetYaw) * lookLerp;
+            streetPitch += (targetPitch - streetPitch) * lookLerp;
+            applyStreetLook();
+          }
+
+          // 2. Smooth analog joystick / WASD walking along exact camera yaw
           if (Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01) {
             stopCameraFlight();
-            camera.getWorldDirection(walkFwd);
-            walkFwd.y = 0;
-            if (walkFwd.lengthSq() > 1e-5) walkFwd.normalize();
-            else walkFwd.set(0, 0, -1);
-            walkRight.crossVectors(walkFwd, UP_AXIS).normalize();
+            const fwdX = -Math.sin(streetYaw);
+            const fwdZ = -Math.cos(streetYaw);
+            const rightX = Math.cos(streetYaw);
+            const rightZ = -Math.sin(streetYaw);
 
-            const walkSpeed = 6.6 * dt;
-            walkDelta
-              .set(0, 0, 0)
-              .addScaledVector(walkFwd, forward * walkSpeed)
-              .addScaledVector(walkRight, strafe * walkSpeed);
+            const walkSpeed = 7.4 * dt;
+            const moveX = (fwdX * forward + rightX * strafe) * walkSpeed;
+            const moveZ = (fwdZ * forward + rightZ * strafe) * walkSpeed;
 
             const curX = camera.position.x;
             const curZ = camera.position.z;
-            let nextX = curX + walkDelta.x;
-            let nextZ = curZ + walkDelta.z;
+            let nextX = curX + moveX;
+            let nextZ = curZ + moveZ;
             let nextGroundY = getWalkableGroundY(nextX, nextZ);
 
-            // Smooth wall/river edge sliding if diagonal movement hits a boundary
+            // Smooth wall/river edge sliding
             if (nextGroundY === null) {
               const tryX = getWalkableGroundY(nextX, curZ);
               const tryZ = getWalkableGroundY(curX, nextZ);
@@ -2605,24 +2753,41 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             if (nextGroundY !== null) {
               const targetEyeY = nextGroundY + 2.15;
               const nextY = THREE.MathUtils.lerp(camera.position.y, targetEyeY, Math.min(1, dt * 10));
-              const dx = nextX - curX;
-              const dy = nextY - camera.position.y;
-              const dz = nextZ - curZ;
               camera.position.set(nextX, nextY, nextZ);
-              controls.target.x += dx;
-              controls.target.y += dy;
-              controls.target.z += dz;
-
-              // Reveal all waypoint markers once player walks freely away from fixed spot
               if (activeViewpointRef.current) {
                 activeViewpointRef.current = '';
                 syncStreetMarkersVisibility();
               }
             }
           }
+        } else {
+          // Aerial Orbit (Toàn Cảnh): analog joystick pans/flies freely across ANY village district!
+          if (Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01) {
+            stopCameraFlight();
+            camera.getWorldDirection(walkFwd);
+            walkFwd.y = 0;
+            if (walkFwd.lengthSq() > 1e-5) walkFwd.normalize();
+            else walkFwd.set(0, 0, -1);
+            walkRight.crossVectors(walkFwd, UP_AXIS).normalize();
+
+            const flySpeed = 17.5 * dt;
+            walkDelta
+              .set(0, 0, 0)
+              .addScaledVector(walkFwd, forward * flySpeed)
+              .addScaledVector(walkRight, strafe * flySpeed);
+
+            const nextTx = Math.max(-34, Math.min(34, controls.target.x + walkDelta.x));
+            const nextTz = Math.max(-28, Math.min(39, controls.target.z + walkDelta.z));
+            const dx = nextTx - controls.target.x;
+            const dz = nextTz - controls.target.z;
+            controls.target.x = nextTx;
+            controls.target.z = nextTz;
+            camera.position.x += dx;
+            camera.position.z += dz;
+          }
+          controls.update();
         }
 
-        controls.update();
         emitZoomLevel();
 
         // Drift backlit anime cumulus clouds gently around the twilight sky
@@ -2666,9 +2831,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           st.head.material.opacity = alpha;
         }
 
-        // Supple curved bamboo wind flex + anime village river, boats, lanterns & Street View beacons
+        // Supple curved bamboo wind flex + anime village river, boats, wildlife & beacons
         if (cayNeuWorld.visible) {
           updateBambooFlex(t);
+          wildlife.update(t, dt);
 
           // Animate moonlit river shimmer shader
           village.waterUniforms.uTime.value = t;

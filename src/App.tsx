@@ -38,11 +38,6 @@ import {
   Globe,
   ChevronDown,
   MapPin,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  Maximize2,
 } from 'lucide-react';
 import {
   auth,
@@ -74,6 +69,7 @@ import {
 } from './components/CayNeu3DScene';
 import { STREET_VIEWPOINTS } from './three/tetVillage';
 import { GoatGuide } from './components/GoatGuide';
+import { VirtualJoystick } from './components/VirtualJoystick';
 import { ExhibitionGallery } from './components/ExhibitionGallery';
 import { GrandFinaleOverlay } from './components/GrandFinaleOverlay';
 import { WishComposerModal } from './components/WishComposerModal';
@@ -157,13 +153,13 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [autoTour, scene, viewMode, user]);
 
-  // Keyboard shortcuts + continuous WASD / Arrow Street View walking
+  // Keyboard shortcuts + continuous WASD / Arrow movement in both Street View & Toàn Cảnh
   useEffect(() => {
     if (introActive || !authReady || !user) return;
     const pressed = new Set<string>();
 
     const syncMoveFromKeys = () => {
-      if (scene !== 'cay-neu' || viewMode !== 'street') {
+      if (scene !== 'cay-neu') {
         canvasRef.current?.setMoveVector(0, 0);
         return;
       }
@@ -847,7 +843,7 @@ export const App: React.FC = () => {
                           </div>
                           <ul className="hdd-location-list" role="menu">
                             {STREET_VIEWPOINTS.map((vp) => {
-                              const active = viewMode === 'street' && vp.id === activeViewpointId;
+                              const active = vp.id === activeViewpointId;
                               return (
                                 <li key={vp.id} role="none">
                                   <button
@@ -857,11 +853,7 @@ export const App: React.FC = () => {
                                     onClick={() => {
                                       setAutoTour(false);
                                       setActiveViewpointId(vp.id);
-                                      if (viewMode !== 'street') {
-                                        setViewMode('street');
-                                      } else {
-                                        canvasRef.current?.goToViewpoint(vp.id);
-                                      }
+                                      canvasRef.current?.goToViewpoint(vp.id);
                                       setNavMenuOpen(false);
                                     }}
                                   >
@@ -903,11 +895,7 @@ export const App: React.FC = () => {
                 }}
                 onNextSpot={() => {
                   setAutoTour(false);
-                  if (viewMode !== 'street') {
-                    setViewMode('street');
-                  } else {
-                    canvasRef.current?.stepViewpoint(1);
-                  }
+                  canvasRef.current?.stepViewpoint(1);
                 }}
                 onToggleViewMode={() => {
                   setAutoTour(false);
@@ -916,86 +904,19 @@ export const App: React.FC = () => {
               />
             )}
 
-            {/* Virtual Street View Movement Pad (Bottom-Right when walking in Street View) */}
-            {!hideHud && scene === 'cay-neu' && viewMode === 'street' && (
-              <div
-                className="street-dpad"
-                role="group"
-                aria-label="Nút di chuyển trong Chế độ Xem Phố"
-              >
-                <button
-                  type="button"
-                  className="dpad-btn dpad-up"
-                  aria-label="Đi tiến"
-                  title="Đi tiến (W / ↑)"
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setAutoTour(false);
-                    canvasRef.current?.setMoveVector(1, 0);
-                  }}
-                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
-                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
-                >
-                  <ArrowUp size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="dpad-btn dpad-left"
-                  aria-label="Đi sang trái"
-                  title="Đi sang trái (A / ←)"
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setAutoTour(false);
-                    canvasRef.current?.setMoveVector(0, -1);
-                  }}
-                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
-                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
-                >
-                  <ArrowLeft size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="dpad-btn dpad-center"
-                  aria-label="Zoom ra toàn cảnh 360 độ"
-                  title="Zoom ra Toàn Cảnh 360°"
-                  onClick={() => {
-                    setAutoTour(false);
-                    setViewMode('orbit');
-                  }}
-                >
-                  <Maximize2 size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="dpad-btn dpad-right"
-                  aria-label="Đi sang phải"
-                  title="Đi sang phải (D / →)"
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setAutoTour(false);
-                    canvasRef.current?.setMoveVector(0, 1);
-                  }}
-                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
-                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
-                >
-                  <ArrowRight size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="dpad-btn dpad-down"
-                  aria-label="Đi lùi"
-                  title="Đi lùi (S / ↓)"
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setAutoTour(false);
-                    canvasRef.current?.setMoveVector(-1, 0);
-                  }}
-                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
-                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
-                >
-                  <ArrowDown size={16} />
-                </button>
-              </div>
+            {/* Round Analog Virtual Joystick (Bottom-Right — works in Street View & Toàn Cảnh!) */}
+            {!hideHud && scene === 'cay-neu' && (
+              <VirtualJoystick
+                viewMode={viewMode}
+                onMove={(forward, strafe) => {
+                  if (forward !== 0 || strafe !== 0) setAutoTour(false);
+                  canvasRef.current?.setMoveVector(forward, strafe);
+                }}
+                onToggleViewMode={() => {
+                  setAutoTour(false);
+                  setViewMode((prev) => (prev === 'street' ? 'orbit' : 'street'));
+                }}
+              />
             )}
 
             {/* Subtle Empty State Prompt when no wishes yet */}

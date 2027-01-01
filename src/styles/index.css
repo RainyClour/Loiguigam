@@ -4249,76 +4249,128 @@ select:focus-visible {
   color: rgba(235, 222, 200, 0.76);
 }
 
-/* Virtual Street View Movement Pad (Bottom-Right) */
-.street-dpad {
+/* Round Analog Virtual Joystick (Bottom-Right — works in Street View & Toàn Cảnh) */
+.joystick-dock {
   position: fixed;
   bottom: 84px;
   right: 20px;
   z-index: 26;
-  display: grid;
-  grid-template-columns: repeat(3, 42px);
-  grid-template-rows: repeat(3, 42px);
-  gap: 4px;
-  padding: 6px;
-  border-radius: 26px;
-  background: linear-gradient(145deg, rgba(20, 17, 44, 0.78) 0%, rgba(30, 20, 56, 0.8) 100%);
-  border: 1.5px solid rgba(255, 218, 138, 0.34);
-  box-shadow:
-    0 3px 0 rgba(12, 9, 28, 0.82),
-    0 14px 32px rgba(8, 6, 26, 0.5);
-  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   touch-action: none;
   user-select: none;
 }
 
-.dpad-btn {
+.joystick-mode-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 13px;
-  border: 1px solid rgba(255, 224, 154, 0.24);
-  background: rgba(255, 245, 218, 0.08);
-  color: #fff4d6;
-  touch-action: none;
-  transition: background 0.14s ease, transform 0.1s ease;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(22, 18, 48, 0.88) 0%, rgba(36, 22, 58, 0.9) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.38);
+  box-shadow:
+    0 2px 0 rgba(12, 9, 28, 0.85),
+    0 8px 20px rgba(8, 6, 26, 0.45);
+  color: #ffeec8;
+  font-size: 0.72rem;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  transition: all 0.16s ease;
 }
 
-.dpad-btn:hover {
-  background: rgba(255, 218, 130, 0.22);
-}
-
-.dpad-btn:active {
-  background: rgba(217, 65, 53, 0.75);
-  transform: scale(0.93);
-}
-
-.dpad-up {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.dpad-left {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.dpad-center {
-  grid-column: 2;
-  grid-row: 2;
-  border-radius: 50%;
-  background: linear-gradient(135deg, rgba(217, 65, 53, 0.85) 0%, rgba(184, 44, 36, 0.9) 100%);
-  border-color: rgba(255, 234, 176, 0.65);
+.joystick-mode-chip:hover,
+.joystick-mode-chip.active {
+  background: linear-gradient(135deg, #d94135 0%, #b82c24 100%);
+  border-color: rgba(255, 234, 176, 0.72);
   color: #fff9eb;
 }
 
-.dpad-right {
-  grid-column: 3;
-  grid-row: 2;
+.virtual-joystick-pad {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(46, 36, 86, 0.72) 0%,
+    rgba(18, 14, 40, 0.88) 100%
+  );
+  border: 2px solid rgba(255, 218, 138, 0.44);
+  box-shadow:
+    inset 0 0 18px rgba(255, 214, 130, 0.12),
+    0 4px 0 rgba(12, 9, 28, 0.86),
+    0 16px 34px rgba(6, 5, 22, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(12px);
+  cursor: grab;
+  touch-action: none;
 }
 
-.dpad-down {
-  grid-column: 2;
-  grid-row: 3;
+.virtual-joystick-pad.dragging {
+  cursor: grabbing;
+  border-color: rgba(255, 232, 166, 0.85);
+}
+
+.vj-tick {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid rgba(255, 224, 154, 0.55);
+  border-right: 2px solid rgba(255, 224, 154, 0.55);
+  pointer-events: none;
+}
+
+.vj-up {
+  top: 10px;
+  transform: rotate(-45deg);
+}
+
+.vj-down {
+  bottom: 10px;
+  transform: rotate(135deg);
+}
+
+.vj-left {
+  left: 10px;
+  transform: rotate(-135deg);
+}
+
+.vj-right {
+  right: 10px;
+  transform: rotate(45deg);
+}
+
+.virtual-joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #eb4b40 0%, #b82924 100%);
+  border: 2px solid rgba(255, 234, 178, 0.86);
+  box-shadow:
+    0 3px 0 rgba(18, 10, 32, 0.85),
+    0 8px 18px rgba(217, 65, 53, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.08s ease-out;
+}
+
+.virtual-joystick-pad.dragging .virtual-joystick-knob {
+  transition: none;
+}
+
+.vj-knob-core {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8de 0%, #ffd272 100%);
+  opacity: 0.92;
 }
 
 /* Chibi Goat Tour Guide Widget (Bottom-Left) */
@@ -4503,12 +4555,20 @@ select:focus-visible {
     font-size: 0.74rem;
   }
 
-  .street-dpad {
+  .joystick-dock {
     bottom: 74px;
     right: 10px;
-    grid-template-columns: repeat(3, 38px);
-    grid-template-rows: repeat(3, 38px);
-    padding: 5px;
+    gap: 6px;
+  }
+
+  .virtual-joystick-pad {
+    width: 96px;
+    height: 96px;
+  }
+
+  .virtual-joystick-knob {
+    width: 40px;
+    height: 40px;
   }
 
   .goat-guide-widget {
