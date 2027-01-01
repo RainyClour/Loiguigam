@@ -4,6 +4,7 @@ import { type CameraViewMode } from './CayNeu3DScene';
 
 interface VirtualJoystickProps {
   viewMode: CameraViewMode;
+  hideModeChip?: boolean;
   onMove: (forward: number, strafe: number) => void;
   onToggleViewMode: () => void;
 }
@@ -12,6 +13,7 @@ const MAX_RADIUS = 32;
 
 export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   viewMode,
+  hideModeChip = false,
   onMove,
   onToggleViewMode,
 }) => {
@@ -75,20 +77,25 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   };
 
   return (
-    <div className="joystick-dock" aria-label="Cần gạt di chuyển tròn">
-      <button
-        type="button"
-        className={`joystick-mode-chip ${viewMode === 'orbit' ? 'active' : ''}`}
-        onClick={onToggleViewMode}
-        title={
-          viewMode === 'street'
-            ? 'Zoom ra góc toàn cảnh 360°'
-            : 'Quay xuống góc đi bộ Xem Phố'
-        }
-      >
-        {viewMode === 'street' ? <Globe size={13} /> : <Compass size={13} />}
-        <span>{viewMode === 'street' ? 'Toàn cảnh' : 'Xem phố'}</span>
-      </button>
+    <div
+      className={`joystick-dock ${hideModeChip ? 'joystick-zen-only' : ''}`}
+      aria-label="Cần gạt di chuyển tròn"
+    >
+      {!hideModeChip && (
+        <button
+          type="button"
+          className={`joystick-mode-chip ${viewMode === 'orbit' ? 'active' : ''}`}
+          onClick={onToggleViewMode}
+          title={
+            viewMode === 'street'
+              ? 'Zoom ra góc toàn cảnh 360°'
+              : 'Quay xuống góc đi bộ Xem Phố'
+          }
+        >
+          {viewMode === 'street' ? <Globe size={13} /> : <Compass size={13} />}
+          <span>{viewMode === 'street' ? 'Toàn cảnh' : 'Xem phố'}</span>
+        </button>
+      )}
 
       <div
         ref={padRef}

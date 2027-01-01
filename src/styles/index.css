@@ -529,20 +529,21 @@ button {
 
 .zen-restore-pill {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  top: 14px;
+  right: 14px;
   z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(16, 13, 18, 0.56);
-  border: 1px solid rgba(242, 201, 119, 0.34);
+  background: rgba(16, 13, 28, 0.62);
+  border: 1px solid rgba(242, 201, 119, 0.42);
   backdrop-filter: blur(10px);
   color: var(--text-ivory);
-  font-size: 0.82rem;
-  opacity: 0.62;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.74;
   transition: opacity 0.2s ease, background 0.2s ease;
 }
 
@@ -5708,43 +5709,81 @@ html.force-landscape body {
   height: 100%;
 }
 
-/* Compact Console-Style HUD for Mobile Landscape (both native rotation & CSS fallback) */
+/* Compact Console-Style Single-Row HUD for Mobile Landscape (both native rotation & CSS fallback) */
 @media (max-height: 540px) and (orientation: landscape) {
   .top-floating-hud {
-    padding: 6px 12px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    padding: 0;
     gap: 8px;
   }
 
-  .brand-text {
+  .brand-text,
+  .user-mini-name {
     display: none;
   }
 
+  .brand-mark {
+    padding: 3px;
+  }
+
+  .brand-seal {
+    width: 30px;
+    height: 30px;
+    font-size: 0.68rem;
+  }
+
+  .scene-switcher {
+    order: 0;
+    width: auto;
+    flex: 0 0 auto;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .scene-pill {
+    padding: 5px 11px;
+    font-size: 0.75rem;
+  }
+
+  .account-cluster {
+    gap: 6px;
+  }
+
+  .hud-role-pill,
+  .hud-orient-pill {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+
+  .user-signed-pill {
+    padding: 3px 6px 3px 4px;
+    gap: 5px;
+  }
+
   .hud-dropdown-shell {
-    top: 56px;
+    top: 52px;
     left: 12px;
   }
 
-  .hud-dropdown-panel {
-    max-height: calc(100dvh - 116px);
+  .hud-dropdown-trigger,
+  .hud-panorama-pill {
+    padding: 5px 10px;
+    font-size: 0.73rem;
   }
 
-  .location-arrival-banner {
-    top: 56px;
-    padding: 6px 11px;
+  .hud-dropdown-panel {
+    max-height: calc(100dvh - 110px);
   }
 
   .bottom-floating-dock {
     bottom: 10px;
-  }
-
-  .activity-zone-cta-wrap {
-    bottom: 66px;
-    width: auto;
-  }
-
-  .zone-entry-prompt {
-    width: min(62vw, 370px);
-    padding: 9px 12px;
   }
 
   .goat-guide-widget {
@@ -5753,18 +5792,18 @@ html.force-landscape body {
   }
 
   .goat-guide-bubble {
-    width: min(38vw, 260px);
+    width: min(38vw, 250px);
     padding: 8px 10px;
   }
 
   .goat-guide-avatar-btn {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
   }
 
   .goat-guide-svg {
-    width: 40px;
-    height: 36px;
+    width: 38px;
+    height: 34px;
   }
 
   .joystick-dock {
@@ -5774,53 +5813,89 @@ html.force-landscape body {
   }
 
   .virtual-joystick-pad {
-    width: 86px;
-    height: 86px;
+    width: 84px;
+    height: 84px;
   }
 
   .virtual-joystick-knob {
-    width: 36px;
-    height: 36px;
+    width: 35px;
+    height: 35px;
   }
 }
 
 .app-root.force-landscape .top-floating-hud {
-  padding: 6px 12px;
-  gap: 8px;
+  display: flex;
   flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  padding: 0;
+  gap: 8px;
 }
 
-.app-root.force-landscape .brand-text {
+.app-root.force-landscape .brand-text,
+.app-root.force-landscape .user-mini-name {
   display: none;
 }
 
+.app-root.force-landscape .brand-mark {
+  padding: 3px;
+}
+
+.app-root.force-landscape .brand-seal {
+  width: 30px;
+  height: 30px;
+  font-size: 0.68rem;
+}
+
+.app-root.force-landscape .scene-switcher {
+  order: 0;
+  width: auto;
+  flex: 0 0 auto;
+  padding: 3px;
+  gap: 2px;
+}
+
+.app-root.force-landscape .scene-pill {
+  padding: 5px 11px;
+  font-size: 0.75rem;
+}
+
+.app-root.force-landscape .account-cluster {
+  gap: 6px;
+}
+
+.app-root.force-landscape .hud-role-pill,
+.app-root.force-landscape .hud-orient-pill {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.72rem;
+}
+
+.app-root.force-landscape .user-signed-pill {
+  padding: 3px 6px 3px 4px;
+  gap: 5px;
+}
+
 .app-root.force-landscape .hud-dropdown-shell {
-  top: 56px;
+  top: 52px;
   left: 12px;
 }
 
-.app-root.force-landscape .hud-dropdown-panel {
-  max-height: calc(100% - 116px);
+.app-root.force-landscape .hud-dropdown-trigger,
+.app-root.force-landscape .hud-panorama-pill {
+  padding: 5px 10px;
+  font-size: 0.73rem;
 }
 
-.app-root.force-landscape .location-arrival-banner {
-  top: 56px;
-  max-width: 360px;
-  padding: 6px 11px;
+.app-root.force-landscape .hud-dropdown-panel {
+  max-height: calc(100% - 110px);
 }
 
 .app-root.force-landscape .bottom-floating-dock {
   bottom: 10px;
-}
-
-.app-root.force-landscape .activity-zone-cta-wrap {
-  bottom: 66px;
-  width: auto;
-}
-
-.app-root.force-landscape .zone-entry-prompt {
-  width: min(62%, 370px);
-  padding: 9px 12px;
 }
 
 .app-root.force-landscape .goat-guide-widget {
@@ -5834,8 +5909,8 @@ html.force-landscape body {
 }
 
 .app-root.force-landscape .goat-guide-avatar-btn {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
 }
 
 .app-root.force-landscape .joystick-dock {
@@ -5845,13 +5920,26 @@ html.force-landscape body {
 }
 
 .app-root.force-landscape .virtual-joystick-pad {
-  width: 86px;
-  height: 86px;
+  width: 84px;
+  height: 84px;
 }
 
 .app-root.force-landscape .virtual-joystick-knob {
-  width: 36px;
-  height: 36px;
+  width: 35px;
+  height: 35px;
+}
+
+/* Zen / Hidden HUD Mode: keep ONLY the clean round movement joystick unobtrusively at bottom-right */
+.joystick-dock.joystick-zen-only {
+  bottom: 18px;
+  right: 16px;
+  opacity: 0.78;
+  transition: opacity 0.2s ease;
+}
+
+.joystick-dock.joystick-zen-only:hover,
+.joystick-dock.joystick-zen-only:active {
+  opacity: 1;
 }
 
 /* =========================================================================

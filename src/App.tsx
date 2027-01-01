@@ -1194,10 +1194,11 @@ export const App: React.FC = () => {
               />
             )}
 
-            {/* Round Analog Virtual Joystick (Bottom-Right — works in Street View & Toàn Cảnh!) */}
-            {!hideHud && scene === 'cay-neu' && (
+            {/* Round Analog Virtual Joystick (Always kept visible even when hiding HUD so user can keep exploring!) */}
+            {scene === 'cay-neu' && (
               <VirtualJoystick
                 viewMode={viewMode}
+                hideModeChip={hideHud}
                 onMove={(forward, strafe) => {
                   if (forward !== 0 || strafe !== 0) setAutoTour(false);
                   canvasRef.current?.setMoveVector(forward, strafe);
