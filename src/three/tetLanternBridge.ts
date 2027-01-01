@@ -6,6 +6,7 @@ import {
   createHouseWindowTexture,
   createRoofTileTexture,
   createShopSignTexture,
+  createStreetBoulevardTexture,
   createWoodPlankTexture,
 } from './tetTextures';
 
@@ -133,6 +134,7 @@ export function buildAnimeLanternBridgeScene({
   const signChuaCauTex = createShopSignTexture('CHÙA CẦU', 'ĐÊM HOA ĐĂNG SSC');
   const signHoiAnTex = createShopSignTexture('PHỐ HỘI', 'THẢ ĐÈN ƯỚC NGUYỆN');
   const signTraTex = createShopSignTexture('TRÀ HOA', 'NGẮM TRĂNG SÔNG HOÀI');
+  const boulevardTex = createStreetBoulevardTexture();
 
   const disposeTextures: THREE.Texture[] = [
     wallOchreTex,
@@ -149,6 +151,7 @@ export function buildAnimeLanternBridgeScene({
     signChuaCauTex,
     signHoiAnTex,
     signTraTex,
+    boulevardTex,
   ];
 
   // Shared cel materials
@@ -162,6 +165,8 @@ export function buildAnimeLanternBridgeScene({
   const woodPlankMat = new THREE.MeshToonMaterial({ map: woodPlankTex, gradientMap: celGradientMap });
   const lacquerRedMat = new THREE.MeshToonMaterial({ color: 0xa6202a, gradientMap: celGradientMap });
   const stoneQuayMat = new THREE.MeshToonMaterial({ color: 0x675e82, gradientMap: celGradientMap });
+  const curbMat = new THREE.MeshToonMaterial({ color: 0xa395bd, gradientMap: celGradientMap });
+  const boulevardMat = new THREE.MeshToonMaterial({ map: boulevardTex, gradientMap: celGradientMap });
   const goldAccentMat = new THREE.MeshToonMaterial({ color: 0xf8d270, gradientMap: celGradientMap });
   const windowGlowMat = new THREE.MeshBasicMaterial({ map: windowTex });
   const coupletLeftMat = new THREE.MeshBasicMaterial({ map: coupletLeftTex });
@@ -572,6 +577,64 @@ export function buildAnimeLanternBridgeScene({
   buildStoneBank(-36, 39, -16.5);
   // South Bank (behind the camera for full 360° orbit immersion, z >= 19.5)
   buildStoneBank(38, 37, 19.5);
+
+  // Helper to lay crisp UV-scaled Hội An flagstone streets with raised sandstone curbs
+  const addBridgeSceneRoad = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    len: number,
+    rotY = 0,
+  ) => {
+    const geo = new THREE.PlaneGeometry(w, len);
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    const vScale = Math.max(1, len / 4.0);
+    for (let i = 0; i < uv.count; i += 1) {
+      uv.setY(i, uv.getY(i) * vScale);
+    }
+    uv.needsUpdate = true;
+
+    const rGroup = new THREE.Group();
+    rGroup.position.set(x, y, z);
+    rGroup.rotation.y = rotY;
+
+    const m = new THREE.Mesh(geo, boulevardMat);
+    m.rotation.x = -Math.PI / 2;
+    rGroup.add(m);
+
+    [-w * 0.49, w * 0.49].forEach((cx) => {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, len), curbMat);
+      curb.position.set(cx, 0.025, 0);
+      rGroup.add(curb);
+    });
+    group.add(rGroup);
+  };
+
+  // Stone Bridge Abutment Piers anchoring BOTH ends of Chùa Cầu (x = ±20) seamlessly to South Bank
+  [-1, 1].forEach((side) => {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(28, 2.05, 14.5), stoneQuayMat);
+    pier.position.set(side * 33.8, -0.05, 13.4);
+    group.add(pier);
+
+    const pierCoping = new THREE.Mesh(new THREE.BoxGeometry(28.2, 0.28, 0.65), curbMat);
+    pierCoping.position.set(side * 33.8, 1.0, 6.25);
+    addOutline(pierCoping, inkMat, 1.005, 1.08, 1.1);
+    group.add(pierCoping);
+
+    const innerCoping = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 14.5), curbMat);
+    innerCoping.position.set(side * 19.95, 1.0, 13.4);
+    group.add(innerCoping);
+
+    // Cobblestone road leading directly off both ends of Chùa Cầu (x = ±20..±36)
+    addBridgeSceneRoad(side * 28.0, 1.04, 8.8, 3.8, 16.5, Math.PI / 2);
+    // Cobblestone connecting street turning from bridge landing straight into South Bank Promenade!
+    addBridgeSceneRoad(side * 23.2, 1.06, 15.0, 3.8, 13.4, 0);
+  });
+
+  // Full Flagstone Waterfront Promenade Streets running along BOTH Hội An riverbanks
+  addBridgeSceneRoad(0, 1.08, -17.9, 3.6, 88, Math.PI / 2); // North Bank Street in front of all 10 houses
+  addBridgeSceneRoad(0, 1.09, 21.0, 3.8, 88, Math.PI / 2); // South Bank Street connecting both bridge approaches
 
   // Reusable Detailed 2-Story Hội An Ancient Waterfront House
   const buildRiversideHouse = (opts: {

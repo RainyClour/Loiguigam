@@ -2081,23 +2081,94 @@ export function buildAnimeTetVillage({
   });
 
   // =========================================================================
-  // 10. DETAILED STREETSCAPE FURNITURE (Carved Boulevards, Archways, Flower Carts, Quay Bollards)
+  // 10. COMPLETE HỘI AN STREET & WALKWAY NETWORK (Crisp UV-scaled Flagstone Roads + Raised Curbs)
   // =========================================================================
-  const addBoulevardStrip = (x: number, z: number, w: number, len: number, rotY = 0) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), boulevardMat);
+  const curbMat = new THREE.MeshToonMaterial({ color: 0x9b8db5, gradientMap: celGradientMap });
+  const addBoulevardStrip = (
+    x: number,
+    z: number,
+    w: number,
+    len: number,
+    rotY = 0,
+    elevationY = 0.032,
+  ) => {
+    const geo = new THREE.PlaneGeometry(w, len);
+    // Scale V coordinates proportionally to road length so flagstones stay crisp & square on EVERY road!
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    const vScale = Math.max(1, len / 4.2);
+    for (let i = 0; i < uv.count; i += 1) {
+      uv.setY(i, uv.getY(i) * vScale);
+    }
+    uv.needsUpdate = true;
+
+    const roadGroup = new THREE.Group();
+    roadGroup.position.set(x, elevationY, z);
+    roadGroup.rotation.y = rotY;
+
+    const m = new THREE.Mesh(geo, boulevardMat);
     m.rotation.x = -Math.PI / 2;
-    m.rotation.z = rotY;
-    m.position.set(x, 0.025, z);
     m.receiveShadow = true;
-    villageGroup.add(m);
+    roadGroup.add(m);
+    walkableMeshes.push(m);
+
+    // Subtle 3D raised sandstone curb strips framing both sides of the street
+    [-w * 0.49, w * 0.49].forEach((cx) => {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, len), curbMat);
+      curb.position.set(cx, 0.02, 0);
+      roadGroup.add(curb);
+    });
+
+    villageGroup.add(roadGroup);
   };
 
-  // North & South main festival boulevards with carved curbs
-  addBoulevardStrip(0, -24.5, 4.4, 21.0, 0); // North Tam Quan -> Miếu Gieo Quẻ Avenue
-  addBoulevardStrip(0, 11.4, 3.6, 78.0, Math.PI / 2); // North River Quay Promenade
-  addBoulevardStrip(0, 37.8, 3.6, 78.0, Math.PI / 2); // South River Quay Promenade
-  addBoulevardStrip(0, 50.8, 4.4, 15.5, 0); // South Thủy Đình -> Sân Khấu Múa Lân Avenue
-  addBoulevardStrip(0, 51.0, 3.8, 66.0, Math.PI / 2); // South Cross Festival Avenue (Lì Xì <-> Bầu Cua)
+  // Central Cây Nêu Courtyard Circular Flagstone Ring Road (r = 5.8 .. 9.0)
+  const ringRoad = new THREE.Mesh(
+    new THREE.RingGeometry(5.6, 8.8, 36),
+    new THREE.MeshToonMaterial({ color: 0x86708c, gradientMap: celGradientMap }),
+  );
+  ringRoad.rotation.x = -Math.PI / 2;
+  ringRoad.position.set(0, 0.024, 0);
+  ringRoad.receiveShadow = true;
+  villageGroup.add(ringRoad);
+  walkableMeshes.push(ringRoad);
+
+  // Inner & outer crisp sandstone trim rings around the Cây Nêu plaza
+  [5.65, 8.82].forEach((r) => {
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 6, 48), curbMat);
+    trim.rotation.x = Math.PI / 2;
+    trim.position.set(0, 0.045, 0);
+    villageGroup.add(trim);
+  });
+
+  // ---- NORTH BANK COMPLETE STREET GRID ----
+  // 1. Central North-South Spine: Miếu Gieo Quẻ -> Cổng Tam Quan -> Cây Nêu -> Bờ Sông Hoa Đăng
+  addBoulevardStrip(0, -21.0, 4.4, 27.5, 0, 0.032); // North Avenue (z = -34.75 .. -7.25)
+  addBoulevardStrip(0, 9.8, 4.2, 8.4, 0, 0.032); // Central Square -> North Quay (z = 5.6 .. 14.0)
+  // 2. Main West-East Festival Avenue through Phố Ông Đồ <-> Cây Nêu <-> Quán Trà Xuân
+  addBoulevardStrip(-23.2, 1.6, 3.8, 31.0, Math.PI / 2, 0.034); // West Avenue (x = -38.7 .. -7.7)
+  addBoulevardStrip(23.2, 1.6, 3.8, 31.0, Math.PI / 2, 0.034); // East Avenue (x = 7.7 .. 38.7)
+  // 3. North River Quay Promenade linking Chùa Cầu, Bến Thuyền & Cầu Đèn Lồng
+  addBoulevardStrip(0, 11.8, 3.8, 84.0, Math.PI / 2, 0.036); // Full North Riverfront Walk (x = -42 .. +42)
+  // 4. North Cross Alley behind the square (connecting North houses & Cổng Tam Quan)
+  addBoulevardStrip(0, -12.6, 3.4, 68.0, Math.PI / 2, 0.030);
+  // 5. Direct North-South Bridge Streets connecting Main Avenue straight onto Chùa Cầu & Cầu Đèn Lồng!
+  addBoulevardStrip(-13.5, 0.5, 3.6, 27.2, 0, 0.038); // West Chùa Cầu Street (z = -13.1 .. 14.1)
+  addBoulevardStrip(17.5, 0.5, 3.6, 27.2, 0, 0.038); // East Cầu Đèn Lồng Street (z = -13.1 .. 14.1)
+  // 6. Boat Dock Approach Spur (Bến Thuyền Đêm Xuân at x = 7.6)
+  addBoulevardStrip(7.6, 12.9, 3.4, 3.0, 0, 0.040);
+
+  // ---- SOUTH BANK ("PHỐ ĐÊM BỜ NAM") COMPLETE STREET GRID ----
+  // 7. South River Quay Promenade linking Chùa Cầu landing <-> Thủy Đình <-> Cầu Đèn Lồng landing
+  addBoulevardStrip(0, 37.4, 3.8, 84.0, Math.PI / 2, 0.036);
+  // 8. South Central Avenue: Thủy Đình -> Quảng Trường Múa Lân -> Southern House Row
+  addBoulevardStrip(0, 54.0, 4.4, 21.5, 0, 0.034);
+  // 9. South Cross Festival Avenue: Trạm Hái Lộc Lì Xì (Tây) <-> Múa Lân <-> Sới Bầu Cua (Đông)
+  addBoulevardStrip(0, 51.0, 4.0, 72.0, Math.PI / 2, 0.038);
+  // 10. Direct South Bridge Extensions continuing straight off Chùa Cầu & Cầu Đèn Lồng!
+  addBoulevardStrip(-13.5, 49.4, 3.6, 28.0, 0, 0.040); // South Chùa Cầu Street (z = 35.4 .. 63.4)
+  addBoulevardStrip(17.5, 49.4, 3.6, 28.0, 0, 0.040); // South Cầu Đèn Lồng Street (z = 35.4 .. 63.4)
+  // 11. Southern House Row Frontage Street
+  addBoulevardStrip(0, 62.6, 3.4, 68.0, Math.PI / 2, 0.032);
 
   // Ornate Red-and-Gold Wooden Lantern Archways (Cổng Chào Phố Cổ) spanning district approaches
   const buildStreetArchway = (x: number, z: number, rotY = 0) => {

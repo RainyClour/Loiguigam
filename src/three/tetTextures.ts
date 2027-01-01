@@ -1236,45 +1236,71 @@ export function createDoorCoupletTexture(side: 'left' | 'right'): THREE.CanvasTe
   return tex;
 }
 
-/** Warm twilight Hội An avenue flagstone runner texture with carved curb borders */
+/** Warm twilight Hội An avenue flagstone runner texture with crisp light-stone curb borders */
 export function createStreetBoulevardTexture(): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(256, 256);
-  ctx.fillStyle = '#383052';
+  // Warm golden-earth mortar bed so streets stand out cleanly against cooler twilight courtyard stone
+  ctx.fillStyle = '#4a3a52';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Carved light-stone curb edges on left & right sides
-  ctx.fillStyle = '#6c6082';
-  ctx.fillRect(0, 0, 20, 256);
-  ctx.fillRect(236, 0, 20, 256);
-  ctx.fillStyle = '#181228';
-  ctx.fillRect(20, 0, 4, 256);
-  ctx.fillRect(232, 0, 4, 256);
+  // Crisp light-cream carved sandstone curb edges on left & right sides
+  ctx.fillStyle = '#b9a8c9';
+  ctx.fillRect(0, 0, 24, 256);
+  ctx.fillRect(232, 0, 24, 256);
+  ctx.fillStyle = '#e2d4ec';
+  ctx.fillRect(3, 0, 6, 256);
+  ctx.fillRect(247, 0, 6, 256);
+  // Curb joint notches
+  ctx.fillStyle = '#241a38';
+  ctx.fillRect(24, 0, 4, 256);
+  ctx.fillRect(228, 0, 4, 256);
+  for (let y = 0; y < 256; y += 64) {
+    ctx.fillRect(0, y, 24, 3);
+    ctx.fillRect(232, y, 24, 3);
+  }
 
-  // Warm central flagstone blocks
-  const rows = 6;
+  // Warm ochre-sandstone flagstone pavers with lantern-lit top highlights
+  const rows = 4;
   const rh = 256 / rows;
   for (let r = 0; r < rows; r += 1) {
     const y = r * rh;
     const cols = 3;
-    const cw = 208 / cols;
-    for (let col = 0; col < cols; col += 1) {
-      const x = 24 + col * cw;
-      ctx.fillStyle = (r + col) % 2 === 0 ? '#5b4e73' : '#4d4266';
+    const cw = 200 / cols;
+    const rowOffset = r % 2 === 0 ? 0 : cw * 0.35;
+    for (let col = -1; col <= cols; col += 1) {
+      const rawX = 28 + col * cw + rowOffset;
+      const x0 = Math.max(28, rawX);
+      const x1 = Math.min(228, rawX + cw);
+      if (x1 - x0 < 10) continue;
+
+      const tone = (r + col + 4) % 3;
+      ctx.fillStyle = tone === 0 ? '#8c748e' : tone === 1 ? '#7d6684' : '#967c92';
       ctx.beginPath();
-      ctx.roundRect(x + 2, y + 2, cw - 4, rh - 4, 3);
+      ctx.roundRect(x0 + 2, y + 3, x1 - x0 - 4, rh - 6, 4);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 224, 178, 0.14)';
-      ctx.fillRect(x + 4, y + 4, cw - 10, 4);
-      ctx.strokeStyle = '#1b152c';
-      ctx.lineWidth = 2;
+
+      // Warm golden lantern sheen across upper bevel
+      ctx.fillStyle = 'rgba(255, 228, 174, 0.24)';
+      ctx.fillRect(x0 + 5, y + 5, Math.max(4, x1 - x0 - 12), 5);
+
+      ctx.strokeStyle = '#241936';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
+  }
+
+  // Subtle decorative golden center stepping-stone runner line
+  ctx.fillStyle = 'rgba(255, 214, 138, 0.26)';
+  for (let r = 0; r < rows; r += 1) {
+    ctx.beginPath();
+    ctx.roundRect(114, r * rh + 12, 28, rh - 24, 6);
+    ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 8);
+  tex.repeat.set(1, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
