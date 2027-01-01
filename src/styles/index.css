@@ -6634,5 +6634,22 @@ html.force-landscape body {
   gap: 6px;
 }
 
+/* Lighter mobile HUD compositing over WebGL canvas (avoids heavy per-frame blur readbacks on phones) */
+@media (max-width: 768px) {
+  .top-floating-hud,
+  .bottom-floating-dock,
+  .hud-dropdown-trigger,
+  .hud-dropdown-panel,
+  .hud-panorama-pill,
+  .hud-back-village-pill,
+  .zone-top-notice,
+  .goat-guide-bubble,
+  .bridge-lantern-dock,
+  .virtual-joystick-base {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 
 

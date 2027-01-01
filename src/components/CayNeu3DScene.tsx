@@ -471,7 +471,52 @@ function buildAnimeBlossomTree(
   return { group, canopyGroup };
 }
 
-/** Build an anime cel-shaded Hội An silk lantern with crisp ink outline & warm halo */
+interface CachedLanternKit {
+  bodyGeo: THREE.SphereGeometry;
+  topCapGeo: THREE.CylinderGeometry;
+  botCapGeo: THREE.CylinderGeometry;
+  ringGeo: THREE.TorusGeometry;
+  tasselGeo: THREE.ConeGeometry;
+  capMat: THREE.MeshToonMaterial;
+  goldMat: THREE.MeshToonMaterial;
+  tasselMat: THREE.MeshToonMaterial;
+  haloMat: THREE.SpriteMaterial;
+  silkMats: WeakMap<THREE.Texture, THREE.MeshToonMaterial>;
+}
+
+const lanternKitCache = new WeakMap<THREE.DataTexture, CachedLanternKit>();
+
+function getLanternKit(
+  celGradientMap: THREE.DataTexture,
+  glowTex: THREE.Texture,
+): CachedLanternKit {
+  let kit = lanternKitCache.get(celGradientMap);
+  if (!kit) {
+    kit = {
+      bodyGeo: new THREE.SphereGeometry(0.48, 10, 8),
+      topCapGeo: new THREE.CylinderGeometry(0.2, 0.24, 0.12, 8),
+      botCapGeo: new THREE.CylinderGeometry(0.24, 0.18, 0.12, 8),
+      ringGeo: new THREE.TorusGeometry(0.22, 0.025, 5, 10),
+      tasselGeo: new THREE.ConeGeometry(0.08, 0.52, 6),
+      capMat: new THREE.MeshToonMaterial({ color: 0x241224, gradientMap: celGradientMap }),
+      goldMat: new THREE.MeshToonMaterial({ color: 0xf7cf6d, gradientMap: celGradientMap }),
+      tasselMat: new THREE.MeshToonMaterial({ color: 0xe03235, gradientMap: celGradientMap }),
+      haloMat: new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffc66b,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+      silkMats: new WeakMap(),
+    };
+    lanternKitCache.set(celGradientMap, kit);
+  }
+  return kit;
+}
+
+/** Build an anime cel-shaded Hội An silk lantern reusing shared geometries & materials for ultra-fast GPU batching */
 function buildHoiAnLantern(
   silkTex: THREE.Texture,
   glowTex: THREE.Texture,
@@ -480,66 +525,50 @@ function buildHoiAnLantern(
   scale = 1,
 ): THREE.Group {
   const g = new THREE.Group();
+  const kit = getLanternKit(celGradientMap, glowTex);
 
-  const body = new THREE.Mesh(
-    new THREE.SphereGeometry(0.48 * scale, 18, 14),
-    new THREE.MeshToonMaterial({
+  let silkMat = kit.silkMats.get(silkTex);
+  if (!silkMat) {
+    silkMat = new THREE.MeshToonMaterial({
       map: silkTex,
       emissiveMap: silkTex,
       emissive: new THREE.Color(0xffa042),
       emissiveIntensity: 0.95,
       gradientMap: celGradientMap,
-    }),
-  );
+    });
+    kit.silkMats.set(silkTex, silkMat);
+  }
+
+  const body = new THREE.Mesh(kit.bodyGeo, silkMat);
   body.scale.set(1, 1.15, 1);
-  addInkOutline(body, inkMat, 1.055, 1.045, 1.055);
+  if (scale >= 0.55) addInkOutline(body, inkMat, 1.055, 1.045, 1.055);
   g.add(body);
 
-  const capMat = new THREE.MeshToonMaterial({
-    color: 0x241224,
-    gradientMap: celGradientMap,
-  });
-  const goldMat = new THREE.MeshToonMaterial({
-    color: 0xf7cf6d,
-    gradientMap: celGradientMap,
-  });
-
-  const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.24 * scale, 0.12 * scale, 12), capMat);
-  topCap.position.y = 0.54 * scale;
+  const topCap = new THREE.Mesh(kit.topCapGeo, kit.capMat);
+  topCap.position.y = 0.54;
   g.add(topCap);
 
-  const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.18 * scale, 0.12 * scale, 12), capMat);
-  botCap.position.y = -0.54 * scale;
+  const botCap = new THREE.Mesh(kit.botCapGeo, kit.capMat);
+  botCap.position.y = -0.54;
   g.add(botCap);
 
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * scale, 0.025 * scale, 6, 16), goldMat);
+  const ring = new THREE.Mesh(kit.ringGeo, kit.goldMat);
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = -0.6 * scale;
+  ring.position.y = -0.6;
   g.add(ring);
 
   // Flowing crimson silk tassel
-  const tassel = new THREE.Mesh(
-    new THREE.ConeGeometry(0.08 * scale, 0.52 * scale, 8),
-    new THREE.MeshToonMaterial({ color: 0xe03235, gradientMap: celGradientMap }),
-  );
-  tassel.position.y = -0.88 * scale;
-  addInkOutline(tassel, inkMat, 1.12, 1.03, 1.12);
+  const tassel = new THREE.Mesh(kit.tasselGeo, kit.tasselMat);
+  tassel.position.y = -0.88;
+  if (scale >= 0.72) addInkOutline(tassel, inkMat, 1.12, 1.03, 1.12);
   g.add(tassel);
 
-  // Luminous anime practical light halo sprite
-  const halo = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: glowTex,
-      color: 0xffc66b,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  halo.scale.set(3.0 * scale, 3.0 * scale, 1);
+  // Luminous anime practical light halo sprite (static lanterns merge into 1 Points draw call!)
+  const halo = new THREE.Sprite(kit.haloMat);
+  halo.scale.set(3.0, 3.0, 1);
   g.add(halo);
 
+  if (scale !== 1) g.scale.setScalar(scale);
   return g;
 }
 
@@ -646,17 +675,20 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       let width = container.clientWidth || window.innerWidth;
       let height = container.clientHeight || window.innerHeight;
 
-      // 1. Renderer setup (vibrant anime color clarity, crisp DPR cap for 60fps mobile)
+      // 1. Renderer setup (adaptive DPR + static baked shadows for buttery-smooth 60fps on mobile & PC!)
+      const isMobileViewport = width < 768;
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobileViewport,
         powerPreference: 'high-performance',
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.55 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.15 : 1.5));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.16;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = !isMobileViewport;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.domElement.className = 'stage-canvas stage-canvas-3d';
       renderer.domElement.id = 'cay-neu-stage-canvas';
       container.innerHTML = '';
@@ -1586,10 +1618,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       pinnacleLantern.position.y = -0.92;
       pinnaclePivot.add(pinnacleLantern);
 
-      const pinnacleLight = new THREE.PointLight(0xffb44c, 8.2, 24, 1.35);
-      pinnacleLight.position.set(0, -0.92, 0);
-      pinnaclePivot.add(pinnacleLight);
-
       // 360° Dynamic Radiating Golden Silk Wishing Garlands (3 tiers × 6 radial arms)
       const GARLAND_TIERS = [
         { poleRatio: 0.76, radius: 3.7, dropY: 1.15 },
@@ -1756,21 +1784,30 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuPivot.add(wishSlipsGroup);
 
       // =========================================================================
-      // SCENE 2 GROUP: ANIME 3D CHÙA CẦU & SÔNG HOÀI BRIDGE LANTERN SANCTUARY
+      // SCENE 2 GROUP: LAZY-BUILT CHÙA CẦU & SÔNG HOÀI BRIDGE LANTERN SANCTUARY
+      // (Only allocates textures & geometry on first visit to "Thả Đèn Trên Cầu"!)
       // =========================================================================
-      const lanternBridge = buildAnimeLanternBridgeScene({
-        celGradientMap,
-        inkMat: animeInkMat,
-        silkCrimsonTex,
-        silkAmberTex,
-        warmGlowTex,
-        sparkleTex,
-        maiClusterTex,
-        daoClusterTex,
-      });
-      const lanternWorld = lanternBridge.group;
+      const lanternWorld = new THREE.Group();
       lanternWorld.visible = false;
       threeScene.add(lanternWorld);
+
+      let lanternBridge: ReturnType<typeof buildAnimeLanternBridgeScene> | null = null;
+      const ensureLanternBridge = () => {
+        if (!lanternBridge) {
+          lanternBridge = buildAnimeLanternBridgeScene({
+            celGradientMap,
+            inkMat: animeInkMat,
+            silkCrimsonTex,
+            silkAmberTex,
+            warmGlowTex,
+            sparkleTex,
+            maiClusterTex,
+            daoClusterTex,
+          });
+          lanternWorld.add(lanternBridge.group);
+        }
+        return lanternBridge;
+      };
 
       // Dynamic Container for Interactive 3D Clickable Sky Lanterns over the Bridge & River
       const wishLanternsGroup = new THREE.Group();
@@ -2166,10 +2203,14 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             });
           });
         }
+        if (renderer.shadowMap.enabled) {
+          renderer.shadowMap.needsUpdate = true;
+        }
       };
 
       const syncSceneVisibility = () => {
         const isCayNeu = sceneModeRef.current === 'cay-neu';
+        if (!isCayNeu) ensureLanternBridge();
         cayNeuWorld.visible = isCayNeu;
         lanternWorld.visible = !isCayNeu;
         syncStreetMarkersVisibility();
@@ -2446,7 +2487,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           soundscape.playChime(0.18, 3);
         },
         releaseBridgeLantern: (kind, colorHex, label) => {
-          lanternBridge.spawnBridgeLantern(kind, colorHex, label);
+          ensureLanternBridge().spawnBridgeLantern(kind, colorHex, label);
           village.spawnUserRiverLantern(0);
           soundscape.playChime(0.2, kind === 'sky' ? 4 : 3);
         },
@@ -2473,6 +2514,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       let dragPointerId: number | null = null;
       const activePointers = new Map<number, { x: number; y: number }>();
       let lastPinchDist = 0;
+      let lastHoverRaycastAt = 0;
 
       const updateNDC = (clientX: number, clientY: number) => {
         const rect = renderer.domElement.getBoundingClientRect();
@@ -2558,6 +2600,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           groundHoverRing.visible = false;
           return;
         }
+
+        // Skip hover raycasting completely on touch pointers and throttle mouse hover to ~20Hz
+        if (e.pointerType === 'touch') return;
+        const nowHover = performance.now();
+        if (nowHover - lastHoverRaycastAt < 48) return;
+        lastHoverRaycastAt = nowHover;
 
         updateNDC(e.clientX, e.clientY);
         raycaster.setFromCamera(pointerNDC, camera);
@@ -2683,7 +2731,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         height = container.clientHeight || window.innerHeight;
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.55 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.15 : 1.5));
         renderer.setSize(width, height);
       };
       window.addEventListener('resize', handleResize);
@@ -2701,6 +2749,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const animateLoop = () => {
         animId = window.requestAnimationFrame(animateLoop);
+        if (document.hidden) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
 
@@ -2890,8 +2942,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             });
           }
 
-          pinnacleLight.intensity = 8.0 + Math.sin(t * 6.2) * 0.5;
-          courtyardWarmLight.intensity = 4.6 + Math.sin(t * 4.0 + 1) * 0.3;
+          courtyardWarmLight.intensity = 5.4 + Math.sin(t * 4.0 + 1) * 0.35;
 
           perimeterLanterns.forEach((pl) => {
             pl.group.rotation.z = Math.sin(t * 1.35 + pl.phase) * 0.075;
@@ -2923,7 +2974,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
 
         // Animate Scene 2 Chùa Cầu Bridge, Shimmering Moonlit River, Boats, Hoa Đăng & Launched Lanterns
-        if (lanternWorld.visible) {
+        if (lanternWorld.visible && lanternBridge) {
           lanternBridge.update(t, dt);
         }
 
@@ -3098,7 +3149,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           maiPetalTex,
           daoPetalTex,
           ...village.disposeTextures,
-          ...lanternBridge.disposeTextures,
+          ...(lanternBridge ? lanternBridge.disposeTextures : []),
         ].forEach((tex) => tex.dispose());
         renderer.dispose();
         container.innerHTML = '';

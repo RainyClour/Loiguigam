@@ -9,6 +9,7 @@ import {
   createStreetBoulevardTexture,
   createWoodPlankTexture,
 } from './tetTextures';
+import { batchStaticGlowSprites, batchStaticMeshes } from './meshBatcher';
 
 export type ZoneActivityType =
   | 'wish'
@@ -887,10 +888,6 @@ export function buildAnimeTetVillage({
   buildArchedBridge(WEST_BRIDGE_X, 1.92, true);
   buildArchedBridge(EAST_BRIDGE_X, 1.78, false);
 
-  const riverBridgeLight = new THREE.PointLight(0xffb454, 4.2, 28, 1.4);
-  riverBridgeLight.position.set(-12.5, 4.2, 24.5);
-  villageGroup.add(riverBridgeLight);
-
   // =========================================================================
   // 4. FLOATING WOODEN SAMPANS, DRIFTING HOA ĐĂNG + LIVE WATER RIPPLE EFFECTS
   // =========================================================================
@@ -1326,7 +1323,6 @@ export function buildAnimeTetVillage({
       lan.position.y = -0.36;
       lp.add(lan);
       house.add(lp);
-      hangingLanterns.push({ group: lp, phase: lx * 0.7 + l * 1.1 });
     }
 
     if (opts.hasShopBench) {
@@ -1515,7 +1511,6 @@ export function buildAnimeTetVillage({
         lan.position.y = -0.34;
         lp.add(lan);
         stall.add(lp);
-        hangingLanterns.push({ group: lp, phase: idx * 1.4 + sx });
       });
     }
 
@@ -1532,7 +1527,6 @@ export function buildAnimeTetVillage({
       lan.position.y = -0.3;
       lp.add(lan);
       stall.add(lp);
-      hangingLanterns.push({ group: lp, phase: sx + idx });
     });
 
     marketGroup.add(stall);
@@ -1543,10 +1537,6 @@ export function buildAnimeTetVillage({
   buildMarketStall(-2.6, -4.2, 0.08, 'banhchung');
   buildMarketStall(3.4, -3.2, -0.18, 'melon');
   buildMarketStall(4.5, 4.0, -Math.PI * 0.5, 'lantern');
-
-  const marketLight = new THREE.PointLight(0xffb452, 4.0, 26, 1.4);
-  marketLight.position.set(0, 4.2, 0.5);
-  marketGroup.add(marketLight);
 
   // =========================================================================
   // 7. NORTHWEST SPRING BLOSSOM GARDEN & KOI LOTUS POND (around x=-28.5, z=-18.5)
@@ -1676,7 +1666,6 @@ export function buildAnimeTetVillage({
       lan.position.y = -0.32;
       lp.add(lan);
       villageGroup.add(lp);
-      hangingLanterns.push({ group: lp, phase: sIdx * 1.4 + k * 0.8 });
     });
   });
 
@@ -1732,9 +1721,10 @@ export function buildAnimeTetVillage({
   tdLan.position.set(0, 3.25, 0);
   thuyDinh.add(tdLan);
 
-  const southLight = new THREE.PointLight(0xffac52, 4.2, 30, 1.4);
-  southLight.position.set(0, 3.1, 0);
-  thuyDinh.add(southLight);
+  // Single wide warm PointLight covering South Bank & riverfront (replaces 4 heavy PointLights)
+  const southLight = new THREE.PointLight(0xffb454, 4.8, 68, 1.25);
+  southLight.position.set(0, 9.5, 48.0);
+  villageGroup.add(southLight);
 
   // Waterfront South Bank Lantern Posts flanking Thủy Đình & both bridges
   [-36, -24, -6.5, 8.2, 26.5, 37.5].forEach((lx, idx) => {
@@ -1836,9 +1826,6 @@ export function buildAnimeTetVillage({
   const bcLan = buildLantern(silkAmberTex, warmGlowTex, celGradientMap, inkMat, 0.58);
   bcLan.position.set(0, 2.8, 0);
   bauCuaGroup.add(bcLan);
-  const bcLight = new THREE.PointLight(0xffb452, 4.0, 24, 1.4);
-  bcLight.position.set(0, 3.0, 0);
-  bauCuaGroup.add(bcLight);
   addBoxCollider(25.5, 51.0, 6.2, 5.8);
 
   // --- B. Grand Sân Khấu Múa Lân & Trống Hội Xuân (South Center x = 0, z = 63.0) ---
@@ -1951,11 +1938,7 @@ export function buildAnimeTetVillage({
     lan.position.y = -0.38;
     lp.add(lan);
     stageGroup.add(lp);
-    hangingLanterns.push({ group: lp, phase: i * 1.2 + 0.5 });
   });
-  const stageLight = new THREE.PointLight(0xffb858, 5.2, 30, 1.35);
-  stageLight.position.set(0, 4.4, -1.6);
-  stageGroup.add(stageLight);
   addBoxCollider(0, 63.0, 13.6, 7.0);
 
   // --- C. Trạm Hái Lộc Lì Xì & Đố Vui Tết Pavilion (Southwest x = -25.5, z = 51.0) ---
@@ -2002,9 +1985,6 @@ export function buildAnimeTetVillage({
     env.rotation.y = -a;
     lixiGroup.add(env);
   }
-  const lxLight = new THREE.PointLight(0xffa94c, 4.0, 24, 1.4);
-  lxLight.position.set(0, 3.0, 0);
-  lixiGroup.add(lxLight);
   addCircleCollider(-25.5, 51.0, 3.45);
 
   // --- D. Vườn Hoa & Cổng Đèn Lồng Bờ Nam (Southwest Garden x = -30.5, z = 60.5) ---
@@ -2016,6 +1996,16 @@ export function buildAnimeTetVillage({
     { x: -10.5, z: 56.0, kind: 'dao' },
     { x: 10.5, z: 56.0, kind: 'mai' },
   ];
+  const sharedMaiCardMat = new THREE.MeshBasicMaterial({
+    map: maiClusterTex,
+    alphaTest: 0.3,
+    side: THREE.DoubleSide,
+  });
+  const sharedDaoCardMat = new THREE.MeshBasicMaterial({
+    map: daoClusterTex,
+    alphaTest: 0.3,
+    side: THREE.DoubleSide,
+  });
   southGardenTrees.forEach((st, idx) => {
     const tg = new THREE.Group();
     tg.position.set(st.x, 0, st.z);
@@ -2023,11 +2013,7 @@ export function buildAnimeTetVillage({
     trunk.position.y = 1.25;
     addOutline(trunk, inkMat, 1.12, 1.01, 1.12);
     tg.add(trunk);
-    const cMat = new THREE.MeshBasicMaterial({
-      map: st.kind === 'mai' ? maiClusterTex : daoClusterTex,
-      alphaTest: 0.3,
-      side: THREE.DoubleSide,
-    });
+    const cMat = st.kind === 'mai' ? sharedMaiCardMat : sharedDaoCardMat;
     for (let k = 0; k < 3; k += 1) {
       const card = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.2), cMat);
       card.position.set(
@@ -2051,6 +2037,7 @@ export function buildAnimeTetVillage({
     [new THREE.Vector3(12, 5.2, 56), new THREE.Vector3(35, 5.2, 56)],
     [new THREE.Vector3(-12, 5.3, 55), new THREE.Vector3(12, 5.3, 55)],
   ];
+  const sharedFestoonCordMat = new THREE.MeshBasicMaterial({ color: 0x261a36 });
 
   southFestoonSpans.forEach(([a, b], sIdx) => {
     const mid = a.clone().lerp(b, 0.5);
@@ -2058,7 +2045,7 @@ export function buildAnimeTetVillage({
     const curve = new THREE.CatmullRomCurve3([a, mid, b]);
     const cord = new THREE.Mesh(
       new THREE.TubeGeometry(curve, 14, 0.024, 5, false),
-      new THREE.MeshBasicMaterial({ color: 0x261a36 }),
+      sharedFestoonCordMat,
     );
     villageGroup.add(cord);
 
@@ -2076,7 +2063,6 @@ export function buildAnimeTetVillage({
       lan.position.y = -0.34;
       lp.add(lan);
       villageGroup.add(lp);
-      hangingLanterns.push({ group: lp, phase: sIdx * 1.5 + k * 0.9 });
     });
   });
 
@@ -2109,7 +2095,6 @@ export function buildAnimeTetVillage({
     m.rotation.x = -Math.PI / 2;
     m.receiveShadow = true;
     roadGroup.add(m);
-    walkableMeshes.push(m);
 
     // Subtle 3D raised sandstone curb strips framing both sides of the street
     [-w * 0.49, w * 0.49].forEach((cx) => {
@@ -2130,7 +2115,6 @@ export function buildAnimeTetVillage({
   ringRoad.position.set(0, 0.024, 0);
   ringRoad.receiveShadow = true;
   villageGroup.add(ringRoad);
-  walkableMeshes.push(ringRoad);
 
   // Inner & outer crisp sandstone trim rings around the Cây Nêu plaza
   [5.65, 8.82].forEach((r) => {
@@ -2432,7 +2416,6 @@ export function buildAnimeTetVillage({
         canopy.add(p2);
       });
       tg.add(canopy);
-      swayFoliage.push({ obj: canopy, phase: i * 0.8, amp: 0.022 });
     } else {
       // Multi-Stalk Arched Vietnamese Bamboo Clump (Lũy Tre Làng)
       const clump = new THREE.Group();
@@ -2457,7 +2440,6 @@ export function buildAnimeTetVillage({
         leafCrown.add(sp2);
       }
       clump.add(leafCrown);
-      swayFoliage.push({ obj: leafCrown, phase: i * 1.1, amp: 0.048 });
       tg.add(clump);
     }
 
@@ -2530,6 +2512,22 @@ export function buildAnimeTetVillage({
   addCircleCollider(7.6, -6.8, 0.55);
   addCircleCollider(-7.6, 6.6, 0.55);
   addCircleCollider(7.6, 6.6, 0.55);
+
+  // =========================================================================
+  // 13. PERFORMANCE BATCHING PASS: Collapse ~3,500 static meshes & 180+ lantern
+  //     glow sprites into ~25 merged WebGL draw calls for smooth 60fps on mobile!
+  // =========================================================================
+  const excludedFromBatch: THREE.Object3D[] = [
+    ...walkableMeshes,
+    ...hangingLanterns.map((h) => h.group),
+    ...swayFoliage.map((s) => s.obj),
+    ...boats.map((b) => b.group),
+    ...riverLanterns.map((r) => r.group),
+    pagodaGlow,
+    ...(animatedLionHead ? [animatedLionHead] : []),
+  ];
+  batchStaticGlowSprites(villageGroup, warmGlowTex, excludedFromBatch);
+  batchStaticMeshes(villageGroup, excludedFromBatch);
 
   return {
     waterUniforms,

@@ -9,6 +9,7 @@ import {
   createStreetBoulevardTexture,
   createWoodPlankTexture,
 } from './tetTextures';
+import { batchStaticGlowSprites, batchStaticMeshes } from './meshBatcher';
 
 export interface LanternBridgeBuildParams {
   celGradientMap: THREE.DataTexture;
@@ -208,42 +209,50 @@ export function buildAnimeLanternBridgeScene({
   const hangingLanterns: { group: THREE.Group; phase: number }[] = [];
   const swayFoliage: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
 
+  const sharedMiniBodyGeo = new THREE.SphereGeometry(0.24, 10, 8);
+  const sharedMiniCapGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.08, 7);
+  const sharedMiniTasselGeo = new THREE.ConeGeometry(0.055, 0.28, 6);
+  const crimsonGlowSpriteMat = new THREE.SpriteMaterial({
+    map: warmGlowTex,
+    color: 0xff9259,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const amberGlowSpriteMat = new THREE.SpriteMaterial({
+    map: warmGlowTex,
+    color: 0xffd275,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
   const createMiniLantern = (variant: 'crimson' | 'amber', scale = 1) => {
     const g = new THREE.Group();
     const body = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24 * scale, 12, 10),
+      sharedMiniBodyGeo,
       variant === 'crimson' ? crimsonLanternMat : amberLanternMat,
     );
     body.scale.set(1, 1.24, 1);
-    addOutline(body, inkMat, 1.07, 1.06, 1.07);
+    if (scale >= 0.85) addOutline(body, inkMat, 1.07, 1.06, 1.07);
     g.add(body);
 
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11 * scale, 0.14 * scale, 0.08 * scale, 8),
-      goldAccentMat,
-    );
-    cap.position.y = 0.28 * scale;
+    const cap = new THREE.Mesh(sharedMiniCapGeo, goldAccentMat);
+    cap.position.y = 0.28;
     g.add(cap);
 
-    const tassel = new THREE.Mesh(
-      new THREE.ConeGeometry(0.055 * scale, 0.28 * scale, 6),
-      lacquerRedMat,
-    );
-    tassel.position.y = -0.38 * scale;
+    const tassel = new THREE.Mesh(sharedMiniTasselGeo, lacquerRedMat);
+    tassel.position.y = -0.38;
     g.add(tassel);
 
     const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: warmGlowTex,
-        color: variant === 'crimson' ? 0xff9259 : 0xffd275,
-        transparent: true,
-        opacity: 0.65,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
+      variant === 'crimson' ? crimsonGlowSpriteMat : amberGlowSpriteMat,
     );
-    glow.scale.set(1.55 * scale, 1.55 * scale, 1);
+    glow.scale.set(1.55, 1.55, 1);
     g.add(glow);
+    if (scale !== 1) g.scale.setScalar(scale);
     return g;
   };
 
@@ -568,7 +577,6 @@ export function buildAnimeLanternBridgeScene({
         lan.position.y = -0.4;
         pivot.add(lan);
         group.add(pivot);
-        hangingLanterns.push({ group: pivot, phase: x * 0.35 });
       }
     }
   };
@@ -778,7 +786,6 @@ export function buildAnimeLanternBridgeScene({
       lan.position.y = -0.36;
       pivot.add(lan);
       hGroup.add(pivot);
-      hangingLanterns.push({ group: pivot, phase: x * 0.25 + l * 0.9 });
     }
   };
 
@@ -1328,6 +1335,17 @@ export function buildAnimeLanternBridgeScene({
       }
     }
   };
+
+  // Performance batching: collapse ~1,000+ static bridge, house, street, mountain & lantern meshes into ~20 draw calls
+  const excludedBridgeObjs: THREE.Object3D[] = [
+    ...hangingLanterns.map((h) => h.group),
+    ...swayFoliage.map((s) => s.obj),
+    ...boats.map((b) => b.group),
+    ...riverLanterns.map((r) => r.group),
+    ...ambientSkyLanterns.map((a) => a.sprite),
+  ];
+  batchStaticGlowSprites(group, warmGlowTex, excludedBridgeObjs);
+  batchStaticMeshes(group, excludedBridgeObjs);
 
   return {
     group,
