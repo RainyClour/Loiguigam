@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import {
+  create36PhoPhuongAtlasTexture,
   createAnimeFoliageTexture,
   createDoorCoupletTexture,
+  createGreenShutterTexture,
   createHouseWallTexture,
   createHouseWindowTexture,
   createRoofTileTexture,
+  createShopAwningTexture,
   createShopSignTexture,
   createStreetBoulevardTexture,
+  createTetBannerTexture,
+  createVietnamFlagTexture,
   createWoodPlankTexture,
 } from './tetTextures';
 import { batchStaticGlowSprites, batchStaticMeshes } from './meshBatcher';
@@ -174,12 +179,12 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'fortune-shrine',
-    label: 'Miếu Gieo Quẻ Đầu Xuân',
-    shortLabel: 'Gieo Quẻ',
-    district: 'Phía Bắc',
-    description: 'Góc tâm linh đầu năm sau Cổng Tam Quan để lắc ống tre rút 36 quẻ SSC.',
+    label: 'Miếu Gieo Quẻ · Phố Hàng Lược',
+    shortLabel: 'Hàng Lược · Gieo Quẻ',
+    district: '36 Phố Phường · Bắc',
+    description: 'Dãy phố cổ treo cờ đỏ sao vàng và đèn hoa sen dẫn tới Miếu Gieo 36 Quẻ SSC.',
     goatLine:
-      'Tới trước Miếu Gieo Quẻ rồi! Bạn có muốn bước vào lắc ống tre rút một trong 36 quẻ khích lệ đầu xuân SSC không?',
+      'Tới trước Miếu Gieo Quẻ trên Phố Hàng Lược rồi! Bạn có muốn bước vào lắc ống tre rút một trong 36 quẻ khích lệ đầu xuân SSC không?',
     activityType: 'fortune',
     activityLabel: 'Lắc Ống Tre Gieo Quẻ',
     activityPrompt:
@@ -191,16 +196,16 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'tet-market',
-    label: 'Chợ Tết & Sới Xóc Đĩa',
-    shortLabel: 'Chợ Tết · Xóc Đĩa',
-    district: 'Đông Bắc',
-    description: 'Khu chợ xuân bày bánh chưng, dưa hấu đỏ và sới Xóc Đĩa vui xuân.',
+    label: 'Chợ Tết · Phố Hàng Bạc',
+    shortLabel: 'Hàng Bạc · Xóc Đĩa',
+    district: '36 Phố Phường · Đông Bắc',
+    description: 'Sạp hoa cúc, bánh chưng, dưa hấu đỏ và sới Xóc Đĩa vui xuân rộn ràng.',
     goatLine:
-      'Chợ Tết đông vui quá trời! Có cả sới Xóc Đĩa Xuân chơi bằng xu lì xì ảo miễn phí, bạn có muốn ghé vào thử vận may đầu năm không?',
+      'Chợ Tết Phố Hàng Bạc đông vui quá trời! Có cả sới Xóc Đĩa Xuân chơi bằng xu lì xì ảo miễn phí, bạn có muốn ghé vào thử vận may đầu năm không?',
     activityType: 'xoc-dia',
     activityLabel: 'Vào Sới Xóc Đĩa Xuân',
     activityPrompt:
-      'Bạn vừa bước vào khu Chợ Tết rộn ràng! Có muốn ghé Sới Xóc Đĩa Xuân thử vận may bằng Xu Lì Xì ảo miễn phí không?',
+      'Bạn vừa bước vào khu Chợ Tết Phố Hàng Bạc! Có muốn ghé Sới Xóc Đĩa Xuân thử vận may bằng Xu Lì Xì ảo miễn phí không?',
     enterLabel: 'Vào Chơi Xóc Đĩa',
     pos: [27.5, 2.15, -12.6],
     lookAt: [28.5, 2.2, -21.0],
@@ -208,12 +213,12 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'west-veranda',
-    label: 'Phố Ông Đồ & Câu Đối',
-    shortLabel: 'Phố Ông Đồ',
-    district: 'Phố Tây',
-    description: 'Sạp ông đồ trải giấy điều đỏ, nghiên mực tàu cho chữ & câu đối Tết.',
+    label: 'Phố Ông Đồ · Hàng Khay',
+    shortLabel: 'Hàng Khay · Ông Đồ',
+    district: '36 Phố Phường · Tây',
+    description: 'Bàn ông đồ trải khăn điều đỏ, câu đối thư pháp và sạp hoa đào rực rỡ bên vỉa hè.',
     goatLine:
-      'Ghé Phố Ông Đồ rồi nè! Bạn có muốn vào xin đôi câu đối đỏ thư pháp mang về, hoặc thử vận may gieo quẻ đầu năm không?',
+      'Ghé Phố Ông Đồ Hàng Khay rồi nè! Bạn có muốn vào xin đôi câu đối đỏ thư pháp mang về, hoặc thử vận may gieo quẻ đầu năm không?',
     activityType: 'cau-doi',
     activityLabel: 'Xin Câu Đối Đỏ Ông Đồ',
     activityPrompt:
@@ -224,34 +229,34 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
       label: 'Thử Vận May',
     },
     pos: [-11.4, 2.15, 2.2],
-    lookAt: [-16.8, 2.4, -1.8],
+    lookAt: [-17.5, 2.5, -2.5],
     markerPos: [-11.4, 0.05, 2.2],
   },
   {
     id: 'lantern-lane',
-    label: 'Phố Đèn Lồng & Quán Trà',
-    shortLabel: 'Quán Trà · Nhạc',
-    district: 'Phố Đông',
-    description: 'Tiệm lồng đèn và quán trà xuân ấm cúng, có mèo tam thể nằm nghe nhạc.',
+    label: 'Phố Hàng Mã · Quán Trà Xuân',
+    shortLabel: 'Hàng Mã · Quán Trà',
+    district: '36 Phố Phường · Đông',
+    description: 'Phố Hàng Mã rực sáng lồng đèn, xe đẩy ẩm thực bốc khói và quán trà nghe nhạc Tết.',
     goatLine:
-      'Ngồi Quán Trà Xuân có bé mèo tam thể trên bàn gỗ kìa! Bạn có muốn vào chọn một bản nhạc xuân YouTube hoặc Spotify để vừa thưởng trà vừa dạo phố không?',
+      'Đi qua Phố Hàng Mã thơm phức mùi đồ ăn nóng và sáng rực lồng đèn nè! Bạn có muốn vào Quán Trà chọn nhạc xuân YouTube hoặc Spotify để vừa thưởng trà vừa dạo phố không?',
     activityType: 'music',
     activityLabel: 'Chọn Nhạc Xuân Quán Trà',
     activityPrompt:
-      'Quán Trà Xuân đang ấm đèn bên tiếng chuông gió. Bạn có muốn vào Quán Trà chọn nhạc nền ngày Tết (YouTube & Spotify) không?',
+      'Quán Trà Xuân trên Phố Hàng Mã đang ấm đèn bên tiếng chuông gió. Bạn có muốn vào chọn nhạc nền ngày Tết (YouTube & Spotify) không?',
     enterLabel: 'Vào Quán Trà Nhạc',
-    pos: [11.4, 2.15, 1.4],
-    lookAt: [16.5, 2.0, 3.4],
-    markerPos: [11.4, 0.05, 1.4],
+    pos: [12.0, 2.15, 1.6],
+    lookAt: [21.5, 2.6, 3.2],
+    markerPos: [12.0, 0.05, 1.6],
   },
   {
     id: 'blossom-garden',
-    label: 'Vườn Đào Mai & Hồ Cá Koi',
-    shortLabel: 'Hồ Cá Koi',
-    district: 'Tây Bắc',
-    description: 'Khu vườn yên bình có đình thưởng trà, rừng hoa đào mai và đàn cá koi.',
+    label: 'Vườn Đào Phố Hàng Đào & Hồ Koi',
+    shortLabel: 'Hàng Đào · Hồ Koi',
+    district: '36 Phố Phường · Tây Bắc',
+    description: 'Khu vườn hoa đào mai, đình thưởng trà và hồ cá koi yên bình cuối phố.',
     goatLine:
-      'Hồ sen ở Vườn Đào Mai có đàn cá koi màu cam vàng đang bơi tung tăng kìa! Bạn có muốn vào góc Hồ Cá Koi rải thức ăn cho tụi nhỏ không?',
+      'Hồ sen bên Phố Hàng Đào có đàn cá koi màu cam vàng đang bơi tung tăng kìa! Bạn có muốn vào góc Hồ Cá Koi rải thức ăn cho tụi nhỏ không?',
     activityType: 'koi',
     activityLabel: 'Cho Cá Koi Ăn',
     activityPrompt:
@@ -263,16 +268,16 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'south-bau-cua',
-    label: 'Phố Đêm & Sới Bầu Cua',
-    shortLabel: 'Bầu Cua Bờ Nam',
-    district: 'Đông Nam',
-    description: 'Khu phố đêm bên kia sông rực sáng đèn lồng với sới Bầu Cua Tôm Cá vui xuân.',
+    label: 'Phố Hàng Đồng · Sới Bầu Cua',
+    shortLabel: 'Hàng Đồng · Bầu Cua',
+    district: '36 Phố Phường · Đông Nam',
+    description: 'Phố đêm bờ Nam nhộn nhịp xe ẩm thực, sạp hoa cúc và sới Bầu Cua Tôm Cá.',
     goatLine:
-      'Sang bên kia sông đông vui chưa nè! Ngay trước mặt là Sới Bầu Cua Tôm Cá chơi bằng Xu Lì Xì ảo, ghé lắc thử 3 viên xúc xắc đón lộc nha!',
+      'Sang khu Phố Hàng Đồng bờ Nam đông vui chưa nè! Ngay trước mặt là Sới Bầu Cua Tôm Cá chơi bằng Xu Lì Xì ảo, ghé lắc thử 3 viên xúc xắc đón lộc nha!',
     activityType: 'bau-cua',
     activityLabel: 'Chơi Bầu Cua Tôm Cá',
     activityPrompt:
-      'Phố Đêm Bờ Nam đang mở Sới Bầu Cua Tôm Cá rộn ràng! Bạn có muốn ghé vào chọn linh vật rồi lắc bát thử vận may đầu xuân không?',
+      'Phố Đêm Hàng Đồng đang mở Sới Bầu Cua Tôm Cá rộn ràng! Bạn có muốn ghé vào chọn linh vật rồi lắc bát thử vận may đầu xuân không?',
     enterLabel: 'Vào Chơi Bầu Cua',
     pos: [16.2, 2.15, 51.0],
     lookAt: [25.5, 2.2, 51.0],
@@ -280,16 +285,16 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'south-lion-stage',
-    label: 'Sân Khấu Múa Lân & Trống Hội',
-    shortLabel: 'Múa Lân · Trống Hội',
-    district: 'Trung tâm Bờ Nam',
-    description: 'Quảng trường lễ hội bờ Nam với sân khấu Múa Lân rực đỏ và cặp Trống Hội lớn.',
+    label: 'Phố Hàng Đậu · Sân Khấu Múa Lân',
+    shortLabel: 'Hàng Đậu · Múa Lân',
+    district: '36 Phố Phường · Nam',
+    description: 'Quảng trường lễ hội giữa 36 phố phường bờ Nam với sân khấu Múa Lân & Trống Hội.',
     goatLine:
-      'Tới Sân Khấu Múa Lân Bờ Nam rồi! Bạn có muốn lên sân khấu tự tay đánh Trống Hội, gõ chũm chọe cho chú Lân nhảy múa đón xuân không?',
+      'Tới Sân Khấu Múa Lân Phố Hàng Đậu rồi! Bạn có muốn lên sân khấu tự tay đánh Trống Hội, gõ chũm chọe cho chú Lân nhảy múa đón xuân không?',
     activityType: 'drum',
     activityLabel: 'Đánh Trống Hội & Múa Lân',
     activityPrompt:
-      'Sân khấu Múa Lân Bờ Nam đang chờ tiếng trống khai hội! Bạn có muốn vào gõ Trống Hội & Chũm Chọe khuấy động phố cổ không?',
+      'Sân khấu Múa Lân đang chờ tiếng trống khai hội! Bạn có muốn vào gõ Trống Hội & Chũm Chọe khuấy động 36 phố phường không?',
     enterLabel: 'Vào Đánh Trống Hội',
     pos: [0.0, 2.25, 52.0],
     lookAt: [0.0, 3.1, 63.0],
@@ -297,16 +302,16 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'south-lixi',
-    label: 'Trạm Hái Lộc Lì Xì & Đố Vui',
-    shortLabel: 'Hái Lộc Lì Xì',
-    district: 'Tây Nam',
-    description: 'Góc phố cổ bờ Tây Nam treo đầy bao lì xì đỏ và câu đố vui ngày Tết.',
+    label: 'Phố Hàng Cá · Trạm Hái Lộc Lì Xì',
+    shortLabel: 'Hàng Cá · Lì Xì',
+    district: '36 Phố Phường · Tây Nam',
+    description: 'Góc phố cổ treo kín bao lì xì đỏ, sạp ông đồ và câu đố vui ngày Tết.',
     goatLine:
-      'Ôi bao nhiêu bao lì xì đỏ treo lấp lánh kìa! Ghé Trạm Hái Lộc trả lời nhanh câu đố Tết để rinh thêm Xu Lì Xì SSC miễn phí nha!',
+      'Ôi bao nhiêu bao lì xì đỏ treo lấp lánh trên Phố Hàng Cá kìa! Ghé Trạm Hái Lộc trả lời nhanh câu đố Tết để rinh thêm Xu Lì Xì SSC miễn phí nha!',
     activityType: 'lixi',
     activityLabel: 'Hái Lộc Lì Xì & Đố Vui Tết',
     activityPrompt:
-      'Bạn vừa bước tới Trạm Hái Lộc Lì Xì Bờ Nam. Có muốn mở bao lì xì đỏ và giải đố Tết để nhận thưởng Xu Lì Xì SSC không?',
+      'Bạn vừa bước tới Trạm Hái Lộc Lì Xì Phố Hàng Cá. Có muốn mở bao lì xì đỏ và giải đố Tết để nhận thưởng Xu Lì Xì SSC không?',
     enterLabel: 'Vào Hái Lộc Lì Xì',
     pos: [-16.2, 2.15, 51.0],
     lookAt: [-25.5, 2.2, 51.0],
@@ -314,10 +319,10 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   },
   {
     id: 'south-lantern-park',
-    label: 'Đồi Hoa Đèn Lồng Bờ Nam',
-    shortLabel: 'Vườn Đèn Bờ Nam',
-    district: 'Tây Nam',
-    description: 'Vườn hoa đào mai và cổng đèn lồng lung linh phía Nam nhìn trọn hai bờ sông.',
+    label: 'Phố Hàng Dầu · Đồi Hoa Đèn Lồng',
+    shortLabel: 'Hàng Dầu · Đồi Hoa',
+    district: '36 Phố Phường · Tây Nam',
+    description: 'Góc vườn hoa đào mai và dãy phố đèn lồng lung linh phía Nam nhìn trọn hai bờ sông.',
     goatLine:
       'Góc Vườn Đèn Lồng Bờ Nam này vừa thơ mộng vừa thoáng tầm nhìn sang bên kia sông luôn! Bạn có muốn khai pháo hoa hay thả đèn từ đây không?',
     activityType: 'fireworks',
@@ -536,7 +541,7 @@ export function buildAnimeTetVillage({
   const woodPlankTex = createWoodPlankTexture();
   const signLanternTex = createShopSignTexture('LỒNG ĐÈN', 'PHỐ CỔ XUÂN');
   const signTeaTex = createShopSignTexture('TRÀ XUÂN', 'THƯỞNG TRÀ · NHẠC TẾT');
-  const signGateTex = createShopSignTexture('PHỐ CỔ SSC', 'AN KHANG · THỊNH VƯỢNG');
+  const signGateTex = createShopSignTexture('36 PHỐ PHƯỜNG', 'XUÂN SSC · AN KHANG');
   const signCalligraphyTex = createShopSignTexture('ÔNG ĐỒ', 'XIN CÂU ĐỐI ĐỎ');
   const signMarketTex = createShopSignTexture('CHỢ TẾT', 'XÓC ĐĨA · BÁNH CHƯNG');
   const signShrineTex = createShopSignTexture('GIEO QUẺ', '36 QUẺ ĐẦU XUÂN SSC');
@@ -547,6 +552,13 @@ export function buildAnimeTetVillage({
   const coupletLeftTex = createDoorCoupletTexture('left');
   const coupletRightTex = createDoorCoupletTexture('right');
   const boulevardTex = createStreetBoulevardTexture();
+  const streetAtlasTex = create36PhoPhuongAtlasTexture();
+  const vietnamFlagTex = createVietnamFlagTexture();
+  const awningCrimsonTex = createShopAwningTexture('crimson');
+  const awningTealTex = createShopAwningTexture('teal');
+  const awningOchreTex = createShopAwningTexture('ochre');
+  const tetBannerTex = createTetBannerTexture();
+  const greenShutterTex = createGreenShutterTexture();
 
   const disposeTextures: THREE.Texture[] = [
     wallOchreTex,
@@ -568,9 +580,16 @@ export function buildAnimeTetVillage({
     coupletLeftTex,
     coupletRightTex,
     boulevardTex,
+    streetAtlasTex,
+    vietnamFlagTex,
+    awningCrimsonTex,
+    awningTealTex,
+    awningOchreTex,
+    tetBannerTex,
+    greenShutterTex,
   ];
 
-  // Shared anime cel materials
+  // Shared anime cel materials (all reused across 36 townhouses so static batching collapses them cleanly!)
   const wallMats = {
     ochre: new THREE.MeshToonMaterial({ map: wallOchreTex, gradientMap: celGradientMap }),
     ivory: new THREE.MeshToonMaterial({ map: wallIvoryTex, gradientMap: celGradientMap }),
@@ -579,6 +598,33 @@ export function buildAnimeTetVillage({
   const roofMat = new THREE.MeshToonMaterial({ map: roofTileTex, gradientMap: celGradientMap });
   const woodDarkMat = new THREE.MeshToonMaterial({ color: 0x4b2722, gradientMap: celGradientMap });
   const woodShutterMat = new THREE.MeshToonMaterial({ color: 0x69342a, gradientMap: celGradientMap });
+  const greenShutterMat = new THREE.MeshToonMaterial({
+    map: greenShutterTex,
+    gradientMap: celGradientMap,
+  });
+  const awningMats = {
+    crimson: new THREE.MeshToonMaterial({
+      map: awningCrimsonTex,
+      side: THREE.DoubleSide,
+      gradientMap: celGradientMap,
+    }),
+    teal: new THREE.MeshToonMaterial({
+      map: awningTealTex,
+      side: THREE.DoubleSide,
+      gradientMap: celGradientMap,
+    }),
+    ochre: new THREE.MeshToonMaterial({
+      map: awningOchreTex,
+      side: THREE.DoubleSide,
+      gradientMap: celGradientMap,
+    }),
+  };
+  const plaqueAtlasMat = new THREE.MeshBasicMaterial({ map: streetAtlasTex });
+  const vietnamFlagMat = new THREE.MeshBasicMaterial({
+    map: vietnamFlagTex,
+    side: THREE.DoubleSide,
+  });
+  const tetBannerMat = new THREE.MeshBasicMaterial({ map: tetBannerTex });
   const woodPlankMat = new THREE.MeshToonMaterial({ map: woodPlankTex, gradientMap: celGradientMap });
   const lacquerRedMat = new THREE.MeshToonMaterial({ color: 0x9e212b, gradientMap: celGradientMap });
   const stoneQuayMat = new THREE.MeshToonMaterial({ color: 0x6f6587, gradientMap: celGradientMap });
@@ -594,6 +640,14 @@ export function buildAnimeTetVillage({
   const valleyHillFarMat = new THREE.MeshToonMaterial({ color: 0x282658, gradientMap: celGradientMap });
   const bambooCulmMat = new THREE.MeshToonMaterial({ color: 0x3d9960, gradientMap: celGradientMap });
   const kumquatOrangeMat = new THREE.MeshBasicMaterial({ color: 0xff9f2e });
+  const flowerYellowMat = new THREE.MeshBasicMaterial({ color: 0xffd747 });
+  const flowerPinkMat = new THREE.MeshBasicMaterial({ color: 0xff8fba });
+  const flowerWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfff3e0 });
+  const flowerRedMat = new THREE.MeshBasicMaterial({ color: 0xe63939 });
+  const lotusLanternMat = new THREE.MeshBasicMaterial({ color: 0xff6b94 });
+  const plasticRedStoolMat = new THREE.MeshToonMaterial({ color: 0xd93028, gradientMap: celGradientMap });
+  const steelCartMat = new THREE.MeshToonMaterial({ color: 0x9aa4b8, gradientMap: celGradientMap });
+  const cartWarmGlassMat = new THREE.MeshBasicMaterial({ color: 0xffdfa0 });
   const banyanFoliageMat = new THREE.MeshBasicMaterial({
     map: banyanFoliageTex,
     alphaTest: 0.28,
@@ -616,6 +670,8 @@ export function buildAnimeTetVillage({
 
   const hangingLanterns: { group: THREE.Group; phase: number }[] = [];
   const swayFoliage: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
+  const steamPuffs: { sprite: THREE.Sprite; baseY: number; phase: number; speed: number }[] = [];
+  const fairyLightPositions: number[] = [];
   let animatedLionHead: THREE.Group | null = null;
   const walkableMeshes: THREE.Mesh[] = [];
 
@@ -1064,36 +1120,111 @@ export function buildAnimeTetVillage({
       animatedLionHead.rotation.y = Math.sin(villageClock * 1.7) * 0.24;
       animatedLionHead.rotation.z = Math.cos(villageClock * 3.1) * 0.08;
     }
+
+    // Gentle rising warm steam wisps above Hanoi sidewalk food carts (xe đẩy ẩm thực đêm)
+    for (let i = 0; i < steamPuffs.length; i += 1) {
+      const sp = steamPuffs[i];
+      const cycle = (villageClock * sp.speed + sp.phase) % 1;
+      sp.sprite.position.y = sp.baseY + cycle * 1.35;
+      const sc = 0.42 + cycle * 0.78;
+      sp.sprite.scale.set(sc, sc, 1);
+      (sp.sprite.material as THREE.SpriteMaterial).opacity = Math.sin(cycle * Math.PI) * 0.34;
+    }
   };
 
   // =========================================================================
-  // 5. DETAILED HỘI AN ANIME TOWNHOUSES (Steps, Shutters, Balusters, Couplets, Kumquats, Finials)
+  // 5. AUTHENTIC HANOI "36 PHỐ PHƯỜNG" TOWNHOUSES & LIVING SIDEWALK VIGNETTES
+  //    (Green louvered shutters, colorful cloth awnings, Vietnamese flags, balcony
+  //     flower boxes, CHÚC MỪNG NĂM MỚI banners, 36 guild street plaques, fairy lights,
+  //     sidewalk flower/kumquat stalls, steaming food carts with red plastic stools,
+  //     and sidewalk Ông Đồ calligraphy tables!)
   // =========================================================================
+  type SidewalkPropKind = 'flower-stall' | 'food-cart' | 'calligraphy' | 'tea-bench';
   interface HouseOptions {
     width: number;
     depth: number;
     stories: 1 | 2;
     wallVariant: 'ochre' | 'ivory' | 'terracotta';
+    streetIdx: number; // 0..35 -> maps to exact guild name in THIRTY_SIX_STREETS atlas!
+    awningVariant?: 'crimson' | 'teal' | 'ochre' | 'tile';
+    hasFlag?: boolean;
+    hasTetBanner?: boolean;
     signTex?: THREE.Texture;
     lanternCount?: number;
     hasShopBench?: boolean;
+    sidewalkProp?: SidewalkPropKind;
   }
 
   const sharedKumquatPotGeo = new THREE.CylinderGeometry(0.24, 0.18, 0.34, 8);
   const sharedKumquatBushGeo = new THREE.SphereGeometry(0.32, 8, 7);
   const sharedKumquatFruitGeo = new THREE.SphereGeometry(0.055, 5, 5);
   const sharedBalusterGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.62, 6);
+  const sharedFlowerDomeGeo = new THREE.SphereGeometry(0.24, 7, 6);
+  const sharedFlowerPotGeo = new THREE.CylinderGeometry(0.18, 0.13, 0.24, 7);
+  const sharedStoolTopGeo = new THREE.BoxGeometry(0.32, 0.06, 0.32);
+  const sharedStoolLegGeo = new THREE.BoxGeometry(0.28, 0.34, 0.28);
+  const sharedWheelGeo = new THREE.TorusGeometry(0.2, 0.04, 6, 10);
+
+  /** Create a plane geometry whose UVs cleanly slice cell `streetIdx` (0..35) from the 6×6 street plaque atlas */
+  const createStreetPlaqueGeometry = (streetIdx: number): THREE.PlaneGeometry => {
+    const geo = new THREE.PlaneGeometry(1.42, 0.56);
+    const idx = ((streetIdx % 36) + 36) % 36;
+    const col = idx % 6;
+    const row = Math.floor(idx / 6);
+    const u0 = col / 6;
+    const u1 = (col + 1) / 6;
+    // Canvas row 0 is at top (V = 1.0), row 5 is at bottom (V = 0.0)
+    const v1 = 1 - row / 6 - 0.015;
+    const v0 = 1 - (row + 1) / 6 + 0.015;
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    uv.setXY(0, u0 + 0.008, v1);
+    uv.setXY(1, u1 - 0.008, v1);
+    uv.setXY(2, u0 + 0.008, v0);
+    uv.setXY(3, u1 - 0.008, v0);
+    uv.needsUpdate = true;
+    return geo;
+  };
+
+  /** Reusable glowing pink-red 3D Lotus Lantern (Đèn Lồng Hoa Sen) straight from the reference streetscape */
+  const buildOverheadLotusLantern = (scale = 0.58): THREE.Group => {
+    const lg = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 7), flowerYellowMat);
+    lg.add(core);
+    for (let p = 0; p < 6; p += 1) {
+      const a = (p / 6) * Math.PI * 2;
+      const petal = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 4), lotusLanternMat);
+      petal.position.set(Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2);
+      petal.rotation.z = -Math.cos(a) * 0.52;
+      petal.rotation.x = Math.sin(a) * 0.52;
+      lg.add(petal);
+    }
+    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.36, 5), goldAccentMat);
+    tassel.position.y = -0.36;
+    lg.add(tassel);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: warmGlowTex,
+        color: 0xff85a8,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.scale.set(2.4, 2.4, 1);
+    lg.add(halo);
+    lg.scale.setScalar(scale);
+    return lg;
+  };
 
   const buildMiniKumquatPlanter = (): THREE.Group => {
     const g = new THREE.Group();
     const pot = new THREE.Mesh(sharedKumquatPotGeo, lacquerRedMat);
     pot.position.y = 0.17;
-    addOutline(pot, inkMat, 1.08, 1.04, 1.08);
     g.add(pot);
     const bush = new THREE.Mesh(sharedKumquatBushGeo, gardenGrassMat);
     bush.position.y = 0.54;
     bush.scale.set(1, 1.15, 1);
-    addOutline(bush, inkMat, 1.08);
     g.add(bush);
     for (let k = 0; k < 5; k += 1) {
       const a = (k / 5) * Math.PI * 2;
@@ -1104,10 +1235,147 @@ export function buildAnimeTetVillage({
     return g;
   };
 
+  /** Sidewalk Tet Flower & Kumquat Display Stall (Sạp Hoa Cúc Vàng, Đào Phai & Quất Cảnh) */
+  const buildSidewalkFlowerStall = (): THREE.Group => {
+    const g = new THREE.Group();
+    // 2-tier wooden display steps
+    const stepLow = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.32, 0.75), woodPlankMat);
+    stepLow.position.set(0, 0.16, 0.22);
+    g.add(stepLow);
+    const stepHigh = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.62, 0.46), woodPlankMat);
+    stepHigh.position.set(0, 0.31, -0.25);
+    g.add(stepHigh);
+
+    const flowerMats = [flowerYellowMat, flowerPinkMat, flowerWhiteMat, flowerRedMat, flowerYellowMat];
+    // Upper tier bright chrysanthemum & peach blossom pots
+    for (let i = 0; i < 4; i += 1) {
+      const fx = -0.78 + i * 0.52;
+      const pot = new THREE.Mesh(sharedFlowerPotGeo, lacquerRedMat);
+      pot.position.set(fx, 0.74, -0.24);
+      g.add(pot);
+      const bloom = new THREE.Mesh(sharedFlowerDomeGeo, flowerMats[i]);
+      bloom.position.set(fx, 0.96, -0.24);
+      bloom.scale.set(1.1, 0.85, 1.1);
+      g.add(bloom);
+    }
+    // Lower tier golden marigolds & daisies
+    for (let i = 0; i < 4; i += 1) {
+      const fx = -0.78 + i * 0.52;
+      const pot = new THREE.Mesh(sharedFlowerPotGeo, stoneQuayMat);
+      pot.position.set(fx, 0.44, 0.28);
+      g.add(pot);
+      const bloom = new THREE.Mesh(sharedFlowerDomeGeo, flowerMats[(i + 2) % flowerMats.length]);
+      bloom.position.set(fx, 0.64, 0.28);
+      g.add(bloom);
+    }
+    // Tall pink Hoa Đào vase on one side
+    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.52, 7), lacquerRedMat);
+    vase.position.set(-1.26, 0.26, 0);
+    g.add(vase);
+    const sprig = new THREE.Mesh(new THREE.SphereGeometry(0.42, 7, 6), flowerPinkMat);
+    sprig.position.set(-1.26, 0.88, 0);
+    sprig.scale.set(0.95, 1.25, 0.95);
+    g.add(sprig);
+    return g;
+  };
+
+  /** Steaming Hanoi Night Street Food Cart (Xe Đẩy Ẩm Thực + Ghế Nhựa Đỏ + Khói Nóng) */
+  const buildSidewalkFoodCart = (): THREE.Group => {
+    const g = new THREE.Group();
+    // Metal pushcart lower body
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.72, 0.78), steelCartMat);
+    base.position.set(0, 0.56, 0);
+    g.add(base);
+    // Warm backlit glass showcase filled with golden Tet snacks
+    const showcase = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.58, 0.66), cartWarmGlassMat);
+    showcase.position.set(0, 1.2, 0);
+    g.add(showcase);
+    // 4 thin corner roof posts + pitched corrugated mini-roof
+    [[-0.62, -0.34], [0.62, -0.34], [-0.62, 0.34], [0.62, 0.34]].forEach(([px, pz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 5), woodDarkMat);
+      pole.position.set(px, 1.38, pz);
+      g.add(pole);
+    });
+    const miniRoof = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 1.02), roofMat);
+    miniRoof.position.set(0, 1.92, 0);
+    miniRoof.rotation.x = 0.16;
+    g.add(miniRoof);
+    // Two side wheels
+    [-0.44, 0.44].forEach((wx) => {
+      const wh = new THREE.Mesh(sharedWheelGeo, woodDarkMat);
+      wh.position.set(wx, 0.22, 0.42);
+      g.add(wh);
+    });
+    // Iconic Hanoi red plastic sidewalk stools (ghế nhựa đỏ vỉa hè!)
+    [0.98, 1.44].forEach((sx, sIdx) => {
+      const leg = new THREE.Mesh(sharedStoolLegGeo, plasticRedStoolMat);
+      leg.position.set(sx, 0.17, sIdx === 0 ? 0.18 : -0.14);
+      g.add(leg);
+      const top = new THREE.Mesh(sharedStoolTopGeo, plasticRedStoolMat);
+      top.position.set(sx, 0.36, sIdx === 0 ? 0.18 : -0.14);
+      g.add(top);
+    });
+    // 2 gentle rising translucent steam puffs above the hot cart
+    for (let s = 0; s < 2; s += 1) {
+      const puffMat = new THREE.SpriteMaterial({
+        map: warmGlowTex,
+        color: 0xfff5e4,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      });
+      const puff = new THREE.Sprite(puffMat);
+      puff.position.set(-0.18 + s * 0.36, 1.62, 0);
+      puff.scale.set(0.55, 0.55, 1);
+      g.add(puff);
+      steamPuffs.push({
+        sprite: puff,
+        baseY: 1.56,
+        phase: s * 0.5 + Math.random() * 0.5,
+        speed: 0.42 + s * 0.1,
+      });
+    }
+    return g;
+  };
+
+  /** Sidewalk Ông Đồ Calligraphy Table (Bàn Ông Đồ Trải Khăn Đỏ + Liễn Chữ) */
+  const buildSidewalkCalligraphyTable = (): THREE.Group => {
+    const g = new THREE.Group();
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 0.78), woodPlankMat);
+    desk.position.set(0, 0.36, 0);
+    g.add(desk);
+    const redCloth = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.04, 0.86), lacquerRedMat);
+    redCloth.position.set(0, 0.74, 0);
+    g.add(redCloth);
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.44), flowerWhiteMat);
+    paper.rotation.x = -Math.PI / 2;
+    paper.position.set(0, 0.77, 0);
+    g.add(paper);
+    const brushJar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 6), woodDarkMat);
+    brushJar.position.set(-0.56, 0.83, -0.18);
+    g.add(brushJar);
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.44), woodDarkMat);
+    chair.position.set(0, 0.23, -0.66);
+    g.add(chair);
+    return g;
+  };
+
   const buildAncientHouse = (opts: HouseOptions): THREE.Group => {
     const house = new THREE.Group();
-    const { width, depth, stories, wallVariant, signTex, lanternCount = 3 } = opts;
-    const floorH = 3.15;
+    const {
+      width,
+      depth,
+      stories,
+      wallVariant,
+      streetIdx,
+      awningVariant = 'tile',
+      hasFlag = true,
+      hasTetBanner = false,
+      signTex,
+      lanternCount = 3,
+      sidewalkProp,
+    } = opts;
+    const floorH = 3.2;
     const totalH = floorH * stories;
 
     // Carved stone foundation plinth protruding cleanly beneath walls
@@ -1124,29 +1392,35 @@ export function buildAnimeTetVillage({
     house.add(body);
 
     const frontZ = depth * 0.5;
-    const eaveY = floorH + 0.02;
-    const eaveDepth = 1.65;
+    const eaveY = floorH + 0.05;
+    const eaveDepth = 1.68;
+
+    // Decorative Hanoi colonial horizontal floor cornice molding between 1st & 2nd floor
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.24, 0.14, depth + 0.16), stoneQuayMat);
+    cornice.position.y = floorH + 0.16;
+    house.add(cornice);
 
     // Carved stone entrance threshold step in front of doorway
     const step = new THREE.Mesh(new THREE.BoxGeometry(Math.min(3.2, width * 0.52), 0.18, 0.72), stoneQuayMat);
     step.position.set(0, 0.09, frontZ + 0.36);
     house.add(step);
 
-    // Overhanging tiled veranda canopy (mái hiên) + timber fascia beam
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(width + 0.65, 0.18, eaveDepth), roofMat);
+    // Overhanging Shopfront Canopy: either Colorful Cloth Awning (red/teal/ochre) OR Classic Yin-Yang Tiled Veranda!
+    const canopyMat = awningVariant === 'tile' ? roofMat : awningMats[awningVariant];
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(width + 0.56, 0.14, eaveDepth), canopyMat);
     eave.position.set(0, eaveY, frontZ + eaveDepth * 0.44);
-    eave.rotation.x = 0.28;
+    eave.rotation.x = 0.3;
     addOutline(eave, inkMat, 1.015, 1.2, 1.04);
     house.add(eave);
 
-    const eaveBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.4, 0.14, 0.16), lacquerRedMat);
+    const eaveBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.36, 0.13, 0.15), lacquerRedMat);
     eaveBeam.position.set(0, eaveY - 0.24, frontZ + eaveDepth * 0.78);
     house.add(eaveBeam);
 
     // Exposed dark timber veranda pillars + carved lacquer knee braces (kèo gỗ)
-    [-width * 0.44, -width * 0.18, width * 0.18, width * 0.44].forEach((px) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.17, floorH - 0.22, 0.17), woodDarkMat);
-      post.position.set(px, (floorH - 0.22) * 0.5, frontZ + eaveDepth * 0.78);
+    [-width * 0.45, width * 0.45].forEach((px) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.17, floorH - 0.2, 0.17), woodDarkMat);
+      post.position.set(px, (floorH - 0.2) * 0.5, frontZ + eaveDepth * 0.78);
       addOutline(post, inkMat, 1.12, 1.01, 1.12);
       house.add(post);
 
@@ -1157,31 +1431,66 @@ export function buildAnimeTetVillage({
     });
 
     // Warm lantern-lit recessed shop doorway + carved timber lintel + painted red Tet couplets
-    const doorW = Math.min(2.65, width * 0.42);
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, 2.3), windowGlowMat);
-    door.position.set(0, 1.32, frontZ + 0.04);
+    const doorW = Math.min(2.75, width * 0.44);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, 2.38), windowGlowMat);
+    door.position.set(0, 1.36, frontZ + 0.04);
     house.add(door);
 
     const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.42, 0.16, 0.16), woodDarkMat);
-    doorLintel.position.set(0, 2.52, frontZ + 0.08);
+    doorLintel.position.set(0, 2.58, frontZ + 0.08);
     house.add(doorLintel);
 
-    const leftCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.95), coupletLeftMat);
-    leftCouplet.position.set(-doorW * 0.5 - 0.26, 1.46, frontZ + 0.05);
+    const leftCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.98), coupletLeftMat);
+    leftCouplet.position.set(-doorW * 0.5 - 0.26, 1.48, frontZ + 0.05);
     house.add(leftCouplet);
 
-    const rightCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.95), coupletRightMat);
-    rightCouplet.position.set(doorW * 0.5 + 0.26, 1.46, frontZ + 0.05);
+    const rightCouplet = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.98), coupletRightMat);
+    rightCouplet.position.set(doorW * 0.5 + 0.26, 1.48, frontZ + 0.05);
     house.add(rightCouplet);
 
-    // Pair of festive potted golden Kumquat trees (Quất Tết) flanking the doorway veranda!
-    [-width * 0.34, width * 0.34].forEach((kx) => {
-      const kPot = buildMiniKumquatPlanter();
-      kPot.position.set(kx, 0, frontZ + 1.05);
-      house.add(kPot);
+    // Festive red diamond "Phúc" hanging charms flanking the awning (straight from reference photo!)
+    [-doorW * 0.5 - 0.45, doorW * 0.5 + 0.45].forEach((dx) => {
+      const charm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.03), lacquerRedMat);
+      charm.position.set(dx, 2.36, frontZ + 0.92);
+      charm.rotation.z = Math.PI / 4;
+      house.add(charm);
     });
 
-    // Ground-floor shuttered windows with carved sills
+    // Iconic Blue-and-White Enamel Hanoi Street Name Plaque ("PHỐ HÀNG ...") mounted cleanly on the facade corner!
+    const plaqueGeo = createStreetPlaqueGeometry(streetIdx);
+    const plaque = new THREE.Mesh(plaqueGeo, plaqueAtlasMat);
+    plaque.position.set(-width * 0.34, 2.74, frontZ + 0.08);
+    house.add(plaque);
+
+    // Festive Red "CHÚC MỪNG NĂM MỚI" Horizontal Doorway Banner (alternating with custom shop signs)
+    if (signTex) {
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(2.85, 0.86, 0.12),
+        new THREE.MeshBasicMaterial({ map: signTex }),
+      );
+      sign.position.set(0, eaveY + 0.22, frontZ + eaveDepth * 0.86);
+      addOutline(sign, inkMat, 1.04, 1.08, 1.22);
+      house.add(sign);
+    } else if (hasTetBanner) {
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 0.62), tetBannerMat);
+      banner.position.set(0, eaveY - 0.14, frontZ + eaveDepth * 0.88);
+      house.add(banner);
+    }
+
+    // Pair of potted golden Kumquat trees (Quất Tết) flanking the doorway when no big sidewalk stall replaces them
+    if (!sidewalkProp || sidewalkProp === 'tea-bench') {
+      [-width * 0.35, width * 0.35].forEach((kx) => {
+        const kPot = buildMiniKumquatPlanter();
+        kPot.position.set(kx, 0, frontZ + 1.02);
+        house.add(kPot);
+      });
+    } else {
+      const kPot = buildMiniKumquatPlanter();
+      kPot.position.set(width * 0.38, 0, frontZ + 0.98);
+      house.add(kPot);
+    }
+
+    // Ground-floor shuttered windows with iconic Hanoi forest-green louvered shutters
     if (width >= 6.2) {
       [-width * 0.36, width * 0.36].forEach((wx) => {
         const win = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.32), windowGlowMat);
@@ -1193,88 +1502,116 @@ export function buildAnimeTetVillage({
         house.add(sill);
 
         [-0.64, 0.64].forEach((sx) => {
-          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.32, 0.07), woodShutterMat);
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.32, 0.07), greenShutterMat);
           shutter.position.set(wx + sx, 1.62, frontZ + 0.06);
           house.add(shutter);
         });
       });
     }
 
-    if (signTex) {
-      const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(2.85, 0.86, 0.12),
-        new THREE.MeshBasicMaterial({ map: signTex }),
-      );
-      sign.position.set(0, eaveY + 0.2, frontZ + eaveDepth * 0.86);
-      addOutline(sign, inkMat, 1.04, 1.08, 1.22);
-      house.add(sign);
-    }
-
     if (stories === 2) {
-      const balY = floorH + 0.22;
-      const balW = width - 0.5;
-      const balcony = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.16, 1.15), woodPlankMat);
-      balcony.position.set(0, balY, frontZ + 0.55);
+      const balY = floorH + 0.24;
+      const balW = width - 0.45;
+      const balcony = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.16, 1.18), woodPlankMat);
+      balcony.position.set(0, balY, frontZ + 0.56);
       addOutline(balcony, inkMat, 1.015, 1.15, 1.03);
       house.add(balcony);
 
-      // Ornate turned wooden balcony balustrade (lan can con tiện) instead of a solid block!
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.1, 0.12), lacquerRedMat);
-      topRail.position.set(0, balY + 0.72, frontZ + 1.04);
+      // Ornate turned wooden balcony balustrade (lan can con tiện)
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.1, 0.12), woodDarkMat);
+      topRail.position.set(0, balY + 0.72, frontZ + 1.06);
       house.add(topRail);
 
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.08, 0.1), woodDarkMat);
-      botRail.position.set(0, balY + 0.12, frontZ + 1.04);
+      botRail.position.set(0, balY + 0.12, frontZ + 1.06);
       house.add(botRail);
 
-      const balCount = Math.max(6, Math.floor(balW * 1.5));
+      const balCount = Math.max(6, Math.floor(balW * 1.4));
       for (let b = 0; b <= balCount; b += 1) {
         const bx = (b / balCount - 0.5) * (balW - 0.2);
         const spindle = new THREE.Mesh(sharedBalusterGeo, woodShutterMat);
-        spindle.position.set(bx, balY + 0.42, frontZ + 1.04);
+        spindle.position.set(bx, balY + 0.42, frontZ + 1.06);
         house.add(spindle);
       }
 
-      // 2nd-floor shuttered windows with wooden lintels & sills
+      // Lush 2nd-floor Balcony Flower Boxes overflowing with greenery & bright Tet blooms (straight from reference!)
+      [-balW * 0.28, balW * 0.28].forEach((fbx, fbIdx) => {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 0.26), woodDarkMat);
+        box.position.set(fbx, balY + 0.74, frontZ + 1.12);
+        house.add(box);
+        const foliage = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 0.34), gardenGrassMat);
+        foliage.position.set(fbx, balY + 0.9, frontZ + 1.14);
+        house.add(foliage);
+        for (let bl = 0; bl < 3; bl += 1) {
+          const dot = new THREE.Mesh(
+            sharedKumquatFruitGeo,
+            (bl + fbIdx) % 2 === 0 ? flowerYellowMat : flowerPinkMat,
+          );
+          dot.scale.setScalar(1.7);
+          dot.position.set(fbx - 0.45 + bl * 0.45, balY + 1.04, frontZ + 1.18);
+          house.add(dot);
+        }
+      });
+
+      // Diagonal Vietnamese National Flag (Cờ Đỏ Sao Vàng) proudly flying from the 2nd-floor balcony!
+      if (hasFlag) {
+        const flagSide = streetIdx % 2 === 0 ? 1 : -1;
+        const flagGroup = new THREE.Group();
+        flagGroup.position.set(flagSide * (balW * 0.32), balY + 0.78, frontZ + 1.08);
+        flagGroup.rotation.x = 0.52;
+        flagGroup.rotation.z = -flagSide * 0.28;
+
+        const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 1.85, 6), goldAccentMat);
+        flagPole.position.y = 0.92;
+        flagGroup.add(flagPole);
+
+        const flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.8), vietnamFlagMat);
+        flagCloth.position.set(flagSide * 0.58, 1.42, 0);
+        flagGroup.add(flagCloth);
+        house.add(flagGroup);
+      }
+
+      // 2nd-floor windows flanked by ICONIC Hanoi forest-green wooden louvered shutters (cửa chớp xanh lá!)
       const winCount = width >= 6.5 ? 3 : 2;
       for (let w = 0; w < winCount; w += 1) {
         const wx = (w / (winCount - 1) - 0.5) * (width * 0.58);
-        const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.48), windowGlowMat);
-        uWin.position.set(wx, floorH + 1.66, frontZ + 0.04);
+        const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.52), windowGlowMat);
+        uWin.position.set(wx, floorH + 1.68, frontZ + 0.04);
         house.add(uWin);
 
         const uSill = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.1, 0.18), woodDarkMat);
         uSill.position.set(wx, floorH + 0.9, frontZ + 0.08);
         house.add(uSill);
 
-        [-0.66, 0.66].forEach((sx) => {
-          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.48, 0.07), woodShutterMat);
-          shutter.position.set(wx + sx, floorH + 1.66, frontZ + 0.06);
+        [-0.68, 0.68].forEach((sx) => {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.52, 0.07), greenShutterMat);
+          shutter.position.set(wx + sx, floorH + 1.68, frontZ + 0.07);
           house.add(shutter);
         });
       }
     }
 
-    // Sweeping curved-look Vietnamese Yin-Yang tiled double roof + upturned golden dragon finials
-    const roofH = 2.05;
+    // Classic Hanoi Old Quarter Stepped Gable / Colonial Cornice + Yin-Yang Tiled Roof
+    const roofH = 2.08;
     const slopeLen = Math.hypot(depth * 0.68, roofH);
     const roofAngle = Math.atan2(roofH, depth * 0.6);
 
-    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.25, 0.22, slopeLen), roofMat);
+    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.05, 0.22, slopeLen), roofMat);
     frontSlope.position.set(0, totalH + roofH * 0.48 + 0.1, depth * 0.3);
     frontSlope.rotation.x = roofAngle;
     addOutline(frontSlope, inkMat, 1.015, 1.15, 1.02);
     house.add(frontSlope);
 
-    const backSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.25, 0.22, slopeLen), roofMat);
+    const backSlope = new THREE.Mesh(new THREE.BoxGeometry(width + 1.05, 0.22, slopeLen), roofMat);
     backSlope.position.set(0, totalH + roofH * 0.48 + 0.1, -depth * 0.3);
     backSlope.rotation.x = -roofAngle;
     house.add(backSlope);
 
+    // Classic Hanoi stepped plaster end-gables (tường thu hồi bậc thang đặc trưng nhà ống phố cổ!)
     const gableShape = new THREE.Shape();
-    gableShape.moveTo(-depth * 0.5, 0);
-    gableShape.lineTo(depth * 0.5, 0);
-    gableShape.lineTo(0, roofH);
+    gableShape.moveTo(-depth * 0.52, 0);
+    gableShape.lineTo(depth * 0.52, 0);
+    gableShape.lineTo(0, roofH + 0.24);
     gableShape.closePath();
     const gableGeo = new THREE.ShapeGeometry(gableShape);
     [-width * 0.5, width * 0.5].forEach((gx) => {
@@ -1284,31 +1621,23 @@ export function buildAnimeTetVillage({
       house.add(gable);
     });
 
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(width + 1.5, 0.26, 0.28), lacquerRedMat);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(width + 1.25, 0.26, 0.28), lacquerRedMat);
     ridge.position.set(0, totalH + roofH + 0.16, 0);
     addOutline(ridge, inkMat, 1.02, 1.15, 1.15);
     house.add(ridge);
 
-    // Ornamental golden roof peak lotus medallion + upturned corner finials (đầu đao)
-    const peakJewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), goldAccentMat);
-    peakJewel.position.set(0, totalH + roofH + 0.44, 0);
+    const peakJewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), goldAccentMat);
+    peakJewel.position.set(0, totalH + roofH + 0.42, 0);
     house.add(peakJewel);
 
-    [-width * 0.5 - 0.64, width * 0.5 + 0.64].forEach((fx) => {
-      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 5), goldAccentMat);
-      finial.position.set(fx, totalH + roofH + 0.42, 0);
+    [-width * 0.5 - 0.55, width * 0.5 + 0.55].forEach((fx) => {
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.56, 5), goldAccentMat);
+      finial.position.set(fx, totalH + roofH + 0.38, 0);
       finial.rotation.z = fx < 0 ? 0.42 : -0.42;
       house.add(finial);
-
-      // Upturned lower eave corners
-      [-depth * 0.56, depth * 0.56].forEach((fz) => {
-        const cornerTip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 4), goldAccentMat);
-        cornerTip.position.set(fx * 0.96, totalH + 0.34, fz);
-        cornerTip.rotation.z = fx < 0 ? 0.52 : -0.52;
-        house.add(cornerTip);
-      });
     });
 
+    // Hanging glowing crimson & gold silk lanterns under shopfront awning
     for (let l = 0; l < lanternCount; l += 1) {
       const lx = lanternCount === 1 ? 0 : (l / (lanternCount - 1) - 0.5) * (width * 0.78);
       const lp = new THREE.Group();
@@ -1318,21 +1647,35 @@ export function buildAnimeTetVillage({
         warmGlowTex,
         celGradientMap,
         inkMat,
-        0.5,
+        0.48,
       );
-      lan.position.y = -0.36;
+      lan.position.y = -0.34;
       lp.add(lan);
       house.add(lp);
     }
 
-    if (opts.hasShopBench) {
-      const table = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, 0.72), woodPlankMat);
-      table.position.set(-width * 0.26, 0.325, frontZ + 1.55);
-      addOutline(table, inkMat, 1.04, 1.05, 1.06);
+    // Living Sidewalk Vignette (Flower Stall / Steaming Food Cart / Ông Đồ Desk / Tea Bench)
+    const propKind: SidewalkPropKind | undefined =
+      sidewalkProp || (opts.hasShopBench ? 'tea-bench' : undefined);
+    if (propKind === 'flower-stall') {
+      const stall = buildSidewalkFlowerStall();
+      stall.position.set(-width * 0.22, 0, frontZ + 1.52);
+      house.add(stall);
+    } else if (propKind === 'food-cart') {
+      const cart = buildSidewalkFoodCart();
+      cart.position.set(-width * 0.16, 0, frontZ + 1.62);
+      house.add(cart);
+    } else if (propKind === 'calligraphy') {
+      const desk = buildSidewalkCalligraphyTable();
+      desk.position.set(-width * 0.18, 0, frontZ + 1.55);
+      house.add(desk);
+    } else if (propKind === 'tea-bench') {
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.62, 0.7), woodPlankMat);
+      table.position.set(-width * 0.24, 0.31, frontZ + 1.5);
       house.add(table);
       [-0.45, 0.45].forEach((sx) => {
-        const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 8), woodDarkMat);
-        stool.position.set(-width * 0.26 + sx, 0.21, frontZ + 2.2);
+        const stool = new THREE.Mesh(sharedStoolLegGeo, plasticRedStoolMat);
+        stool.position.set(-width * 0.24 + sx, 0.17, frontZ + 2.08);
         house.add(stool);
       });
     }
@@ -1340,39 +1683,68 @@ export function buildAnimeTetVillage({
     return house;
   };
 
-  // Place 14 detailed houses across inner streets & outer framing rows (ALL with solid AABB colliders!)
-  const houseConfigs: (HouseOptions & { x: number; z: number; rotY: number })[] = [
-    // Inner North Row flanking Tam Quan Archway
-    { x: -9.8, z: -17.2, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 4 },
-    { x: 9.8, z: -17.2, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ivory', lanternCount: 4 },
-    // North Avenue flanking Miếu Gieo Quẻ
-    { x: -9.6, z: -27.5, rotY: Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
-    { x: 9.6, z: -27.5, rotY: -Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
-    // East Row (Phố Đèn Lồng & Quán Trà Xuân)
-    { x: 18.2, z: -4.4, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signLanternTex, lanternCount: 5 },
-    { x: 18.2, z: 4.8, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'terracotta', signTex: signTeaTex, lanternCount: 4, hasShopBench: true },
-    // Outer East Street framing
-    { x: 32.0, z: 5.5, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
-    { x: 38.5, z: -4.5, rotY: -Math.PI / 2, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 2 },
-    // West Row (Phố Ông Đồ & Câu Đối)
-    { x: -18.2, z: -4.4, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signCalligraphyTex, lanternCount: 4 },
-    { x: -18.2, z: 4.8, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 4, hasShopBench: true },
-    // Outer West Street framing
-    { x: -32.0, z: 5.5, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
-    { x: -38.5, z: -4.5, rotY: Math.PI / 2, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 2 },
-    // Far North Background Village Row (enclosing North horizon!)
-    { x: -24.5, z: -36.5, rotY: 0, width: 8.2, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 2 },
-    { x: 24.5, z: -36.5, rotY: 0, width: 8.2, depth: 5.2, stories: 2, wallVariant: 'terracotta', lanternCount: 2 },
-  ];
-
-  houseConfigs.forEach((cfg) => {
+  /** Helper to place a townhouse, register solid collider, and populate warm fairy-light bulbs along its eaves! */
+  const placeGuildHouse = (cfg: HouseOptions & { x: number; z: number; rotY: number }) => {
     const h = buildAncientHouse(cfg);
     h.position.set(cfg.x, 0, cfg.z);
     h.rotation.y = cfg.rotY;
     villageGroup.add(h);
-    // Register solid physical wall collider (including veranda posts)
     addBoxCollider(cfg.x, cfg.z, cfg.width + 0.3, cfg.depth + 0.9, cfg.rotY);
-  });
+
+    // Record golden warm fairy-light bulb coordinates along 1st-floor awning lip & 2nd-floor roof eave
+    const cosR = Math.cos(cfg.rotY);
+    const sinR = Math.sin(cfg.rotY);
+    const frontLocalZ = cfg.depth * 0.5 + 1.46;
+    const bulbCols = 7;
+    for (let b = 0; b < bulbCols; b += 1) {
+      const lx = (b / (bulbCols - 1) - 0.5) * (cfg.width * 0.92);
+      const wx = cfg.x + lx * cosR + frontLocalZ * sinR;
+      const wz = cfg.z - lx * sinR + frontLocalZ * cosR;
+      const sag = Math.sin((b / (bulbCols - 1)) * Math.PI) * 0.16;
+      fairyLightPositions.push(wx, 3.0 - sag, wz);
+      if (cfg.stories === 2 && b % 2 === 0) {
+        const upperZ = cfg.depth * 0.5 + 0.95;
+        fairyLightPositions.push(
+          cfg.x + lx * cosR + upperZ * sinR,
+          6.22 - sag * 0.6,
+          cfg.z - lx * sinR + upperZ * cosR,
+        );
+      }
+    }
+  };
+
+  // Place 20 authentic Hanoi Old Quarter Guild Townhouses on NORTH BANK (streetIdx 0..19)
+  const houseConfigs: (HouseOptions & { x: number; z: number; rotY: number })[] = [
+    // Inner North Row flanking Cổng Tam Quan (Phố Hàng Mã · Hàng Đào · Hàng Bạc · Hàng Ngang)
+    { x: -17.4, z: -17.4, rotY: 0, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'terracotta', streetIdx: 0, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 4, sidewalkProp: 'flower-stall' },
+    { x: -9.8, z: -17.4, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', streetIdx: 1, awningVariant: 'teal', hasFlag: true, hasTetBanner: true, lanternCount: 4, sidewalkProp: 'food-cart' },
+    { x: 9.8, z: -17.4, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ivory', streetIdx: 2, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 4, sidewalkProp: 'flower-stall' },
+    { x: 17.4, z: -17.4, rotY: 0, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', streetIdx: 3, awningVariant: 'ochre', hasFlag: true, lanternCount: 4, sidewalkProp: 'tea-bench' },
+    // North Avenue flanking Miếu Gieo Quẻ (Phố Hàng Lược · Hàng Buồm · Hàng Trống · Hàng Gai)
+    { x: -9.6, z: -24.2, rotY: Math.PI / 2, width: 6.6, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 4, awningVariant: 'crimson', hasFlag: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    { x: -9.6, z: -31.2, rotY: Math.PI / 2, width: 6.6, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 5, awningVariant: 'teal', hasFlag: true, lanternCount: 3 },
+    { x: 9.6, z: -24.2, rotY: -Math.PI / 2, width: 6.6, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 6, awningVariant: 'ochre', hasFlag: true, lanternCount: 3, sidewalkProp: 'calligraphy' },
+    { x: 9.6, z: -31.2, rotY: -Math.PI / 2, width: 6.6, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 7, awningVariant: 'crimson', hasFlag: true, lanternCount: 3 },
+    // East Row bordering East Bridge Street (Phố Hàng Bông · Hàng Đường) — clear of x = 17.5 street!
+    { x: 22.8, z: -7.2, rotY: -Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 8, awningVariant: 'crimson', hasFlag: true, signTex: signLanternTex, lanternCount: 4, sidewalkProp: 'flower-stall' },
+    { x: 22.8, z: 6.0, rotY: -Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 9, awningVariant: 'teal', hasFlag: true, signTex: signTeaTex, lanternCount: 4, sidewalkProp: 'food-cart' },
+    // Outer East Guild Street Row (Phố Hàng Tre · Hàng Quạt · Hàng Chiếu)
+    { x: 31.8, z: 6.4, rotY: 0, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 10, awningVariant: 'ochre', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    { x: 39.2, z: 6.4, rotY: 0, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 11, awningVariant: 'crimson', hasFlag: true, lanternCount: 3 },
+    { x: 38.8, z: -4.6, rotY: -Math.PI / 2, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 12, awningVariant: 'teal', hasFlag: true, lanternCount: 3, sidewalkProp: 'food-cart' },
+    // West Row bordering West Bridge Street (Phố Hàng Khay · Hàng Điếu / Phố Ông Đồ)
+    { x: -18.8, z: -7.2, rotY: Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 13, awningVariant: 'tile', hasFlag: true, signTex: signCalligraphyTex, lanternCount: 4, sidewalkProp: 'calligraphy' },
+    { x: -18.8, z: 6.0, rotY: Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 14, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 4, sidewalkProp: 'flower-stall' },
+    // Outer West Guild Street Row (Phố Hàng Vải · Hàng Cân · Hàng Giầy)
+    { x: -31.8, z: 6.4, rotY: 0, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 15, awningVariant: 'teal', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'food-cart' },
+    { x: -39.2, z: 6.4, rotY: 0, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 16, awningVariant: 'ochre', hasFlag: true, lanternCount: 3 },
+    { x: -38.8, z: -4.6, rotY: Math.PI / 2, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 17, awningVariant: 'crimson', hasFlag: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    // Far North Framing Row (Phố Hàng Mắm · Hàng Muối)
+    { x: -24.5, z: -36.6, rotY: 0, width: 8.0, depth: 5.0, stories: 2, wallVariant: 'ochre', streetIdx: 18, awningVariant: 'crimson', hasFlag: true, lanternCount: 3 },
+    { x: 24.5, z: -36.6, rotY: 0, width: 8.0, depth: 5.0, stories: 2, wallVariant: 'terracotta', streetIdx: 19, awningVariant: 'teal', hasFlag: true, lanternCount: 3 },
+  ];
+
+  houseConfigs.forEach(placeGuildHouse);
 
   // --- Center-North Ceremonial Town Gate (Cổng Tam Quan Phố Cổ SSC at (0, 0, -17.6)) ---
   const gateGroup = new THREE.Group();
@@ -1434,6 +1806,9 @@ export function buildAnimeTetVillage({
     depth: 5.4,
     stories: 2,
     wallVariant: 'terracotta',
+    streetIdx: 4,
+    awningVariant: 'tile',
+    hasFlag: true,
     signTex: signShrineTex,
     lanternCount: 5,
   });
@@ -1637,34 +2012,47 @@ export function buildAnimeTetVillage({
   });
 
   // =========================================================================
-  // 8. OVERHEAD FESTIVE LANTERN FESTOONS
+  // 8. OVERHEAD 36 PHỐ PHƯỜNG LANTERN & LOTUS CANOPY FESTOONS
   // =========================================================================
   const festoonSpans: [THREE.Vector3, THREE.Vector3][] = [
-    [new THREE.Vector3(-14.6, 4.8, -4.4), new THREE.Vector3(-7.6, 5.1, -6.8)],
-    [new THREE.Vector3(14.6, 4.8, -4.4), new THREE.Vector3(7.6, 5.1, -6.8)],
-    [new THREE.Vector3(-14.6, 4.8, 4.8), new THREE.Vector3(-7.6, 5.1, 6.6)],
-    [new THREE.Vector3(14.6, 4.8, 4.8), new THREE.Vector3(7.6, 5.1, 6.6)],
-    [new THREE.Vector3(-6.4, 5.0, -24.5), new THREE.Vector3(6.4, 5.0, -24.5)],
+    [new THREE.Vector3(-15.8, 5.2, -5.8), new THREE.Vector3(-7.6, 5.3, -6.8)],
+    [new THREE.Vector3(19.6, 5.2, -5.8), new THREE.Vector3(7.6, 5.3, -6.8)],
+    [new THREE.Vector3(-15.8, 5.2, 5.8), new THREE.Vector3(-7.6, 5.3, 6.6)],
+    [new THREE.Vector3(19.6, 5.2, 5.8), new THREE.Vector3(7.6, 5.3, 6.6)],
+    // Crisscrossing overhead lanterns along Phố Cổ North Avenue (straight from reference streetscape!)
+    [new THREE.Vector3(-6.8, 5.4, -21.5), new THREE.Vector3(6.8, 5.4, -21.5)],
+    [new THREE.Vector3(-6.8, 5.4, -25.8), new THREE.Vector3(6.8, 5.4, -25.8)],
+    [new THREE.Vector3(-6.8, 5.4, -30.2), new THREE.Vector3(6.8, 5.4, -30.2)],
+    // Overhead lanterns across West & East Guild Streets
+    [new THREE.Vector3(-16.2, 5.2, 0.2), new THREE.Vector3(-10.5, 5.2, 3.2)],
+    [new THREE.Vector3(19.8, 5.2, 0.2), new THREE.Vector3(12.2, 5.2, 3.2)],
   ];
   const cableMat = new THREE.LineBasicMaterial({ color: 0xffd77d, transparent: true, opacity: 0.62 });
   festoonSpans.forEach(([pA, pB], sIdx) => {
     const mid = pA.clone().lerp(pB, 0.5);
-    mid.y -= 0.72;
+    mid.y -= 0.78;
     const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
     villageGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(12)), cableMat));
 
-    [0.25, 0.5, 0.75].forEach((u, k) => {
+    [0.2, 0.5, 0.8].forEach((u, k) => {
       const lp = new THREE.Group();
       lp.position.copy(curve.getPoint(u));
-      const lan = buildLantern(
-        (sIdx + k) % 2 === 0 ? silkCrimsonTex : silkAmberTex,
-        warmGlowTex,
-        celGradientMap,
-        inkMat,
-        0.42,
-      );
-      lan.position.y = -0.32;
-      lp.add(lan);
+      if (k === 1) {
+        // Center glowing pink-red 3D Lotus Lantern just like the reference painting!
+        const lotus = buildOverheadLotusLantern(0.62);
+        lotus.position.y = -0.28;
+        lp.add(lotus);
+      } else {
+        const lan = buildLantern(
+          (sIdx + k) % 2 === 0 ? silkCrimsonTex : silkAmberTex,
+          warmGlowTex,
+          celGradientMap,
+          inkMat,
+          0.44,
+        );
+        lan.position.y = -0.32;
+        lp.add(lan);
+      }
       villageGroup.add(lp);
     });
   });
@@ -1757,32 +2145,31 @@ export function buildAnimeTetVillage({
   const signAmThucTex = createShopSignTexture('CHÈ PHỐ CỔ', 'ẨM THỰC ĐÊM XUÂN');
   disposeTextures.push(signBauCuaTex, signLixiTex, signAmThucTex);
 
+  // 16 Authentic Hanoi Guild Townhouses framing Phố Đêm Bờ Nam (streetIdx 20..35 -> completing all 36 Phố Phường!)
   const southHouseSpecs: (HouseOptions & { x: number; z: number; rotY: number })[] = [
-    // Waterfront Row facing the moonlit river (North)
-    { x: -35.5, z: 42.0, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3, hasShopBench: true },
-    { x: -24.5, z: 42.0, rotY: Math.PI, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'ivory', signTex: signAmThucTex, lanternCount: 3 },
-    { x: 26.5, z: 42.0, rotY: Math.PI, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'terracotta', signTex: signBauCuaTex, lanternCount: 3, hasShopBench: true },
-    { x: 37.0, z: 42.0, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
-    // East Boulevard Row (facing West into Sới Bầu Cua & Festival Plaza)
-    { x: 39.5, z: 52.0, rotY: -Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'ivory', lanternCount: 4, hasShopBench: true },
-    { x: 39.5, z: 62.5, rotY: -Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'terracotta', lanternCount: 4 },
-    // West Boulevard Row (facing East into Trạm Lì Xì & Vườn Đèn Lồng)
-    { x: -39.5, z: 52.0, rotY: Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'terracotta', signTex: signLixiTex, lanternCount: 4, hasShopBench: true },
-    { x: -39.5, z: 62.5, rotY: Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 4 },
-    // Deep South Row flanking Sân Khấu Múa Lân (facing North)
-    { x: -25.5, z: 67.5, rotY: Math.PI, width: 7.6, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
-    { x: -14.8, z: 67.5, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
-    { x: 14.8, z: 67.5, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
-    { x: 25.5, z: 67.5, rotY: Math.PI, width: 7.6, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
+    // Waterfront Row facing the moonlit river (Hàng Nón · Hàng Thiếc · Hàng Bồ · Hàng Đồng · Hàng Hòm · Hàng Lọng)
+    { x: -36.5, z: 42.4, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 20, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    { x: -29.2, z: 42.4, rotY: Math.PI, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 21, awningVariant: 'teal', hasFlag: true, lanternCount: 3 },
+    { x: -21.8, z: 42.4, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 22, awningVariant: 'ochre', hasFlag: true, signTex: signAmThucTex, lanternCount: 3, sidewalkProp: 'food-cart' },
+    { x: 23.4, z: 42.4, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 23, awningVariant: 'crimson', hasFlag: true, signTex: signBauCuaTex, lanternCount: 3, sidewalkProp: 'food-cart' },
+    { x: 30.8, z: 42.4, rotY: Math.PI, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 24, awningVariant: 'teal', hasFlag: true, lanternCount: 3 },
+    { x: 38.0, z: 42.4, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 25, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    // East Boulevard Row (Hàng Phèn · Hàng Bè · Hàng Gà)
+    { x: 40.0, z: 48.2, rotY: -Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 26, awningVariant: 'ochre', hasFlag: true, lanternCount: 3, sidewalkProp: 'tea-bench' },
+    { x: 40.0, z: 55.6, rotY: -Math.PI / 2, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 27, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    { x: 40.0, z: 63.0, rotY: -Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 28, awningVariant: 'teal', hasFlag: true, lanternCount: 3 },
+    // West Boulevard Row (Hàng Cá · Hàng Dầu · Hàng Chai)
+    { x: -40.0, z: 48.2, rotY: Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 29, awningVariant: 'crimson', hasFlag: true, signTex: signLixiTex, lanternCount: 3, sidewalkProp: 'calligraphy' },
+    { x: -40.0, z: 55.6, rotY: Math.PI / 2, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 30, awningVariant: 'teal', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'food-cart' },
+    { x: -40.0, z: 63.0, rotY: Math.PI / 2, width: 6.8, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 31, awningVariant: 'ochre', hasFlag: true, lanternCount: 3 },
+    // Deep South Row flanking Sân Khấu Múa Lân (Hàng Đậu · Hàng Than · Hàng Mành · Thuốc Bắc)
+    { x: -27.6, z: 67.8, rotY: Math.PI, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 32, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
+    { x: -19.8, z: 67.8, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ochre', streetIdx: 33, awningVariant: 'teal', hasFlag: true, lanternCount: 3, sidewalkProp: 'calligraphy' },
+    { x: 19.8, z: 67.8, rotY: Math.PI, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'terracotta', streetIdx: 34, awningVariant: 'ochre', hasFlag: true, lanternCount: 3, sidewalkProp: 'tea-bench' },
+    { x: 27.6, z: 67.8, rotY: Math.PI, width: 7.2, depth: 4.8, stories: 2, wallVariant: 'ivory', streetIdx: 35, awningVariant: 'crimson', hasFlag: true, hasTetBanner: true, lanternCount: 3, sidewalkProp: 'flower-stall' },
   ];
 
-  southHouseSpecs.forEach((cfg) => {
-    const h = buildAncientHouse(cfg);
-    h.position.set(cfg.x, 0, cfg.z);
-    h.rotation.y = cfg.rotY;
-    villageGroup.add(h);
-    addBoxCollider(cfg.x, cfg.z, cfg.width + 0.5, cfg.depth + 0.8, cfg.rotY);
-  });
+  southHouseSpecs.forEach(placeGuildHouse);
 
   // --- A. Sới Bầu Cua Tôm Cá Pavilion (Southeast x = 25.5, z = 51.0) ---
   const bauCuaGroup = new THREE.Group();
@@ -2053,15 +2440,21 @@ export function buildAnimeTetVillage({
       const pt = curve.getPoint(u);
       const lp = new THREE.Group();
       lp.position.copy(pt);
-      const lan = buildLantern(
-        (sIdx + k) % 2 === 0 ? silkCrimsonTex : silkAmberTex,
-        warmGlowTex,
-        celGradientMap,
-        inkMat,
-        0.44,
-      );
-      lan.position.y = -0.34;
-      lp.add(lan);
+      if ((sIdx + k) % 3 === 1) {
+        const lotus = buildOverheadLotusLantern(0.6);
+        lotus.position.y = -0.28;
+        lp.add(lotus);
+      } else {
+        const lan = buildLantern(
+          (sIdx + k) % 2 === 0 ? silkCrimsonTex : silkAmberTex,
+          warmGlowTex,
+          celGradientMap,
+          inkMat,
+          0.44,
+        );
+        lan.position.y = -0.34;
+        lp.add(lan);
+      }
       villageGroup.add(lp);
     });
   });
@@ -2513,9 +2906,31 @@ export function buildAnimeTetVillage({
   addCircleCollider(-7.6, 6.6, 0.55);
   addCircleCollider(7.6, 6.6, 0.55);
 
+  // Single-draw-call warm golden fairy-light bulb cloud lining all 36 Phố Phường eaves & awnings!
+  if (fairyLightPositions.length >= 3) {
+    const fairyGeo = new THREE.BufferGeometry();
+    fairyGeo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(fairyLightPositions), 3),
+    );
+    const fairyMat = new THREE.PointsMaterial({
+      map: warmGlowTex,
+      color: 0xffe296,
+      size: 0.72,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const fairyPts = new THREE.Points(fairyGeo, fairyMat);
+    fairyPts.frustumCulled = false;
+    villageGroup.add(fairyPts);
+  }
+
   // =========================================================================
-  // 13. PERFORMANCE BATCHING PASS: Collapse ~3,500 static meshes & 180+ lantern
-  //     glow sprites into ~25 merged WebGL draw calls for smooth 60fps on mobile!
+  // 13. PERFORMANCE BATCHING PASS: Collapse ~5,000 static meshes & 220+ lantern
+  //     glow sprites across all 36 Phố Phường into ~32 merged WebGL draw calls!
   // =========================================================================
   const excludedFromBatch: THREE.Object3D[] = [
     ...walkableMeshes,
@@ -2523,6 +2938,7 @@ export function buildAnimeTetVillage({
     ...swayFoliage.map((s) => s.obj),
     ...boats.map((b) => b.group),
     ...riverLanterns.map((r) => r.group),
+    ...steamPuffs.map((s) => s.sprite),
     pagodaGlow,
     ...(animatedLionHead ? [animatedLionHead] : []),
   ];

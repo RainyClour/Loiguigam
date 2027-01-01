@@ -1236,66 +1236,60 @@ export function createDoorCoupletTexture(side: 'left' | 'right'): THREE.CanvasTe
   return tex;
 }
 
-/** Warm twilight Hội An avenue flagstone runner texture with crisp light-stone curb borders */
+/** Warm Hanoi Old Quarter street texture with block-tiled sidewalks, lantern sheen & scattered Tet confetti/petals */
 export function createStreetBoulevardTexture(): THREE.CanvasTexture {
   const [c, ctx] = createCanvas(256, 256);
-  // Warm golden-earth mortar bed so streets stand out cleanly against cooler twilight courtyard stone
-  ctx.fillStyle = '#4a3a52';
+  // Warm twilight-taupe lantern-lit Hanoi asphalt/stone carriageway
+  const roadGrad = ctx.createLinearGradient(0, 0, 256, 0);
+  roadGrad.addColorStop(0, '#6a5b70');
+  roadGrad.addColorStop(0.22, '#7d6874');
+  roadGrad.addColorStop(0.5, '#92797e');
+  roadGrad.addColorStop(0.78, '#7d6874');
+  roadGrad.addColorStop(1, '#6a5b70');
+  ctx.fillStyle = roadGrad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Crisp light-cream carved sandstone curb edges on left & right sides
-  ctx.fillStyle = '#b9a8c9';
-  ctx.fillRect(0, 0, 24, 256);
-  ctx.fillRect(232, 0, 24, 256);
-  ctx.fillStyle = '#e2d4ec';
-  ctx.fillRect(3, 0, 6, 256);
-  ctx.fillRect(247, 0, 6, 256);
-  // Curb joint notches
+  // Subtle weathered stone pavement texture across road center
+  for (let i = 0; i < 65; i += 1) {
+    const px = 34 + ((i * 53) % 188);
+    const py = (i * 41) % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 174, 0.08)' : 'rgba(32, 22, 48, 0.1)';
+    ctx.fillRect(px, py, 14 + (i % 12), 4 + (i % 5));
+  }
+
+  // Crisp light-sandstone tiled sidewalks (vỉa hè lát gạch block) along both street edges
+  ctx.fillStyle = '#c4b4c6';
+  ctx.fillRect(0, 0, 30, 256);
+  ctx.fillRect(226, 0, 30, 256);
+  ctx.fillStyle = '#e4d6e0';
+  ctx.fillRect(22, 0, 7, 256);
+  ctx.fillRect(227, 0, 7, 256);
   ctx.fillStyle = '#241a38';
-  ctx.fillRect(24, 0, 4, 256);
-  ctx.fillRect(228, 0, 4, 256);
-  for (let y = 0; y < 256; y += 64) {
-    ctx.fillRect(0, y, 24, 3);
-    ctx.fillRect(232, y, 24, 3);
+  ctx.fillRect(29, 0, 3, 256);
+  ctx.fillRect(224, 0, 3, 256);
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillRect(0, y, 30, 2);
+    ctx.fillRect(226, y, 30, 2);
+    ctx.fillStyle = 'rgba(255, 236, 198, 0.22)';
+    ctx.fillRect(4, y + 4, 16, 10);
+    ctx.fillRect(236, y + 4, 16, 10);
+    ctx.fillStyle = '#241a38';
   }
 
-  // Warm ochre-sandstone flagstone pavers with lantern-lit top highlights
-  const rows = 4;
-  const rh = 256 / rows;
-  for (let r = 0; r < rows; r += 1) {
-    const y = r * rh;
-    const cols = 3;
-    const cw = 200 / cols;
-    const rowOffset = r % 2 === 0 ? 0 : cw * 0.35;
-    for (let col = -1; col <= cols; col += 1) {
-      const rawX = 28 + col * cw + rowOffset;
-      const x0 = Math.max(28, rawX);
-      const x1 = Math.min(228, rawX + cw);
-      if (x1 - x0 < 10) continue;
-
-      const tone = (r + col + 4) % 3;
-      ctx.fillStyle = tone === 0 ? '#8c748e' : tone === 1 ? '#7d6684' : '#967c92';
-      ctx.beginPath();
-      ctx.roundRect(x0 + 2, y + 3, x1 - x0 - 4, rh - 6, 4);
-      ctx.fill();
-
-      // Warm golden lantern sheen across upper bevel
-      ctx.fillStyle = 'rgba(255, 228, 174, 0.24)';
-      ctx.fillRect(x0 + 5, y + 5, Math.max(4, x1 - x0 - 12), 5);
-
-      ctx.strokeStyle = '#241936';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-    }
+  // Scattered festive Tet red/gold/pink flower petals & firecracker confetti along the street!
+  const confettiColors = ['#ffd95c', '#f24b42', '#ff8fb8', '#ffe89e', '#6cd8b4'];
+  for (let i = 0; i < 42; i += 1) {
+    const cx = 36 + ((i * 37 + 19) % 184);
+    const cy = (i * 29 + 11) % 256;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((i * 0.7) % Math.PI);
+    ctx.fillStyle = confettiColors[i % confettiColors.length];
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(-3.5, -1.8, 7, 3.6);
+    ctx.restore();
   }
-
-  // Subtle decorative golden center stepping-stone runner line
-  ctx.fillStyle = 'rgba(255, 214, 138, 0.26)';
-  for (let r = 0; r < rows; r += 1) {
-    ctx.beginPath();
-    ctx.roundRect(114, r * rh + 12, 28, rh - 24, 6);
-    ctx.fill();
-  }
+  ctx.globalAlpha = 1;
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -1304,4 +1298,237 @@ export function createStreetBoulevardTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/** All 36 classic Hanoi Old Quarter Guild Streets (36 Phố Phường Hà Nội) */
+export const THIRTY_SIX_STREETS: readonly string[] = [
+  'HÀNG MÃ',
+  'HÀNG ĐÀO',
+  'HÀNG BẠC',
+  'HÀNG NGANG',
+  'HÀNG LƯỢC',
+  'HÀNG BUỒM',
+  'HÀNG TRỐNG',
+  'HÀNG GAI',
+  'HÀNG BÔNG',
+  'HÀNG ĐƯỜNG',
+  'HÀNG TRE',
+  'HÀNG QUẠT',
+  'HÀNG CHIẾU',
+  'HÀNG KHAY',
+  'HÀNG ĐIẾU',
+  'HÀNG VẢI',
+  'HÀNG CÂN',
+  'HÀNG GIẦY',
+  'HÀNG MẮM',
+  'HÀNG MUỐI',
+  'HÀNG NÓN',
+  'HÀNG THIẾC',
+  'HÀNG BỒ',
+  'HÀNG ĐỒNG',
+  'HÀNG HÒM',
+  'HÀNG LỌNG',
+  'HÀNG PHÈN',
+  'HÀNG BÈ',
+  'HÀNG GÀ',
+  'HÀNG CÁ',
+  'HÀNG DẦU',
+  'HÀNG CHAI',
+  'HÀNG ĐẬU',
+  'HÀNG THAN',
+  'HÀNG MÀNH',
+  'THUỐC BẮC',
+] as const;
+
+/**
+ * Single 6×6 Texture Atlas holding ALL 36 iconic Hanoi cobalt-blue enamel street plaques
+ * so all 36 street signs share 1 texture & merge into 1 single WebGL draw call!
+ */
+export function create36PhoPhuongAtlasTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(1024, 1024);
+  const cellW = 1024 / 6;
+  const cellH = 1024 / 6;
+
+  for (let i = 0; i < 36; i += 1) {
+    const col = i % 6;
+    const row = Math.floor(i / 6);
+    const x = col * cellW;
+    const y = row * cellH;
+    const name = THIRTY_SIX_STREETS[i];
+
+    // Iconic Hanoi Old Quarter cobalt-blue enamel sign plate
+    ctx.fillStyle = '#18428c';
+    ctx.fillRect(x, y, cellW, cellH);
+
+    // Crisp white enamel outer border + inner trim
+    ctx.strokeStyle = '#f8f5ec';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(x + 8, y + 18, cellW - 16, cellH - 36);
+
+    ctx.strokeStyle = 'rgba(255, 224, 148, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 14, y + 24, cellW - 28, cellH - 48);
+
+    // Header "PHỐ" + bold street guild name
+    ctx.fillStyle = '#ffe59c';
+    ctx.font = 'bold 18px "Be Vietnam Pro", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PHỐ CỔ HÀ NỘI', x + cellW * 0.5, y + cellH * 0.34);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 26px "Be Vietnam Pro", sans-serif';
+    ctx.fillText(name, x + cellW * 0.5, y + cellH * 0.62, cellW - 34);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Crisp Vietnamese Red Flag with 5-point Golden Star (Cờ Đỏ Sao Vàng) for 2nd-floor balconies */
+export function createVietnamFlagTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 176);
+  // Rich crimson flag cloth with subtle silk wave shading
+  const grad = ctx.createLinearGradient(0, 0, 256, 176);
+  grad.addColorStop(0, '#e32620');
+  grad.addColorStop(0.45, '#c91c18');
+  grad.addColorStop(0.72, '#e62d26');
+  grad.addColorStop(1, '#b51814');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 176);
+
+  // Subtle fabric fold shadows
+  ctx.fillStyle = 'rgba(28, 8, 12, 0.16)';
+  ctx.fillRect(62, 0, 22, 176);
+  ctx.fillRect(166, 0, 20, 176);
+
+  // Centered 5-pointed golden star
+  const cx = 128;
+  const cy = 88;
+  const outerR = 46;
+  const innerR = 18.5;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const px = cx + Math.cos(ang) * r;
+    const py = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffe033';
+  ctx.fill();
+  ctx.strokeStyle = '#c48a10';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Crisp anime edge outline
+  ctx.strokeStyle = '#241218';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(2.5, 2.5, 251, 171);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Colorful Hanoi Old Quarter cloth shopfront awning with subtle stripes & scalloped valance */
+export function createShopAwningTexture(
+  variant: 'crimson' | 'teal' | 'ochre' = 'crimson',
+): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(256, 128);
+  const palettes = {
+    crimson: { a: '#b83c2e', b: '#942b21', trim: '#ffd67a' },
+    teal: { a: '#2b6e68', b: '#1e524e', trim: '#e6d8b5' },
+    ochre: { a: '#c4832c', b: '#9c631c', trim: '#fff0c4' },
+  };
+  const pal = palettes[variant];
+
+  const stripes = 8;
+  const sw = 256 / stripes;
+  for (let i = 0; i < stripes; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? pal.a : pal.b;
+    ctx.fillRect(i * sw, 0, sw, 114);
+  }
+
+  // Warm lantern under-glow gradient near lower awning lip
+  const glow = ctx.createLinearGradient(0, 56, 0, 114);
+  glow.addColorStop(0, 'rgba(255, 214, 130, 0)');
+  glow.addColorStop(1, 'rgba(255, 214, 130, 0.28)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 56, 256, 58);
+
+  // Scalloped lower trim band
+  ctx.fillStyle = pal.trim;
+  ctx.fillRect(0, 112, 256, 16);
+  ctx.strokeStyle = '#1b1428';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 112);
+  ctx.lineTo(256, 112);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Festive red horizontal doorway banner ("CHÚC MỪNG NĂM MỚI") straight from reference streetscape */
+export function createTetBannerTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(512, 112);
+  const grad = ctx.createLinearGradient(0, 0, 512, 0);
+  grad.addColorStop(0, '#9e1919');
+  grad.addColorStop(0.5, '#d92b24');
+  grad.addColorStop(1, '#9e1919');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 112);
+
+  // Double gold ceremonial border
+  ctx.strokeStyle = '#ffd970';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(8, 8, 496, 96);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(16, 16, 480, 80);
+
+  ctx.fillStyle = '#fff1b8';
+  ctx.font = '900 38px "Be Vietnam Pro", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CHÚC MỪNG NĂM MỚI', 256, 58);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Iconic Hanoi Old Quarter forest-green wooden louvered shutters (cửa chớp xanh lá) */
+export function createGreenShutterTexture(): THREE.CanvasTexture {
+  const [c, ctx] = createCanvas(128, 256);
+  ctx.fillStyle = '#2d5c46';
+  ctx.fillRect(0, 0, 128, 256);
+
+  // Outer wooden frame
+  ctx.strokeStyle = '#183328';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, 118, 246);
+
+  // Horizontal louvered slats
+  for (let y = 18; y < 238; y += 14) {
+    ctx.fillStyle = '#3f7a5d';
+    ctx.fillRect(14, y, 100, 7);
+    ctx.fillStyle = '#1a382b';
+    ctx.fillRect(14, y + 7, 100, 3);
+  }
+
+  // Center horizontal rail
+  ctx.fillStyle = '#244d3a';
+  ctx.fillRect(10, 120, 108, 16);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 
