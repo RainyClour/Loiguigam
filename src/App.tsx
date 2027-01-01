@@ -46,6 +46,9 @@ import {
   Drum,
   Gift,
   PartyPopper,
+  ArrowLeft,
+  Send,
+  Waves,
 } from 'lucide-react';
 import {
   auth,
@@ -95,6 +98,13 @@ import {
   TetActivitiesModal,
   type TetActivityModalMode,
 } from './components/TetActivitiesModal';
+
+const BRIDGE_LANTERN_COLORS = [
+  { id: 'gold', label: 'Vàng', hex: '#ffd166' },
+  { id: 'pink', label: 'Hồng', hex: '#ff8fb8' },
+  { id: 'crimson', label: 'Đỏ', hex: '#eb4b42' },
+  { id: 'jade', label: 'Ngọc', hex: '#5eead4' },
+] as const;
 
 function toMillis(ts: unknown): number {
   if (!ts) return Date.now();
@@ -150,6 +160,12 @@ export const App: React.FC = () => {
   const [fortuneOpen, setFortuneOpen] = useState(false);
   const [activityModal, setActivityModal] = useState<TetActivityModalMode>(null);
   const [activityLocationName, setActivityLocationName] = useState<string>('');
+  const [lanternReturnSpotId, setLanternReturnSpotId] = useState<string>('wooden-bridge');
+  const [bridgeLanternKind, setBridgeLanternKind] = useState<'sky' | 'river'>('sky');
+  const [bridgeLanternColor, setBridgeLanternColor] = useState<string>(BRIDGE_LANTERN_COLORS[0].hex);
+  const [bridgeLanternNote, setBridgeLanternNote] = useState<string>('');
+  const [bridgeLanternCount, setBridgeLanternCount] = useState<number>(0);
+  const [bridgePanelOpen, setBridgePanelOpen] = useState<boolean>(true);
   const [dismissedPromptZoneId, setDismissedPromptZoneId] = useState<string | null>(
     STREET_VIEWPOINTS[0].id,
   );
@@ -774,6 +790,29 @@ export const App: React.FC = () => {
     return STREET_VIEWPOINTS.find((v) => v.id === nearbyViewpointId) || null;
   }, [nearbyViewpointId]);
 
+  const handleExitLanternBridge = useCallback(() => {
+    setScene('cay-neu');
+    setViewMode('street');
+    setActiveViewpointId(lanternReturnSpotId);
+    setDismissedPromptZoneId(lanternReturnSpotId);
+    window.setTimeout(() => {
+      canvasRef.current?.goToViewpoint(lanternReturnSpotId);
+    }, 60);
+    showToast('Đã quay lại dạo phố cổ.');
+  }, [lanternReturnSpotId, showToast]);
+
+  const handleReleaseFromBridge = useCallback(() => {
+    const cleanNote = bridgeLanternNote.trim();
+    canvasRef.current?.releaseBridgeLantern(bridgeLanternKind, bridgeLanternColor, cleanNote);
+    setBridgeLanternCount((c) => c + 1);
+    setBridgeLanternNote('');
+    showToast(
+      bridgeLanternKind === 'sky'
+        ? 'Chiếc đèn trời từ Chùa Cầu đang mang lời nguyện bay lên dưới ánh trăng!'
+        : 'Chiếc hoa đăng vừa được thả xuống Sông Hoài lung linh!',
+    );
+  }, [bridgeLanternKind, bridgeLanternColor, bridgeLanternNote, showToast]);
+
   const handleOpenActivityByType = useCallback(
     (type: ZoneActivityType, locationLabel?: string) => {
       setActivityLocationName(locationLabel || '');
@@ -783,9 +822,16 @@ export const App: React.FC = () => {
           setComposerError(null);
           setComposerOpen(true);
           break;
-        case 'lantern':
-          setActivityModal('lantern');
+        case 'lantern': {
+          const spotId = currentZoneVp?.id || activeViewpointId || 'wooden-bridge';
+          setLanternReturnSpotId(spotId);
+          setAutoTour(false);
+          setNavMenuOpen(false);
+          setBridgePanelOpen(true);
+          setScene('den-long');
+          showToast('Đã bước lên Chùa Cầu Đêm Hoa Đăng! Chọn loại đèn rồi thả ngay nhé.');
           break;
+        }
         case 'fortune':
           setFortuneOpen(true);
           break;
@@ -815,7 +861,7 @@ export const App: React.FC = () => {
           break;
       }
     },
-    [],
+    [currentZoneVp?.id, activeViewpointId, showToast],
   );
 
   const renderZoneActivityIcon = (type: ZoneActivityType) => {
@@ -915,7 +961,7 @@ export const App: React.FC = () => {
                         ? viewMode === 'street'
                           ? currentZoneVp?.shortLabel || 'Đang dạo phố cổ'
                           : 'Toàn Cảnh 360°'
-                        : 'Đèn Lồng 3D'}
+                        : 'Chùa Cầu Hoa Đăng'}
                     </span>
                     <span className="hud-dropdown-count">{wishes.length} ước</span>
                     <ChevronDown
@@ -924,7 +970,7 @@ export const App: React.FC = () => {
                     />
                   </button>
 
-                  {scene === 'cay-neu' && (
+                  {scene === 'cay-neu' ? (
                     <button
                       type="button"
                       id="btn-quick-panorama"
@@ -941,6 +987,17 @@ export const App: React.FC = () => {
                     >
                       {viewMode === 'street' ? <Globe size={14} /> : <Compass size={14} />}
                       <span>{viewMode === 'street' ? 'Toàn cảnh' : 'Xem phố'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      id="btn-exit-lantern-bridge"
+                      className="hud-back-village-pill"
+                      onClick={handleExitLanternBridge}
+                      title="Quay lại dạo phố cổ tại vị trí cầu"
+                    >
+                      <ArrowLeft size={14} />
+                      <span>Quay lại Phố Cổ</span>
                     </button>
                   )}
                 </div>
@@ -1204,7 +1261,117 @@ export const App: React.FC = () => {
                   setAutoTour(false);
                   setViewMode((prev) => (prev === 'street' ? 'orbit' : 'street'));
                 }}
+                onExitLanternBridge={handleExitLanternBridge}
               />
+            )}
+
+            {/* Collapsible 3D Bridge Lantern Release Dock (only visible inside Chùa Cầu Đêm Hoa Đăng) */}
+            {!hideHud && scene === 'den-long' && (
+              <aside
+                className={`bridge-lantern-dock ${bridgePanelOpen ? 'open' : 'collapsed'}`}
+                aria-label="Bảng thả đèn lồng trên Chùa Cầu"
+              >
+                <button
+                  type="button"
+                  className="bld-header"
+                  onClick={() => setBridgePanelOpen((prev) => !prev)}
+                  aria-expanded={bridgePanelOpen}
+                >
+                  <span className="bld-header-left">
+                    <Lamp size={15} />
+                    <span>Thả Đèn Trên Cầu</span>
+                    {bridgeLanternCount > 0 && (
+                      <span className="bld-count-badge">+{bridgeLanternCount}</span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className={`hud-dropdown-chevron ${bridgePanelOpen ? 'rotated' : ''}`}
+                  />
+                </button>
+
+                {bridgePanelOpen && (
+                  <div className="bld-body">
+                    <div className="bld-kind-tabs" role="group" aria-label="Chọn kiểu đèn">
+                      <button
+                        type="button"
+                        className={`bld-kind-btn ${bridgeLanternKind === 'sky' ? 'active' : ''}`}
+                        onClick={() => setBridgeLanternKind('sky')}
+                      >
+                        <Lamp size={13} />
+                        <span>Đèn Trời Bay</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`bld-kind-btn ${bridgeLanternKind === 'river' ? 'active' : ''}`}
+                        onClick={() => setBridgeLanternKind('river')}
+                      >
+                        <Waves size={13} />
+                        <span>Hoa Đăng Sông</span>
+                      </button>
+                    </div>
+
+                    <div className="bld-colors-row" role="group" aria-label="Chọn màu đèn">
+                      {BRIDGE_LANTERN_COLORS.map((col) => (
+                        <button
+                          key={col.id}
+                          type="button"
+                          className={`bld-color-btn ${bridgeLanternColor === col.hex ? 'active' : ''}`}
+                          onClick={() => setBridgeLanternColor(col.hex)}
+                        >
+                          <span
+                            className="bld-color-dot"
+                            style={{ background: col.hex, color: col.hex }}
+                          />
+                          <span>{col.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <input
+                      type="text"
+                      className="bld-note-input"
+                      maxLength={40}
+                      placeholder="Viết lời nguyện ngắn lên đèn (tùy chọn)..."
+                      value={bridgeLanternNote}
+                      onChange={(e) => setBridgeLanternNote(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleReleaseFromBridge();
+                        }
+                      }}
+                    />
+
+                    <div className="bld-actions-row">
+                      <button
+                        type="button"
+                        id="btn-release-bridge-lantern"
+                        className="bld-launch-btn"
+                        onClick={handleReleaseFromBridge}
+                      >
+                        <Send size={14} />
+                        <span>
+                          {bridgeLanternKind === 'sky' ? 'Thắp & Thả Đèn Trời' : 'Thả Hoa Đăng'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="bld-save-wish-btn"
+                        onClick={() => {
+                          setEditingWish(null);
+                          setComposerError(null);
+                          setComposerOpen(true);
+                        }}
+                        title="Gửi lời chúc lưu vĩnh viễn thành đèn ước nguyện SSC"
+                      >
+                        <Sparkles size={13} />
+                        <span>Lưu SSC</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </aside>
             )}
 
             {/* Round Analog Virtual Joystick (Always kept visible even when hiding HUD so user can keep exploring!) */}
@@ -1294,7 +1461,13 @@ export const App: React.FC = () => {
                       type="button"
                       id={navId}
                       className={`scene-pill ${active ? 'active' : ''}`}
-                      onClick={() => setScene(id)}
+                      onClick={() => {
+                        if (id === 'cay-neu' && scene === 'den-long') {
+                          handleExitLanternBridge();
+                        } else {
+                          setScene(id);
+                        }
+                      }}
                     >
                       {active && (
                         <motion.span

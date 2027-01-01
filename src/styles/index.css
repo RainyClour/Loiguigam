@@ -6386,5 +6386,253 @@ html.force-landscape body {
   opacity: 0.92;
 }
 
+/* =========================================================================
+   BRIDGE LANTERN SANCTUARY DOCK (Thả Đèn Lồng Trên Chùa Cầu 3D)
+   ========================================================================= */
+.hud-back-village-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 214, 122, 0.56);
+  background: linear-gradient(135deg, rgba(188, 38, 34, 0.9), rgba(118, 22, 26, 0.92));
+  color: #fff6df;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgba(10, 6, 26, 0.45);
+  backdrop-filter: blur(12px);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+
+.hud-back-village-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(220, 66, 48, 0.4);
+}
+
+.bridge-lantern-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 86px;
+  z-index: 36;
+  width: min(320px, calc(100vw - 24px));
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 216, 132, 0.42);
+  background: linear-gradient(165deg, rgba(22, 16, 48, 0.9), rgba(14, 10, 34, 0.92));
+  box-shadow:
+    0 14px 36px rgba(6, 4, 20, 0.55),
+    inset 0 1px 0 rgba(255, 232, 178, 0.18);
+  backdrop-filter: blur(14px);
+  color: #fff4dd;
+  overflow: hidden;
+}
+
+.bridge-lantern-dock.collapsed {
+  width: auto;
+}
+
+.bld-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 13px;
+  background: rgba(255, 212, 120, 0.08);
+  border: none;
+  border-bottom: 1px solid rgba(255, 216, 132, 0.16);
+  color: #ffe7b0;
+  cursor: pointer;
+}
+
+.bridge-lantern-dock.collapsed .bld-header {
+  border-bottom: none;
+}
+
+.bld-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.bld-count-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 212, 120, 0.2);
+  color: #ffdf8e;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.bld-body {
+  padding: 11px 13px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bld-kind-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bld-kind-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 216, 132, 0.24);
+  background: rgba(255, 245, 224, 0.05);
+  color: #e9d9bc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.bld-kind-btn.active {
+  background: linear-gradient(135deg, rgba(214, 56, 44, 0.45), rgba(154, 30, 26, 0.48));
+  border-color: #ffd978;
+  color: #fff8e6;
+}
+
+.bld-colors-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.bld-color-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 216, 132, 0.2);
+  background: rgba(255, 245, 224, 0.04);
+  color: #f3e4c8;
+  font-size: 0.67rem;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.bld-color-btn.active {
+  border-color: #ffd978;
+  background: rgba(255, 216, 132, 0.16);
+}
+
+.bld-color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.bld-note-input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 216, 132, 0.24);
+  background: rgba(12, 8, 28, 0.68);
+  color: #fff6e0;
+  font-size: 0.76rem;
+  outline: none;
+}
+
+.bld-note-input::placeholder {
+  color: rgba(242, 224, 194, 0.56);
+}
+
+.bld-note-input:focus {
+  border-color: #ffd978;
+}
+
+.bld-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bld-launch-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 226, 146, 0.72);
+  background: linear-gradient(135deg, #d83b2e, #a3201b);
+  color: #fff9e8;
+  font-size: 0.77rem;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(180, 34, 24, 0.36);
+  transition: transform 0.14s ease;
+}
+
+.bld-launch-btn:hover {
+  transform: translateY(-1px);
+}
+
+.bld-save-wish-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 216, 132, 0.34);
+  background: rgba(255, 216, 132, 0.1);
+  color: #ffe39c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .bridge-lantern-dock {
+    right: 10px;
+    bottom: 76px;
+    width: min(296px, calc(100vw - 20px));
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .bridge-lantern-dock {
+    right: 12px;
+    bottom: 64px;
+    width: min(275px, 42vw);
+  }
+
+  .bld-body {
+    padding: 8px 10px 9px;
+    gap: 6px;
+  }
+
+  .bld-note-input {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+}
+
+.app-root.force-landscape .bridge-lantern-dock {
+  right: 12px;
+  bottom: 64px;
+  width: 270px;
+}
+
+.app-root.force-landscape .bld-body {
+  padding: 8px 10px 9px;
+  gap: 6px;
+}
+
 
 

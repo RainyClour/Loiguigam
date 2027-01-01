@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { animate } from 'animejs';
-import { ChevronRight, Globe, Compass, Play, Pause, X, MessageCircle } from 'lucide-react';
+import { ChevronRight, Globe, Compass, Play, Pause, X, MessageCircle, ArrowLeft } from 'lucide-react';
 import { STREET_VIEWPOINTS } from '../three/tetVillage';
 import { type CameraViewMode } from './CayNeu3DScene';
 
@@ -13,6 +13,7 @@ interface GoatGuideProps {
   onToggleAutoTour: () => void;
   onNextSpot: () => void;
   onToggleViewMode: () => void;
+  onExitLanternBridge?: () => void;
 }
 
 const GuideGoatSvg: React.FC<{ className?: string }> = ({ className }) => (
@@ -163,6 +164,7 @@ export const GoatGuide: React.FC<GoatGuideProps> = ({
   onToggleAutoTour,
   onNextSpot,
   onToggleViewMode,
+  onExitLanternBridge,
 }) => {
   const [expanded, setExpanded] = useState(true);
   const avatarRef = useRef<HTMLButtonElement | null>(null);
@@ -182,12 +184,12 @@ export const GoatGuide: React.FC<GoatGuideProps> = ({
 
   let title = 'Bé Dê hướng dẫn viên';
   let line =
-    'Chào bạn! Bạn dùng cụm nút di chuyển bên phải để đi dạo tự do, hoặc bấm "Đi tiếp" để mình dẫn thăm cả 12 góc phố nhé.';
+    'Chào bạn! Bạn dùng cụm nút di chuyển bên phải để đi dạo tự do, hoặc bấm "Đi tiếp" để mình dẫn thăm cả 16 góc phố nhé.';
 
   if (scene === 'den-long') {
-    title = 'Bé Dê · Đêm Đèn Lồng';
+    title = 'Bé Dê · Chùa Cầu Hoa Đăng';
     line =
-      'Tụi mình đang ở giữa sông đèn lồng bay lên trời! Kéo xoay 360° rồi chạm vào từng chiếc đèn để đọc lời chúc của mọi người nha.';
+      'Tụi mình đang đứng trên Chùa Cầu giữa sông Hoài dưới trăng! Bạn chọn thả Đèn Trời hoặc Hoa Đăng ở góc phải, hoặc chạm vào đèn đang bay để đọc lời chúc nha.';
   } else if (viewMode === 'orbit') {
     title = 'Bé Dê · Góc Toàn Cảnh';
     line =
@@ -228,6 +230,20 @@ export const GoatGuide: React.FC<GoatGuideProps> = ({
               </button>
             </div>
             <p className="goat-bubble-text">{line}</p>
+
+            {scene === 'den-long' && onExitLanternBridge && (
+              <div className="goat-bubble-actions">
+                <button
+                  type="button"
+                  className="goat-action-btn primary"
+                  onClick={onExitLanternBridge}
+                  title="Rời Chùa Cầu quay lại dạo phố cổ"
+                >
+                  <ArrowLeft size={13} />
+                  <span>Quay lại Phố Cổ</span>
+                </button>
+              </div>
+            )}
 
             {scene === 'cay-neu' && (
               <div className="goat-bubble-actions">

@@ -27,6 +27,7 @@ import {
   STREET_VIEWPOINTS,
 } from '../three/tetVillage';
 import { buildAnimeTetWildlife } from '../three/tetWildlife';
+import { buildAnimeLanternBridgeScene } from '../three/tetLanternBridge';
 
 export type CameraViewMode = 'street' | 'orbit';
 
@@ -40,6 +41,7 @@ export interface CayNeu3DSceneHandle {
   stepViewpoint: (delta: number) => void;
   setMoveVector: (forward: number, strafe: number) => void;
   releaseRiverLantern: () => void;
+  releaseBridgeLantern: (kind: 'sky' | 'river', colorHex: string, label?: string) => void;
   feedKoi: () => void;
 }
 
@@ -601,6 +603,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       syncSceneVisibility: () => void;
       syncAutoOrbit: () => void;
       releaseRiverLantern: () => void;
+      releaseBridgeLantern: (kind: 'sky' | 'river', colorHex: string, label?: string) => void;
       feedKoi: () => void;
     } | null>(null);
 
@@ -617,6 +620,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         moveInputRef.current.strafe = strafe;
       },
       releaseRiverLantern: () => actionsRef.current?.releaseRiverLantern(),
+      releaseBridgeLantern: (kind, colorHex, label) =>
+        actionsRef.current?.releaseBridgeLantern(kind, colorHex, label),
       feedKoi: () => actionsRef.current?.feedKoi(),
     }));
 
@@ -1751,101 +1756,23 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuPivot.add(wishSlipsGroup);
 
       // =========================================================================
-      // SCENE 2 GROUP: ANIME 360° MOONLIT HỘI AN RIVER + FLOATING 3D SKY LANTERNS
+      // SCENE 2 GROUP: ANIME 3D CHÙA CẦU & SÔNG HOÀI BRIDGE LANTERN SANCTUARY
       // =========================================================================
-      const lanternWorld = new THREE.Group();
+      const lanternBridge = buildAnimeLanternBridgeScene({
+        celGradientMap,
+        inkMat: animeInkMat,
+        silkCrimsonTex,
+        silkAmberTex,
+        warmGlowTex,
+        sparkleTex,
+        maiClusterTex,
+        daoClusterTex,
+      });
+      const lanternWorld = lanternBridge.group;
       lanternWorld.visible = false;
       threeScene.add(lanternWorld);
 
-      // Shimmering twilight-indigo anime reflective river water
-      const waterMat = new THREE.MeshToonMaterial({
-        color: 0x1d234f,
-        gradientMap: celGradientMap,
-      });
-      const waterPlane = new THREE.Mesh(new THREE.CircleGeometry(58, 48), waterMat);
-      waterPlane.rotation.x = -Math.PI / 2;
-      waterPlane.position.y = 0;
-      lanternWorld.add(waterPlane);
-
-      // Stylized anime concentric moonlit ripples on the water
-      const waterRipples: THREE.Mesh[] = [];
-      for (let r = 0; r < 5; r += 1) {
-        const rip = new THREE.Mesh(
-          new THREE.RingGeometry(4 + r * 4.5, 4.16 + r * 4.5, 48),
-          new THREE.MeshBasicMaterial({
-            color: r % 2 === 0 ? 0xffd584 : 0xc6b8ff,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.22,
-          }),
-        );
-        rip.rotation.x = -Math.PI / 2;
-        rip.position.y = 0.02;
-        lanternWorld.add(rip);
-        waterRipples.push(rip);
-      }
-
-      // Warm riverside village horizon lantern glow dots in 360°
-      const townLightCount = 96;
-      const townPositions = new Float32Array(townLightCount * 3);
-      for (let i = 0; i < townLightCount; i += 1) {
-        const a = (i / townLightCount) * Math.PI * 2 + Math.random() * 0.05;
-        const r = 34 + Math.random() * 6;
-        townPositions[i * 3] = Math.cos(a) * r;
-        townPositions[i * 3 + 1] = 0.6 + Math.random() * 1.6;
-        townPositions[i * 3 + 2] = Math.sin(a) * r;
-      }
-      const townGeo = new THREE.BufferGeometry();
-      townGeo.setAttribute('position', new THREE.BufferAttribute(townPositions, 3));
-      const townLights = new THREE.Points(
-        townGeo,
-        new THREE.PointsMaterial({
-          map: warmGlowTex,
-          color: 0xffc462,
-          size: 1.65,
-          transparent: true,
-          opacity: 0.8,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      lanternWorld.add(townLights);
-
-      // Distant ambient background sky lanterns ascending in 360°
-      const ambientSkyLanterns: {
-        sprite: THREE.Sprite;
-        speed: number;
-        phase: number;
-        radius: number;
-        angle: number;
-      }[] = [];
-      for (let i = 0; i < 44; i += 1) {
-        const sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: warmGlowTex,
-            color: i % 2 === 0 ? 0xffcf70 : 0xff9459,
-            transparent: true,
-            opacity: 0.68,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          }),
-        );
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 14 + Math.random() * 20;
-        sp.position.set(Math.cos(angle) * radius, 1 + Math.random() * 20, Math.sin(angle) * radius);
-        const sc = 0.85 + Math.random() * 1.05;
-        sp.scale.set(sc, sc * 1.25, 1);
-        lanternWorld.add(sp);
-        ambientSkyLanterns.push({
-          sprite: sp,
-          speed: 0.35 + Math.random() * 0.45,
-          phase: Math.random() * Math.PI * 2,
-          radius,
-          angle,
-        });
-      }
-
-      // Dynamic Container for Interactive 3D Clickable Sky Lanterns
+      // Dynamic Container for Interactive 3D Clickable Sky Lanterns over the Bridge & River
       const wishLanternsGroup = new THREE.Group();
       lanternWorld.add(wishLanternsGroup);
 
@@ -2158,30 +2085,28 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             });
           });
         } else {
-          // Scene 2: 360° Interactive Floating 3D Anime Sky Lanterns
+          // Scene 2: Interactive 3D Anime Sky Lanterns rising over Sông Hoài in front of Chùa Cầu
           list.forEach((wish, idx) => {
             const seed = hashString(wish.id);
             const seed2 = hashString(`${wish.id}_r`);
-            const angle = (idx / Math.max(list.length, 1)) * Math.PI * 2 + (seed - 0.5) * 0.35;
-            const radius = 4.2 + (idx % 3) * 3.1 + seed2 * 2.2;
-            const startY = 1.8 + ((idx * 1.9 + seed * 10) % 12.5);
+            // Distribute lanterns across the moonlit river channel (x ∈ [-15, 15], z ∈ [-12, 4.5])
+            const spread = list.length > 1 ? idx / (list.length - 1) - 0.5 : 0;
+            const bx = spread * 27 + (seed - 0.5) * 3.6;
+            const bz = -11.5 + ((idx % 4) / 3) * 14.5 + (seed2 - 0.5) * 2.4;
+            const startY = 2.4 + ((idx * 2.1 + seed * 12) % 15.0);
 
             const pivot = new THREE.Group();
-            const basePos = new THREE.Vector3(
-              Math.cos(angle) * radius,
-              startY,
-              Math.sin(angle) * radius,
-            );
+            const basePos = new THREE.Vector3(bx, startY, bz);
             pivot.position.copy(basePos);
 
-            const scale = wish.pinned ? 1.18 : 0.92 + seed * 0.24;
+            const scale = wish.pinned ? 1.24 : 0.94 + seed * 0.24;
             const lTex = createSkyLanternTexture(wish);
-            const bodyGeo = new THREE.CylinderGeometry(0.62, 0.4, 1.24, 16, 1, false);
+            const bodyGeo = new THREE.CylinderGeometry(0.64, 0.4, 1.28, 16, 1, false);
             const bodyMat = new THREE.MeshToonMaterial({
               map: lTex,
               emissiveMap: lTex,
               emissive: new THREE.Color(0xffb44d),
-              emissiveIntensity: 0.92,
+              emissiveIntensity: 0.94,
               gradientMap: celGradientMap,
             });
             const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
@@ -2189,27 +2114,40 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             addInkOutline(bodyMesh, animeInkMat, 1.05, 1.03, 1.05);
             pivot.add(bodyMesh);
 
-            const rimGeo = new THREE.TorusGeometry(0.4, 0.025, 6, 16);
+            const rimGeo = new THREE.TorusGeometry(0.4, 0.026, 6, 16);
             const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
             const rimMesh = new THREE.Mesh(rimGeo, rimMat);
             rimMesh.rotation.x = Math.PI / 2;
-            rimMesh.position.y = -0.6;
+            rimMesh.position.y = -0.62;
             pivot.add(rimMesh);
+
+            const flameMat = new THREE.SpriteMaterial({
+              map: sparkleTex,
+              color: 0xfff5c4,
+              transparent: true,
+              opacity: 0.94,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            });
+            const flame = new THREE.Sprite(flameMat);
+            flame.scale.set(0.88, 0.88, 1);
+            flame.position.y = -0.5;
+            pivot.add(flame);
 
             const haloMat = new THREE.SpriteMaterial({
               map: warmGlowTex,
               color: 0xffc86b,
               transparent: true,
-              opacity: 0.65,
+              opacity: 0.72,
               blending: THREE.AdditiveBlending,
               depthWrite: false,
             });
             const halo = new THREE.Sprite(haloMat);
-            halo.scale.set(2.9, 2.9, 1);
+            halo.scale.set(3.2, 3.2, 1);
             pivot.add(halo);
 
             pivot.scale.setScalar(scale);
-            const rotY = Math.atan2(basePos.x, basePos.z);
+            const rotY = (seed - 0.5) * 0.6;
             pivot.rotation.y = rotY;
             wishLanternsGroup.add(pivot);
 
@@ -2222,9 +2160,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
               baseRotY: rotY,
               isLantern: true,
               driftSpeed: 0.42 + seed * 0.35,
-              driftOffset: seed2 * 14,
+              driftOffset: seed2 * 16,
               baseScale: scale,
-              disposeList: [bodyGeo, bodyMat, lTex, rimGeo, rimMat, haloMat],
+              disposeList: [bodyGeo, bodyMat, lTex, rimGeo, rimMat, flameMat, haloMat],
             });
           });
         }
@@ -2360,7 +2298,25 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
       };
 
+      const getBridgeLanternCameraPose = () => {
+        const narrow = width < 700;
+        return {
+          pos: new THREE.Vector3(0.4, narrow ? 5.8 : 5.1, narrow ? 18.8 : 16.6),
+          target: new THREE.Vector3(0, 4.6, -4.8),
+        };
+      };
+
       const syncViewMode = () => {
+        if (sceneModeRef.current === 'den-long') {
+          syncStreetMarkersVisibility();
+          applyControlProfile(false);
+          controls.minDistance = 8;
+          controls.maxDistance = 38;
+          controls.maxPolarAngle = Math.PI * 0.49;
+          const { pos, target } = getBridgeLanternCameraPose();
+          flyCameraTo(pos, target, 760, ORBIT_FOV);
+          return;
+        }
         const street = isStreetActive();
         syncStreetMarkersVisibility();
         if (street) {
@@ -2420,6 +2376,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           flyCameraTo(controls.target.clone().add(offset), controls.target.clone(), 340);
         },
         resetCamera: () => {
+          if (sceneModeRef.current === 'den-long') {
+            const { pos, target } = getBridgeLanternCameraPose();
+            flyCameraTo(pos, target, 680, ORBIT_FOV);
+            return;
+          }
           if (isStreetActive()) {
             goToViewpoint(activeViewpointRef.current || STREET_VIEWPOINTS[0].id, 680);
             return;
@@ -2483,6 +2444,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         releaseRiverLantern: () => {
           village.spawnUserRiverLantern(isStreetActive() ? camera.position.x : controls.target.x);
           soundscape.playChime(0.18, 3);
+        },
+        releaseBridgeLantern: (kind, colorHex, label) => {
+          lanternBridge.spawnBridgeLantern(kind, colorHex, label);
+          village.spawnUserRiverLantern(0);
+          soundscape.playChime(0.2, kind === 'sky' ? 4 : 3);
         },
         feedKoi: () => {
           village.triggerKoiFeeding();
@@ -2956,18 +2922,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           posAttr.needsUpdate = true;
         }
 
-        // Animate Scene 2 Ambient Sky Lanterns & Moonlit Water Ripples
+        // Animate Scene 2 Chùa Cầu Bridge, Shimmering Moonlit River, Boats, Hoa Đăng & Launched Lanterns
         if (lanternWorld.visible) {
-          ambientSkyLanterns.forEach((al) => {
-            al.sprite.position.y += al.speed * dt;
-            if (al.sprite.position.y > 22) al.sprite.position.y = 0.8;
-            al.sprite.position.x =
-              Math.cos(al.angle) * al.radius + Math.sin(t * 0.5 + al.phase) * 0.6;
-          });
-          waterRipples.forEach((rip, rIdx) => {
-            const pulse = 1 + Math.sin(t * 1.1 + rIdx * 0.9) * 0.045;
-            rip.scale.set(pulse, pulse, 1);
-          });
+          lanternBridge.update(t, dt);
         }
 
         // Animate interactive 3D wish slips or 3D sky lanterns
@@ -2989,10 +2946,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             entry.pivot.rotation.x =
               Math.cos(t * 1.3 + entry.seed * 9) * (isHovered ? 0.015 : 0.06);
           } else {
-            const cycle = (t * entry.driftSpeed + entry.driftOffset) % 13.5;
-            entry.pivot.position.y = 1.4 + cycle;
-            entry.pivot.position.x = entry.basePos.x + Math.sin(t * 0.7 + entry.seed * 10) * 0.45;
-            entry.pivot.position.z = entry.basePos.z + Math.cos(t * 0.6 + entry.seed * 8) * 0.45;
+            const cycle = (t * entry.driftSpeed + entry.driftOffset) % 16.5;
+            entry.pivot.position.y = 2.4 + cycle;
+            entry.pivot.position.x = entry.basePos.x + Math.sin(t * 0.65 + entry.seed * 10) * 0.55;
+            entry.pivot.position.z = entry.basePos.z + Math.cos(t * 0.55 + entry.seed * 8) * 0.45;
             entry.pivot.rotation.y = entry.baseRotY + t * 0.14;
             entry.pivot.rotation.z = Math.sin(t * 1.1 + entry.seed * 6) * 0.05;
           }
@@ -3141,6 +3098,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           maiPetalTex,
           daoPetalTex,
           ...village.disposeTextures,
+          ...lanternBridge.disposeTextures,
         ].forEach((tex) => tex.dispose());
         renderer.dispose();
         container.innerHTML = '';
