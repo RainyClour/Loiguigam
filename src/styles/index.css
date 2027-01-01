@@ -5854,3 +5854,197 @@ html.force-landscape body {
   height: 36px;
 }
 
+/* =========================================================================
+   SLIM TOP ZONE NOTIFICATION (Appears ONLY when stepping onto a yellow ring!)
+   ========================================================================= */
+.zone-top-notice-wrap {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.zone-top-notice-wrap > * {
+  pointer-events: auto;
+}
+
+.zone-top-notice {
+  width: min(90vw, 348px);
+  padding: 8px 11px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(24, 18, 54, 0.9) 0%, rgba(16, 12, 38, 0.93) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.56);
+  box-shadow:
+    0 3px 0 rgba(10, 7, 24, 0.85),
+    0 12px 28px rgba(6, 4, 22, 0.52);
+  backdrop-filter: blur(12px);
+}
+
+.ztn-top-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ztn-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #de3e34, #aa221e);
+  border: 1px solid rgba(255, 232, 168, 0.78);
+  color: #fff7e2;
+}
+
+.ztn-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ztn-title-group strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffe399;
+}
+
+.ztn-district {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: rgba(248, 236, 216, 0.72);
+}
+
+.ztn-close {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 242, 214, 0.1);
+  color: rgba(248, 238, 222, 0.8);
+}
+
+.ztn-close:hover {
+  background: rgba(255, 242, 214, 0.22);
+  color: #fff;
+}
+
+.ztn-desc {
+  margin: 4px 0 7px;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: rgba(248, 238, 222, 0.9);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ztn-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ztn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.ztn-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.ztn-btn.primary {
+  background: linear-gradient(135deg, #e04236 0%, #b62520 100%);
+  border: 1px solid rgba(255, 232, 166, 0.78);
+  color: #fff8e6;
+}
+
+.ztn-btn.secondary {
+  background: rgba(255, 214, 122, 0.18);
+  border: 1px solid rgba(255, 218, 138, 0.5);
+  color: #ffeaad;
+}
+
+.zone-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(28, 21, 62, 0.9), rgba(20, 14, 46, 0.94));
+  border: 1.5px solid rgba(255, 218, 138, 0.62);
+  color: #ffe8a6;
+  font-size: 0.73rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(10, 7, 24, 0.85);
+  backdrop-filter: blur(12px);
+}
+
+.zone-mini-pill:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 760px) {
+  .zone-top-notice-wrap {
+    top: 160px;
+    left: 10px;
+    right: 10px;
+    transform: none;
+    justify-content: flex-start;
+  }
+
+  .zone-top-notice {
+    width: 100%;
+    max-width: 340px;
+    padding: 7px 10px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .zone-top-notice-wrap {
+    top: 56px;
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+
+  .zone-top-notice {
+    width: min(44vw, 290px);
+    padding: 7px 10px;
+  }
+}
+
+.app-root.force-landscape .zone-top-notice-wrap {
+  top: 56px;
+  left: auto;
+  right: 12px;
+  transform: none;
+}
+
+.app-root.force-landscape .zone-top-notice {
+  width: 280px;
+  padding: 7px 10px;
+}
+
+

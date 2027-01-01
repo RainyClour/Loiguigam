@@ -42,6 +42,7 @@ import {
   Fish,
   PenTool,
   Smartphone,
+  X,
 } from 'lucide-react';
 import {
   auth,
@@ -151,8 +152,6 @@ export const App: React.FC = () => {
   const [dismissedPromptZoneId, setDismissedPromptZoneId] = useState<string | null>(
     STREET_VIEWPOINTS[0].id,
   );
-  const [arrivalBannerVp, setArrivalBannerVp] = useState<StreetViewpoint | null>(null);
-  const lastAnnouncedZoneRef = useRef<string | null>(STREET_VIEWPOINTS[0].id);
   const [cssLandscape, setCssLandscape] = useState(false);
   const [isLandscape, setIsLandscape] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : false,
@@ -261,21 +260,14 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Show a compact location arrival banner whenever the user enters a new landmark!
+  // Reset dismissed state as soon as the player steps off a yellow circle so re-entering any spot notifies cleanly!
   useEffect(() => {
-    if (!user || scene !== 'cay-neu') return;
-    const zoneId = nearbyViewpointId || activeViewpointId;
-    if (!zoneId || zoneId === lastAnnouncedZoneRef.current) return;
-    const vp = STREET_VIEWPOINTS.find((v) => v.id === zoneId);
-    if (!vp) return;
-    lastAnnouncedZoneRef.current = zoneId;
-    setDismissedPromptZoneId(null);
-    setArrivalBannerVp(vp);
-    const timer = window.setTimeout(() => {
-      setArrivalBannerVp((curr) => (curr?.id === vp.id ? null : curr));
-    }, 4200);
-    return () => window.clearTimeout(timer);
-  }, [nearbyViewpointId, activeViewpointId, user, scene]);
+    if (!nearbyViewpointId) {
+      setDismissedPromptZoneId(null);
+    } else if (dismissedPromptZoneId && dismissedPromptZoneId !== nearbyViewpointId) {
+      setDismissedPromptZoneId(null);
+    }
+  }, [nearbyViewpointId, dismissedPromptZoneId]);
 
   // Bé Dê Auto-Tour timer: smoothly leads visitor across all 12 spots every 7.5s
   useEffect(() => {
@@ -768,9 +760,9 @@ export const App: React.FC = () => {
   }, []);
 
   const currentZoneVp = useMemo<StreetViewpoint | null>(() => {
-    const id = nearbyViewpointId || activeViewpointId;
-    return STREET_VIEWPOINTS.find((v) => v.id === id) || null;
-  }, [nearbyViewpointId, activeViewpointId]);
+    if (!nearbyViewpointId) return null;
+    return STREET_VIEWPOINTS.find((v) => v.id === nearbyViewpointId) || null;
+  }, [nearbyViewpointId]);
 
   const handleOpenActivityByType = useCallback(
     (type: ZoneActivityType, locationLabel?: string) => {
@@ -810,21 +802,21 @@ export const App: React.FC = () => {
   const renderZoneActivityIcon = (type: ZoneActivityType) => {
     switch (type) {
       case 'wish':
-        return <Sparkles size={15} />;
+        return <Sparkles size={14} />;
       case 'lantern':
-        return <Lamp size={15} />;
+        return <Lamp size={14} />;
       case 'fortune':
-        return <ScrollText size={15} />;
+        return <ScrollText size={14} />;
       case 'xoc-dia':
-        return <Dices size={15} />;
+        return <Dices size={14} />;
       case 'cau-doi':
-        return <PenTool size={15} />;
+        return <PenTool size={14} />;
       case 'koi':
-        return <Fish size={15} />;
+        return <Fish size={14} />;
       case 'music':
-        return <Music size={15} />;
+        return <Music size={14} />;
       case 'fireworks':
-        return <Flame size={15} />;
+        return <Flame size={14} />;
     }
   };
 
@@ -876,36 +868,10 @@ export const App: React.FC = () => {
               onViewpointChange={(id) => {
                 setActiveViewpointId(id);
                 setNearbyViewpointId(id);
+                setDismissedPromptZoneId(null);
               }}
               onNearbyViewpointChange={(id) => setNearbyViewpointId(id)}
             />
-
-            {/* Compact Location Arrival Banner whenever you arrive at a new spot */}
-            <AnimatePresence>
-              {!hideHud && scene === 'cay-neu' && arrivalBannerVp && (
-                <motion.div
-                  key={`arrival-${arrivalBannerVp.id}`}
-                  className="location-arrival-banner"
-                  role="status"
-                  aria-live="polite"
-                  initial={{ opacity: 0, y: -16, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <span className="lab-pin" aria-hidden="true">
-                    <MapPin size={14} />
-                  </span>
-                  <div className="lab-copy">
-                    <div className="lab-title-row">
-                      <strong>{arrivalBannerVp.label}</strong>
-                      <span className="lab-district">{arrivalBannerVp.district}</span>
-                    </div>
-                    <p>{arrivalBannerVp.description}</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             {/* Consolidated Vertical Dropdown Control & 12-Spot Directory (Top-Left) */}
             {!hideHud && (
@@ -1081,6 +1047,7 @@ export const App: React.FC = () => {
                                       setAutoTour(false);
                                       setActiveViewpointId(vp.id);
                                       setNearbyViewpointId(vp.id);
+                                      setDismissedPromptZoneId(null);
                                       canvasRef.current?.goToViewpoint(vp.id);
                                       setNavMenuOpen(false);
                                     }}
@@ -1107,36 +1074,45 @@ export const App: React.FC = () => {
               </aside>
             )}
 
-            {/* Contextual Per-Zone Entry Prompt Card (asks user if they want to enter the zone's activity!) */}
-            {!hideHud && scene === 'cay-neu' && currentZoneVp && (
-              <div className="activity-zone-cta-wrap">
+            {/* Slim Top Zone Notification (ONLY appears when standing ON a yellow ground circle, never blocks center view!) */}
+            {!hideHud && scene === 'cay-neu' && viewMode === 'street' && currentZoneVp && (
+              <div className="zone-top-notice-wrap">
                 <AnimatePresence mode="wait">
-                  {dismissedPromptZoneId !== currentZoneVp.id && viewMode === 'street' ? (
+                  {dismissedPromptZoneId !== currentZoneVp.id ? (
                     <motion.div
-                      key={`prompt-${currentZoneVp.id}`}
-                      className={`zone-entry-prompt type-${currentZoneVp.activityType}`}
+                      key={`notice-${currentZoneVp.id}`}
+                      className={`zone-top-notice type-${currentZoneVp.activityType}`}
                       role="region"
-                      aria-label={`Mời tham gia hoạt động tại ${currentZoneVp.label}`}
-                      initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                      aria-label={`Thông báo địa điểm ${currentZoneVp.label}`}
+                      initial={{ opacity: 0, y: -12, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <div className="zep-head">
-                        <span className="az-icon-wrap" aria-hidden="true">
+                      <div className="ztn-top-row">
+                        <span className="ztn-icon" aria-hidden="true">
                           {renderZoneActivityIcon(currentZoneVp.activityType)}
                         </span>
-                        <div className="zep-head-copy">
+                        <div className="ztn-title-group">
                           <strong>{currentZoneVp.label}</strong>
-                          <span>{currentZoneVp.district}</span>
+                          <span className="ztn-district">{currentZoneVp.district}</span>
                         </div>
+                        <button
+                          type="button"
+                          className="ztn-close"
+                          onClick={() => setDismissedPromptZoneId(currentZoneVp.id)}
+                          aria-label="Thu gọn thông báo địa điểm"
+                          title="Thu gọn"
+                        >
+                          <X size={13} />
+                        </button>
                       </div>
-                      <p className="zep-question">{currentZoneVp.activityPrompt}</p>
-                      <div className="zep-actions">
+                      <p className="ztn-desc">{currentZoneVp.activityPrompt}</p>
+                      <div className="ztn-actions">
                         <button
                           type="button"
                           id="btn-zone-activity"
-                          className="zep-btn primary"
+                          className="ztn-btn primary"
                           onClick={() => {
                             setDismissedPromptZoneId(currentZoneVp.id);
                             handleOpenActivityByType(
@@ -1151,7 +1127,7 @@ export const App: React.FC = () => {
                         {currentZoneVp.secondaryActivity && (
                           <button
                             type="button"
-                            className="zep-btn secondary"
+                            className="ztn-btn secondary"
                             onClick={() => {
                               setDismissedPromptZoneId(currentZoneVp.id);
                               handleOpenActivityByType(
@@ -1164,37 +1140,25 @@ export const App: React.FC = () => {
                             <span>{currentZoneVp.secondaryActivity.label}</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="zep-btn dismiss"
-                          onClick={() => setDismissedPromptZoneId(currentZoneVp.id)}
-                        >
-                          Để sau
-                        </button>
                       </div>
                     </motion.div>
                   ) : (
                     <motion.button
-                      key={`pill-${currentZoneVp.id}`}
+                      key={`mini-pill-${currentZoneVp.id}`}
                       type="button"
                       id="btn-zone-activity"
-                      className={`activity-zone-cta type-${currentZoneVp.activityType}`}
+                      className={`zone-mini-pill type-${currentZoneVp.activityType}`}
                       onClick={() =>
                         handleOpenActivityByType(currentZoneVp.activityType, currentZoneVp.label)
                       }
-                      initial={{ opacity: 0, y: 10, scale: 0.94 }}
+                      initial={{ opacity: 0, y: -8, scale: 0.95 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      title={`Hoạt động tại ${currentZoneVp.label}`}
+                      exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      title={`Mở hoạt động tại ${currentZoneVp.label}`}
                     >
-                      <span className="az-icon-wrap" aria-hidden="true">
-                        {renderZoneActivityIcon(currentZoneVp.activityType)}
-                      </span>
-                      <span className="az-copy">
-                        <small>{currentZoneVp.shortLabel}</small>
-                        <strong>{currentZoneVp.activityLabel}</strong>
-                      </span>
+                      {renderZoneActivityIcon(currentZoneVp.activityType)}
+                      <span>{currentZoneVp.enterLabel}</span>
                     </motion.button>
                   )}
                 </AnimatePresence>

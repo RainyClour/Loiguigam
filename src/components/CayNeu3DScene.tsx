@@ -2819,12 +2819,17 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
         emitZoomLevel();
 
-        // Live zone proximity detection so walking or flying near any landmark activates its unique Tet activity!
+        // Strict yellow-circle zone trigger: ONLY activates when stepping onto a glowing yellow ground circle (<= 2.25m)!
         if (cayNeuWorld.visible) {
-          const probeX = isStreetActive() ? camera.position.x : controls.target.x;
-          const probeZ = isStreetActive() ? camera.position.z : controls.target.z;
-          const nearest = findNearestViewpoint(probeX, probeZ, 11.5);
-          const nextNearbyId = activeViewpointRef.current || nearest?.id || null;
+          let nextNearbyId: string | null = null;
+          if (isStreetActive()) {
+            if (activeViewpointRef.current) {
+              nextNearbyId = activeViewpointRef.current;
+            } else {
+              const nearest = findNearestViewpoint(camera.position.x, camera.position.z, 2.25);
+              nextNearbyId = nearest ? nearest.id : null;
+            }
+          }
           if (nextNearbyId !== lastNearbyVpId) {
             lastNearbyVpId = nextNearbyId;
             onNearbyViewpointChangeRef.current?.(nextNearbyId);
