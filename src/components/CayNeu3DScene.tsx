@@ -20,7 +20,11 @@ import {
   createStoneCourtyardTextures,
   createWishCardTexture,
 } from '../three/tetTextures';
-import { buildAnimeTetVillage, STREET_VIEWPOINTS } from '../three/tetVillage';
+import {
+  buildAnimeTetVillage,
+  getWalkableGroundY,
+  STREET_VIEWPOINTS,
+} from '../three/tetVillage';
 
 export type CameraViewMode = 'street' | 'orbit';
 
@@ -32,6 +36,7 @@ export interface CayNeu3DSceneHandle {
   focusWish: (wishId: string) => void;
   goToViewpoint: (viewpointId: string) => void;
   stepViewpoint: (delta: number) => void;
+  setMoveVector: (forward: number, strafe: number) => void;
 }
 
 interface CayNeu3DSceneProps {
@@ -101,11 +106,11 @@ function hashString(input: string): number {
   return (h >>> 0) / 4294967295;
 }
 
-const DEFAULT_CAM_DISTANCE = 19.2;
+const DEFAULT_CAM_DISTANCE = 25.5;
 const MIN_CAM_DISTANCE = 4.6;
-const MAX_CAM_DISTANCE = 36;
+const MAX_CAM_DISTANCE = 54;
 const ORBIT_FOV = 46;
-const STREET_FOV = 56;
+const STREET_FOV = 58;
 const STREET_TARGET_DIST = 0.45;
 
 // Anime closed color script firework highlights (cel-bright festive hues)
@@ -562,6 +567,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
     const onZoomChangeRef = useRef(onZoomChange);
     const onUserOrbitStartRef = useRef(onUserOrbitStart);
     const onViewpointChangeRef = useRef(onViewpointChange);
+    const moveInputRef = useRef<{ forward: number; strafe: number }>({ forward: 0, strafe: 0 });
 
     sceneModeRef.current = scene;
     wishesRef.current = wishes;
@@ -597,6 +603,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       focusWish: (wishId: string) => actionsRef.current?.focusWish(wishId),
       goToViewpoint: (viewpointId: string) => actionsRef.current?.goToViewpoint(viewpointId),
       stepViewpoint: (delta: number) => actionsRef.current?.stepViewpoint(delta),
+      setMoveVector: (forward: number, strafe: number) => {
+        moveInputRef.current.forward = forward;
+        moveInputRef.current.strafe = strafe;
+      },
     }));
 
     // Rebuild 3D wish slips / sky lanterns cleanly whenever wishes or scene change
@@ -625,10 +635,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         antialias: true,
         powerPreference: 'high-performance',
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.65 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.55 : 2));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.16;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.domElement.className = 'stage-canvas stage-canvas-3d';
@@ -636,10 +646,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
 
-      // 2. Scene, Twilight Anime Fog & Camera
+      // 2. Scene, Twilight Anime Fog & Camera (wide far plane for expanded riverside town)
       const threeScene = new THREE.Scene();
       threeScene.background = new THREE.Color(0x141336);
-      threeScene.fog = new THREE.FogExp2(0x261d48, 0.0092);
+      threeScene.fog = new THREE.FogExp2(0x241b46, 0.0066);
 
       const isStreetActive = () =>
         sceneModeRef.current === 'cay-neu' && viewModeRef.current === 'street';
@@ -651,15 +661,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         isStreetActive() ? STREET_FOV : ORBIT_FOV,
         width / height,
         0.1,
-        195,
+        260,
       );
 
       // 3. OrbitControls (switches seamlessly between 360° Street View Panorama and Aerial Orbit)
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
-      controls.dampingFactor = 0.068;
+      controls.dampingFactor = 0.075;
       controls.screenSpacePanning = false;
-      controls.zoomSpeed = 0.95;
+      controls.zoomSpeed = 1.05;
 
       const applyControlProfile = (street: boolean) => {
         if (street) {
@@ -667,9 +677,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           controls.enableZoom = false; // Handled via smooth optical FOV zoom (wheel + 2-finger pinch)
           controls.minDistance = STREET_TARGET_DIST;
           controls.maxDistance = STREET_TARGET_DIST;
-          controls.minPolarAngle = 0.16;
-          controls.maxPolarAngle = Math.PI * 0.82;
-          controls.rotateSpeed = -0.45; // Grab-and-look panorama feel like Google Street View / Mapillary
+          controls.minPolarAngle = 0.1;
+          controls.maxPolarAngle = Math.PI * 0.88;
+          controls.rotateSpeed = -0.68; // Snappy 360° Street View panorama drag-to-look
           controls.autoRotate = autoOrbitRef.current;
           controls.autoRotateSpeed = 0.28;
         } else {
@@ -677,11 +687,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           controls.enableZoom = true;
           controls.minDistance = MIN_CAM_DISTANCE;
           controls.maxDistance = MAX_CAM_DISTANCE;
-          controls.minPolarAngle = 0.18;
+          controls.minPolarAngle = 0.15;
           controls.maxPolarAngle = Math.PI * 0.482;
-          controls.rotateSpeed = 0.72;
+          controls.rotateSpeed = 0.78;
           controls.autoRotate = autoOrbitRef.current;
-          controls.autoRotateSpeed = 0.62;
+          controls.autoRotateSpeed = 0.58;
         }
       };
 
@@ -700,8 +710,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         applyControlProfile(true);
       } else {
         const isNarrowInit = width < 700;
-        camera.position.set(0, isNarrowInit ? 8.2 : 8.8, isNarrowInit ? 22.0 : DEFAULT_CAM_DISTANCE);
-        controls.target.set(0, 4.4, 0);
+        camera.position.set(0, isNarrowInit ? 13.0 : 12.6, isNarrowInit ? 29.0 : DEFAULT_CAM_DISTANCE);
+        controls.target.set(0, 4.2, 2.0);
         applyControlProfile(false);
       }
       controls.update();
@@ -825,7 +835,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         `,
       });
-      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(88, 32, 24), skyMat);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(128, 32, 24), skyMat);
       threeScene.add(skyDome);
 
       // 360° Ring of Luminous Painted Anime Cumulus Clouds (drifting slowly along twilight horizon)
@@ -833,8 +843,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const cloudSprites: { sprite: THREE.Sprite; angle: number; dist: number; y: number; speed: number }[] = [];
       for (let i = 0; i < 16; i += 1) {
         const angle = (i / 16) * Math.PI * 2 + (i % 2) * 0.12;
-        const dist = 54 + (i % 3) * 8;
-        const y = 7.5 + (i % 4) * 3.8;
+        const dist = 76 + (i % 3) * 10;
+        const y = 10.5 + (i % 4) * 4.5;
         const sp = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: animeCloudTex,
@@ -845,7 +855,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             fog: false,
           }),
         );
-        const w = 26 + (i % 3) * 7;
+        const w = 34 + (i % 3) * 9;
         sp.scale.set(w, w * 0.5, 1);
         sp.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
         cloudGroup.add(sp);
@@ -859,7 +869,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       for (let i = 0; i < starCount; i += 1) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(0.16 + Math.random() * 0.84);
-        const r = 70 + Math.random() * 8;
+        const r = 98 + Math.random() * 10;
         starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         starPos[i * 3 + 1] = r * Math.cos(phi);
         starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -869,7 +879,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const starMat = new THREE.PointsMaterial({
         map: sparkleTex,
         color: 0xfff6d6,
-        size: 1.55,
+        size: 1.9,
         transparent: true,
         opacity: 0.94,
         blending: THREE.AdditiveBlending,
@@ -881,9 +891,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       // Giant Luminous Anime Full Moon with crisp cel ring + dreamy outer halo
       const moonGroup = new THREE.Group();
-      moonGroup.position.set(22, 29, -35);
+      moonGroup.position.set(28, 36, -52);
       const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(4.1, 24, 24),
+        new THREE.SphereGeometry(5.2, 24, 24),
         new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
       );
       moonGroup.add(moonMesh);
@@ -899,7 +909,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           fog: false,
         }),
       );
-      moonHalo.scale.set(26, 26, 1);
+      moonHalo.scale.set(34, 34, 1);
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 
@@ -915,9 +925,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       });
       for (let i = 0; i < 24; i += 1) {
         const angle = (i / 24) * Math.PI * 2;
-        const dist = 48 + (i % 3) * 5;
-        const mHeight = 7.5 + ((i * 7) % 10);
-        const mRad = 10 + (i % 4) * 2.6;
+        const dist = 68 + (i % 3) * 7;
+        const mHeight = 11 + ((i * 7) % 14);
+        const mRad = 14 + (i % 4) * 3.5;
         const cone = new THREE.Mesh(
           new THREE.ConeGeometry(mRad, mHeight, 7),
           i % 2 === 0 ? farMountainMat : nearRidgeMat,
@@ -1012,7 +1022,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const cayNeuWorld = new THREE.Group();
       threeScene.add(cayNeuWorld);
 
-      // Build the detailed anime riverside village (houses, quay, moonlit river, wooden bridge, boats)
+      // Build the expanded anime riverside village (12 locations, 2 bridges, market, garden, south bank)
       const village = buildAnimeTetVillage({
         parent: cayNeuWorld,
         celGradientMap,
@@ -1022,6 +1032,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         silkCrimsonTex,
         silkAmberTex,
         warmGlowTex,
+        maiClusterTex,
+        daoClusterTex,
         addOutline: addInkOutline,
         buildLantern: buildHoiAnLantern,
       });
@@ -1111,16 +1123,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           warmGlowTex,
           celGradientMap,
           animeInkMat,
-          0.8,
+          0.82,
         );
         lanternObj.position.y = -0.58;
         lanternPivot.add(lanternObj);
         colGroup.add(lanternPivot);
         perimeterLanterns.push({ group: lanternPivot, phase: i * 1.4 });
-
-        const cornerLight = new THREE.PointLight(0xffa84c, 3.8, 15, 1.5);
-        cornerLight.position.set(0, 4.0, 1.05);
-        colGroup.add(cornerLight);
 
         cayNeuWorld.add(colGroup);
       });
@@ -2272,10 +2280,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const narrow = width < 700;
           const pos = new THREE.Vector3(
             0,
-            narrow ? 8.2 : 8.8,
-            narrow ? 22.0 : DEFAULT_CAM_DISTANCE,
+            narrow ? 13.0 : 12.6,
+            narrow ? 29.0 : DEFAULT_CAM_DISTANCE,
           );
-          const target = new THREE.Vector3(0, 4.4, 0);
+          const target = new THREE.Vector3(0, 4.2, 2.0);
           flyCameraTo(pos, target, 820, ORBIT_FOV);
         }
       };
@@ -2301,10 +2309,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const narrow = width < 700;
           const pos = new THREE.Vector3(
             0,
-            narrow ? 8.2 : 8.8,
-            narrow ? 22.0 : DEFAULT_CAM_DISTANCE,
+            narrow ? 13.0 : 12.6,
+            narrow ? 29.0 : DEFAULT_CAM_DISTANCE,
           );
-          const target = new THREE.Vector3(0, 4.4, 0);
+          const target = new THREE.Vector3(0, 4.2, 2.0);
           flyCameraTo(pos, target, 680, ORBIT_FOV);
         },
         launchBurst: (count = 3) => {
@@ -2319,7 +2327,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const worldCenter = new THREE.Vector3();
           entry.hitMesh.getWorldPosition(worldCenter);
           if (isStreetActive()) {
-            // Look straight up at the wish slip from a close street vantage point
             const outward = new THREE.Vector3(worldCenter.x, 0, worldCenter.z);
             if (outward.lengthSq() < 0.01) outward.set(0, 0, 1);
             outward.normalize();
@@ -2353,7 +2360,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         syncSceneVisibility,
         syncAutoOrbit: () => {
           controls.autoRotate = autoOrbitRef.current;
-          controls.autoRotateSpeed = isStreetActive() ? 0.28 : 0.62;
+          controls.autoRotateSpeed = isStreetActive() ? 0.28 : 0.58;
         },
       };
 
@@ -2407,7 +2414,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const onPointerMove = (e: PointerEvent) => {
         if (activePointers.has(e.pointerId)) {
           activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          // Smooth 2-finger optical pinch-to-zoom in Street View mode!
           if (activePointers.size === 2 && isStreetActive()) {
             const pts = Array.from(activePointers.values());
             const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2426,7 +2432,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         updateNDC(e.clientX, e.clientY);
         raycaster.setFromCamera(pointerNDC, camera);
 
-        // 1. Check clickable wish slips / sky lanterns
         const wishHits = raycaster.intersectObjects(getWishTargets(), false);
         if (wishHits.length > 0) {
           const ud = wishHits[0].object.userData;
@@ -2438,7 +2443,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
         hoveredWishId = null;
 
-        // 2. Check Street View ground stepping markers & walkable pavement
         if (isStreetActive()) {
           const markerHits = raycaster.intersectObjects(getVisibleMarkerTargets(), false);
           if (markerHits.length > 0) {
@@ -2452,15 +2456,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
           if (groundHits.length > 0) {
             const pt = groundHits[0].point;
-            const distFromTree = Math.hypot(pt.x, pt.z);
-            const inBounds =
-              pt.x > -13.5 &&
-              pt.x < 13.5 &&
-              pt.z > -13.2 &&
-              pt.z < 29.0 &&
-              distFromTree > 2.35;
-            if (inBounds) {
-              groundHoverRing.position.set(pt.x, pt.y + 0.04, pt.z);
+            const groundY = getWalkableGroundY(pt.x, pt.z);
+            if (groundY !== null) {
+              groundHoverRing.position.set(pt.x, Math.max(pt.y, groundY) + 0.04, pt.z);
               groundHoverRing.visible = true;
               renderer.domElement.style.cursor = 'pointer';
               return;
@@ -2486,7 +2484,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         updateNDC(e.clientX, e.clientY);
         raycaster.setFromCamera(pointerNDC, camera);
 
-        // Priority 1: Open clicked wish slip / sky lantern
         const wishHits = raycaster.intersectObjects(getWishTargets(), false);
         if (wishHits.length > 0) {
           const ud = wishHits[0].object.userData;
@@ -2500,7 +2497,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         }
 
-        // Priority 2 (Street View): Click glowing waypoint stepping disc
         if (isStreetActive()) {
           const markerHits = raycaster.intersectObjects(getVisibleMarkerTargets(), false);
           if (markerHits.length > 0) {
@@ -2512,20 +2508,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             }
           }
 
-          // Priority 3 (Street View): Click anywhere walkable on street / quay / bridge to walk there!
           const groundHits = raycaster.intersectObjects(village.walkableMeshes, false);
           if (groundHits.length > 0) {
             const pt = groundHits[0].point;
-            const distFromTree = Math.hypot(pt.x, pt.z);
-            const inBounds =
-              pt.x > -13.5 &&
-              pt.x < 13.5 &&
-              pt.z > -13.2 &&
-              pt.z < 29.0 &&
-              distFromTree > 2.35;
-            if (inBounds) {
-              const destPos = new THREE.Vector3(pt.x, pt.y + 2.1, pt.z);
-              // Keep looking toward the central Cây Nêu smoothly as you walk around town
+            const groundY = getWalkableGroundY(pt.x, pt.z);
+            if (groundY !== null) {
+              const destPos = new THREE.Vector3(pt.x, Math.max(pt.y, groundY) + 2.15, pt.z);
               const lookTarget = new THREE.Vector3(0, 4.6, 0);
               activeViewpointRef.current = '';
               syncStreetMarkersVisibility();
@@ -2535,10 +2523,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         }
 
-        // Priority 4: Tapping upper anime sky launches a 3D firework right there!
         if (pointerNDC.y > -0.05) {
           const skyPoint = new THREE.Vector3();
-          raycaster.ray.at(22, skyPoint);
+          raycaster.ray.at(24, skyPoint);
           spawn3DFirework(skyPoint);
         }
       };
@@ -2559,7 +2546,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         height = container.clientHeight || window.innerHeight;
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.65 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.55 : 2));
         renderer.setSize(width, height);
       };
       window.addEventListener('resize', handleResize);
@@ -2570,11 +2557,70 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const clock = new THREE.Clock();
       let lastAutoFirework = performance.now();
       let animId = 0;
+      const walkFwd = new THREE.Vector3();
+      const walkRight = new THREE.Vector3();
+      const walkDelta = new THREE.Vector3();
 
       const animateLoop = () => {
         animId = window.requestAnimationFrame(animateLoop);
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
+
+        // Continuous smooth walking in Street View (driven by Virtual D-Pad or WASD/Arrows)
+        if (isStreetActive()) {
+          const { forward, strafe } = moveInputRef.current;
+          if (Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01) {
+            stopCameraFlight();
+            camera.getWorldDirection(walkFwd);
+            walkFwd.y = 0;
+            if (walkFwd.lengthSq() > 1e-5) walkFwd.normalize();
+            else walkFwd.set(0, 0, -1);
+            walkRight.crossVectors(walkFwd, UP_AXIS).normalize();
+
+            const walkSpeed = 6.6 * dt;
+            walkDelta
+              .set(0, 0, 0)
+              .addScaledVector(walkFwd, forward * walkSpeed)
+              .addScaledVector(walkRight, strafe * walkSpeed);
+
+            const curX = camera.position.x;
+            const curZ = camera.position.z;
+            let nextX = curX + walkDelta.x;
+            let nextZ = curZ + walkDelta.z;
+            let nextGroundY = getWalkableGroundY(nextX, nextZ);
+
+            // Smooth wall/river edge sliding if diagonal movement hits a boundary
+            if (nextGroundY === null) {
+              const tryX = getWalkableGroundY(nextX, curZ);
+              const tryZ = getWalkableGroundY(curX, nextZ);
+              if (tryX !== null) {
+                nextZ = curZ;
+                nextGroundY = tryX;
+              } else if (tryZ !== null) {
+                nextX = curX;
+                nextGroundY = tryZ;
+              }
+            }
+
+            if (nextGroundY !== null) {
+              const targetEyeY = nextGroundY + 2.15;
+              const nextY = THREE.MathUtils.lerp(camera.position.y, targetEyeY, Math.min(1, dt * 10));
+              const dx = nextX - curX;
+              const dy = nextY - camera.position.y;
+              const dz = nextZ - curZ;
+              camera.position.set(nextX, nextY, nextZ);
+              controls.target.x += dx;
+              controls.target.y += dy;
+              controls.target.z += dz;
+
+              // Reveal all waypoint markers once player walks freely away from fixed spot
+              if (activeViewpointRef.current) {
+                activeViewpointRef.current = '';
+                syncStreetMarkersVisibility();
+              }
+            }
+          }
+        }
 
         controls.update();
         emitZoomLevel();
@@ -2638,7 +2684,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           // Drift glowing lotus flower lanterns (hoa đăng) peacefully downstream
           village.riverLanterns.forEach((rl) => {
             rl.group.position.x += rl.speed * dt;
-            if (rl.group.position.x > 26) rl.group.position.x = -26;
+            if (rl.group.position.x > 34) rl.group.position.x = -34;
             rl.group.position.z = rl.baseZ + Math.sin(t * 0.8 + rl.phase) * 0.25;
             rl.group.position.y = -1.09 + Math.sin(t * 2.1 + rl.phase) * 0.025;
           });

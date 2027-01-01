@@ -36,9 +36,13 @@ import {
   Rotate3d,
   Compass,
   Globe,
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   MapPin,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Maximize2,
 } from 'lucide-react';
 import {
   auth,
@@ -69,6 +73,7 @@ import {
   type CayNeu3DSceneHandle,
 } from './components/CayNeu3DScene';
 import { STREET_VIEWPOINTS } from './three/tetVillage';
+import { GoatGuide } from './components/GoatGuide';
 import { ExhibitionGallery } from './components/ExhibitionGallery';
 import { GrandFinaleOverlay } from './components/GrandFinaleOverlay';
 import { WishComposerModal } from './components/WishComposerModal';
@@ -94,13 +99,15 @@ export const App: React.FC = () => {
   // Opening intro state: plays on fresh visit, automatically skipped when returning from OAuth login
   const [introActive, setIntroActive] = useState<boolean>(() => !isAuthInProgress());
 
-  // Scene & minimal HUD state
+  // Scene & consolidated HUD state
   const [scene, setScene] = useState<SceneMode>('cay-neu');
   const [hideHud, setHideHud] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [autoOrbit, setAutoOrbit] = useState(false);
   const [viewMode, setViewMode] = useState<CameraViewMode>('street');
   const [activeViewpointId, setActiveViewpointId] = useState<string>(STREET_VIEWPOINTS[0].id);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const [autoTour, setAutoTour] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -141,9 +148,35 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Keyboard shortcuts (H to toggle Zen/Hide HUD, +/-/0 to zoom) — active once unlocked
+  // Bé Dê Auto-Tour timer: smoothly leads visitor across all 12 spots every 7.5s
+  useEffect(() => {
+    if (!autoTour || scene !== 'cay-neu' || viewMode !== 'street' || !user) return;
+    const id = window.setInterval(() => {
+      canvasRef.current?.stepViewpoint(1);
+    }, 7500);
+    return () => window.clearInterval(id);
+  }, [autoTour, scene, viewMode, user]);
+
+  // Keyboard shortcuts + continuous WASD / Arrow Street View walking
   useEffect(() => {
     if (introActive || !authReady || !user) return;
+    const pressed = new Set<string>();
+
+    const syncMoveFromKeys = () => {
+      if (scene !== 'cay-neu' || viewMode !== 'street') {
+        canvasRef.current?.setMoveVector(0, 0);
+        return;
+      }
+      const fwd =
+        (pressed.has('w') || pressed.has('arrowup') ? 1 : 0) -
+        (pressed.has('s') || pressed.has('arrowdown') ? 1 : 0);
+      const str =
+        (pressed.has('d') || pressed.has('arrowright') ? 1 : 0) -
+        (pressed.has('a') || pressed.has('arrowleft') ? 1 : 0);
+      if (fwd !== 0 || str !== 0) setAutoTour(false);
+      canvasRef.current?.setMoveVector(fwd, str);
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -154,27 +187,52 @@ export const App: React.FC = () => {
       ) {
         return;
       }
-      if (e.key.toLowerCase() === 'h') {
+      const k = e.key.toLowerCase();
+      if (k === 'h') {
         setHideHud((prev) => !prev);
+      } else if (k === 'escape') {
+        setNavMenuOpen(false);
       } else if (scene !== 'trien-lam') {
         if (e.key === '+' || e.key === '=') canvasRef.current?.zoomIn();
         if (e.key === '-') canvasRef.current?.zoomOut();
         if (e.key === '0') canvasRef.current?.resetView();
-        if (scene === 'cay-neu' && viewMode === 'street') {
-          if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
-            canvasRef.current?.stepViewpoint(1);
-          } else if (
-            e.key === 'ArrowLeft' ||
-            e.key === 'ArrowDown' ||
-            e.key.toLowerCase() === 's'
-          ) {
-            canvasRef.current?.stepViewpoint(-1);
-          }
+        if (
+          k === 'w' ||
+          k === 'a' ||
+          k === 's' ||
+          k === 'd' ||
+          k === 'arrowup' ||
+          k === 'arrowdown' ||
+          k === 'arrowleft' ||
+          k === 'arrowright'
+        ) {
+          pressed.add(k);
+          syncMoveFromKeys();
         }
       }
     };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (pressed.delete(k)) {
+        syncMoveFromKeys();
+      }
+    };
+
+    const onBlur = () => {
+      pressed.clear();
+      canvasRef.current?.setMoveVector(0, 0);
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      canvasRef.current?.setMoveVector(0, 0);
+    };
   }, [scene, viewMode, introActive, authReady, user]);
 
   // 1. Subscribe to public visible wishes (real-time across all users)
@@ -618,101 +676,326 @@ export const App: React.FC = () => {
               activeViewpointId={activeViewpointId}
               onSelectWish={(w) => setSelectedWishId(w.id)}
               onZoomChange={(z) => setZoomLevel(z)}
-              onUserOrbitStart={() => setAutoOrbit(false)}
+              onUserOrbitStart={() => {
+                setAutoOrbit(false);
+                setAutoTour(false);
+              }}
               onViewpointChange={(id) => setActiveViewpointId(id)}
             />
 
-            {/* Subtle Street View / Domain Location Overlay (fades in Hide HUD mode) */}
+            {/* Consolidated Vertical Dropdown Control & 12-Spot Directory (Top-Left) */}
             {!hideHud && (
-              <div className="stage-poetic-caption" aria-hidden="true">
-                <h1>
-                  {scene === 'cay-neu'
-                    ? viewMode === 'street'
-                      ? STREET_VIEWPOINTS.find((v) => v.id === activeViewpointId)?.label ||
-                        'Phố Cổ Ven Sông · Cây Nêu'
-                      : 'Phố Cổ Cây Nêu 3D'
-                    : 'Đèn Lồng Khát Vọng 3D'}
-                </h1>
-                <p>
-                  {scene === 'cay-neu' && viewMode === 'street'
-                    ? `Kéo xoay 360° · Bấm điểm sáng hoặc mặt phố để di chuyển · ${wishes.length} lời chúc`
-                    : `Kéo để xoay 360° · Chụm 2 ngón phóng to · ${wishes.length} lời chúc`}
-                </p>
-              </div>
-            )}
+              <aside className="hud-dropdown-shell" aria-label="Bảng điều hướng phố cổ và góc nhìn">
+                <div className="hud-dropdown-trigger-row">
+                  <button
+                    type="button"
+                    id="btn-toggle-nav-dropdown"
+                    className={`hud-dropdown-trigger ${navMenuOpen ? 'open' : ''}`}
+                    onClick={() => setNavMenuOpen((prev) => !prev)}
+                    aria-expanded={navMenuOpen}
+                  >
+                    <MapPin size={14} className="hud-pin-accent" />
+                    <span className="hud-dropdown-label">
+                      {scene === 'cay-neu'
+                        ? viewMode === 'street'
+                          ? STREET_VIEWPOINTS.find((v) => v.id === activeViewpointId)?.shortLabel ||
+                            'Đang dạo phố cổ'
+                          : 'Toàn Cảnh 360°'
+                        : 'Đèn Lồng 3D'}
+                    </span>
+                    <span className="hud-dropdown-count">{wishes.length} ước</span>
+                    <ChevronDown
+                      size={14}
+                      className={`hud-dropdown-chevron ${navMenuOpen ? 'rotated' : ''}`}
+                    />
+                  </button>
 
-            {/* Google Street View / Mapillary-Inspired Navigation Strip (Scene 1) */}
-            {!hideHud && scene === 'cay-neu' && (
-              <aside
-                className="streetview-nav-bar"
-                aria-label="Điều hướng Chế độ Xem Phố 3D"
-              >
-                <div className="sv-mode-toggle" role="group" aria-label="Chế độ góc nhìn">
-                  <button
-                    type="button"
-                    id="btn-mode-street"
-                    className={`sv-mode-btn ${viewMode === 'street' ? 'active' : ''}`}
-                    onClick={() => setViewMode('street')}
-                    title="Đi dạo phố cổ & bờ sông ở góc nhìn người thật (Street View)"
-                  >
-                    <Compass size={14} strokeWidth={1.8} />
-                    <span>Xem Phố</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-mode-orbit"
-                    className={`sv-mode-btn ${viewMode === 'orbit' ? 'active' : ''}`}
-                    onClick={() => setViewMode('orbit')}
-                    title="Bay cao ngắm toàn cảnh 360° phố cổ, bờ sông và Cây Nêu"
-                  >
-                    <Globe size={14} strokeWidth={1.8} />
-                    <span>Toàn Cảnh</span>
-                  </button>
+                  {scene === 'cay-neu' && (
+                    <button
+                      type="button"
+                      id="btn-quick-panorama"
+                      className={`hud-panorama-pill ${viewMode === 'orbit' ? 'active' : ''}`}
+                      onClick={() => {
+                        setAutoTour(false);
+                        setViewMode((prev) => (prev === 'street' ? 'orbit' : 'street'));
+                      }}
+                      title={
+                        viewMode === 'street'
+                          ? 'Zoom ra góc toàn cảnh 360° ngắm cả khu phố và bờ sông'
+                          : 'Quay xuống Chế độ Xem Phố (Street View)'
+                      }
+                    >
+                      {viewMode === 'street' ? <Globe size={14} /> : <Compass size={14} />}
+                      <span>{viewMode === 'street' ? 'Toàn cảnh' : 'Xem phố'}</span>
+                    </button>
+                  )}
                 </div>
 
-                {viewMode === 'street' && (
-                  <>
-                    <span className="sv-divider" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="sv-step-btn"
-                      onClick={() => canvasRef.current?.stepViewpoint(-1)}
-                      title="Điểm phố trước (←)"
-                      aria-label="Điểm phố trước"
+                <AnimatePresence>
+                  {navMenuOpen && (
+                    <motion.div
+                      key="nav-dropdown-panel"
+                      className="hud-dropdown-panel"
+                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <ChevronLeft size={15} />
-                    </button>
-
-                    <div className="sv-chips-scroll">
-                      {STREET_VIEWPOINTS.map((vp) => {
-                        const active = vp.id === activeViewpointId;
-                        return (
+                      {/* Section 1: View Mode & Camera Tools */}
+                      {scene === 'cay-neu' && (
+                        <div className="hdd-mode-row" role="group" aria-label="Chế độ góc nhìn">
                           <button
-                            key={vp.id}
                             type="button"
-                            className={`sv-chip ${active ? 'active' : ''}`}
-                            onClick={() => canvasRef.current?.goToViewpoint(vp.id)}
-                            title={vp.description}
+                            id="btn-mode-street"
+                            className={`hdd-mode-btn ${viewMode === 'street' ? 'active' : ''}`}
+                            onClick={() => {
+                              setViewMode('street');
+                            }}
                           >
-                            {active && <MapPin size={12} strokeWidth={2} />}
-                            <span>{vp.shortLabel}</span>
+                            <Compass size={14} />
+                            <span>Xem Phố</span>
                           </button>
-                        );
-                      })}
-                    </div>
+                          <button
+                            type="button"
+                            id="btn-mode-orbit"
+                            className={`hdd-mode-btn ${viewMode === 'orbit' ? 'active' : ''}`}
+                            onClick={() => {
+                              setAutoTour(false);
+                              setViewMode('orbit');
+                            }}
+                          >
+                            <Globe size={14} />
+                            <span>Toàn Cảnh 360°</span>
+                          </button>
+                        </div>
+                      )}
 
-                    <button
-                      type="button"
-                      className="sv-step-btn"
-                      onClick={() => canvasRef.current?.stepViewpoint(1)}
-                      title="Điểm phố tiếp theo (→)"
-                      aria-label="Điểm phố tiếp theo"
-                    >
-                      <ChevronRight size={15} />
-                    </button>
-                  </>
-                )}
+                      <div className="hdd-tools-row">
+                        <button
+                          type="button"
+                          className="hdd-tool-btn"
+                          onClick={() => canvasRef.current?.zoomOut()}
+                          title="Thu nhỏ (-)"
+                          aria-label="Thu nhỏ"
+                        >
+                          <ZoomOut size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="hdd-tool-readout"
+                          onClick={() => canvasRef.current?.resetView()}
+                          title="Đặt lại góc nhìn (0)"
+                        >
+                          {Math.round(zoomLevel * 100)}%
+                        </button>
+                        <button
+                          type="button"
+                          className="hdd-tool-btn"
+                          onClick={() => canvasRef.current?.zoomIn()}
+                          title="Phóng to (+)"
+                          aria-label="Phóng to"
+                        >
+                          <ZoomIn size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="hdd-tool-btn"
+                          onClick={() => canvasRef.current?.resetView()}
+                          title="Đưa về góc nhìn mặc định"
+                          aria-label="Đặt lại góc nhìn"
+                        >
+                          <RotateCcw size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          id="btn-toggle-orbit"
+                          className={`hdd-tool-btn ${autoOrbit ? 'active' : ''}`}
+                          onClick={() => {
+                            setAutoOrbit((prev) => {
+                              const next = !prev;
+                              showToast(
+                                next ? 'Đã bật tự động xoay 360°' : 'Đã tắt tự động xoay 360°',
+                              );
+                              return next;
+                            });
+                          }}
+                          title="Bật/tắt tự động xoay 360°"
+                          aria-label="Tự động xoay 360 độ"
+                        >
+                          <Rotate3d size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="hdd-tool-btn"
+                          onClick={() => {
+                            setNavMenuOpen(false);
+                            handleRandomWish();
+                          }}
+                          title="Ngẫu nhiên 1 điều ước"
+                          aria-label="Ngẫu nhiên một điều ước"
+                        >
+                          <Shuffle size={14} />
+                        </button>
+                      </div>
+
+                      {/* Section 2: Vertical Scrollable List of 12 Village Locations */}
+                      {scene === 'cay-neu' && (
+                        <>
+                          <div className="hdd-section-title">
+                            <span>12 địa điểm trong Phố Cổ</span>
+                            <span>Kéo hoặc dùng nút di chuyển</span>
+                          </div>
+                          <ul className="hdd-location-list" role="menu">
+                            {STREET_VIEWPOINTS.map((vp) => {
+                              const active = viewMode === 'street' && vp.id === activeViewpointId;
+                              return (
+                                <li key={vp.id} role="none">
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={`hdd-location-item ${active ? 'active' : ''}`}
+                                    onClick={() => {
+                                      setAutoTour(false);
+                                      setActiveViewpointId(vp.id);
+                                      if (viewMode !== 'street') {
+                                        setViewMode('street');
+                                      } else {
+                                        canvasRef.current?.goToViewpoint(vp.id);
+                                      }
+                                      setNavMenuOpen(false);
+                                    }}
+                                  >
+                                    <div className="hdd-loc-head">
+                                      <strong>{vp.label}</strong>
+                                      <span className="hdd-loc-tag">{vp.district}</span>
+                                    </div>
+                                    <p>{vp.description}</p>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </aside>
+            )}
+
+            {/* Cute Chibi Goat Tour Guide (Bottom-Left) */}
+            {!hideHud && (
+              <GoatGuide
+                scene={scene === 'den-long' ? 'den-long' : 'cay-neu'}
+                viewMode={viewMode}
+                activeViewpointId={activeViewpointId}
+                autoTour={autoTour}
+                onToggleAutoTour={() => {
+                  if (viewMode !== 'street') setViewMode('street');
+                  setAutoTour((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      canvasRef.current?.stepViewpoint(1);
+                      showToast('Bé Dê đang tự động dẫn bạn dạo quanh 12 góc phố cổ!');
+                    }
+                    return next;
+                  });
+                }}
+                onNextSpot={() => {
+                  setAutoTour(false);
+                  if (viewMode !== 'street') {
+                    setViewMode('street');
+                  } else {
+                    canvasRef.current?.stepViewpoint(1);
+                  }
+                }}
+                onToggleViewMode={() => {
+                  setAutoTour(false);
+                  setViewMode((prev) => (prev === 'street' ? 'orbit' : 'street'));
+                }}
+              />
+            )}
+
+            {/* Virtual Street View Movement Pad (Bottom-Right when walking in Street View) */}
+            {!hideHud && scene === 'cay-neu' && viewMode === 'street' && (
+              <div
+                className="street-dpad"
+                role="group"
+                aria-label="Nút di chuyển trong Chế độ Xem Phố"
+              >
+                <button
+                  type="button"
+                  className="dpad-btn dpad-up"
+                  aria-label="Đi tiến"
+                  title="Đi tiến (W / ↑)"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setAutoTour(false);
+                    canvasRef.current?.setMoveVector(1, 0);
+                  }}
+                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
+                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
+                >
+                  <ArrowUp size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="dpad-btn dpad-left"
+                  aria-label="Đi sang trái"
+                  title="Đi sang trái (A / ←)"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setAutoTour(false);
+                    canvasRef.current?.setMoveVector(0, -1);
+                  }}
+                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
+                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
+                >
+                  <ArrowLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="dpad-btn dpad-center"
+                  aria-label="Zoom ra toàn cảnh 360 độ"
+                  title="Zoom ra Toàn Cảnh 360°"
+                  onClick={() => {
+                    setAutoTour(false);
+                    setViewMode('orbit');
+                  }}
+                >
+                  <Maximize2 size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="dpad-btn dpad-right"
+                  aria-label="Đi sang phải"
+                  title="Đi sang phải (D / →)"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setAutoTour(false);
+                    canvasRef.current?.setMoveVector(0, 1);
+                  }}
+                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
+                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
+                >
+                  <ArrowRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="dpad-btn dpad-down"
+                  aria-label="Đi lùi"
+                  title="Đi lùi (S / ↓)"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setAutoTour(false);
+                    canvasRef.current?.setMoveVector(-1, 0);
+                  }}
+                  onPointerUp={() => canvasRef.current?.setMoveVector(0, 0)}
+                  onPointerCancel={() => canvasRef.current?.setMoveVector(0, 0)}
+                >
+                  <ArrowDown size={16} />
+                </button>
+              </div>
             )}
 
             {/* Subtle Empty State Prompt when no wishes yet */}
@@ -859,9 +1142,9 @@ export const App: React.FC = () => {
             </header>
           )}
 
-          {/* Primary Floating CTA & Minimal Utility Dock (Bottom) */}
+          {/* Slim Consolidated Bottom Festive Dock */}
           {!hideHud ? (
-            <div className="bottom-floating-dock">
+            <div className="bottom-floating-dock bottom-floating-dock-slim">
               <div className="dock-left-group">
                 <button
                   type="button"
@@ -886,91 +1169,20 @@ export const App: React.FC = () => {
                 >
                   <ScrollText size={16} />
                 </button>
-
-                <button
-                  type="button"
-                  className="hud-circle-btn"
-                  onClick={handleRandomWish}
-                  title="Ngẫu nhiên 1 điều ước"
-                  aria-label="Xem ngẫu nhiên một điều ước"
-                >
-                  <Shuffle size={16} />
-                </button>
               </div>
 
               <div className="dock-right-group">
                 {scene !== 'trien-lam' && (
-                  <>
-                    <div
-                      className="zoom-pill-group"
-                      role="group"
-                      aria-label="Điều khiển phóng to thu nhỏ"
-                    >
-                      <button
-                        type="button"
-                        className="hud-circle-btn"
-                        onClick={() => canvasRef.current?.zoomOut()}
-                        title="Thu nhỏ (-)"
-                        aria-label="Thu nhỏ"
-                      >
-                        <ZoomOut size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="zoom-readout-btn"
-                        onClick={() => canvasRef.current?.resetView()}
-                        title="Đặt lại góc nhìn (0)"
-                      >
-                        {Math.round(zoomLevel * 100)}%
-                      </button>
-                      <button
-                        type="button"
-                        className="hud-circle-btn"
-                        onClick={() => canvasRef.current?.zoomIn()}
-                        title="Phóng to (+)"
-                        aria-label="Phóng to"
-                      >
-                        <ZoomIn size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="hud-circle-btn"
-                        onClick={() => canvasRef.current?.resetView()}
-                        title="Đưa về góc nhìn mặc định (0)"
-                        aria-label="Đặt lại khung nhìn"
-                      >
-                        <RotateCcw size={14} strokeWidth={1.6} />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      id="btn-toggle-orbit"
-                      className={`hud-circle-btn ${autoOrbit ? 'active' : ''}`}
-                      onClick={() => {
-                        setAutoOrbit((prev) => {
-                          const next = !prev;
-                          showToast(next ? 'Đã bật tự động xoay 360°' : 'Đã tắt tự động xoay 360°');
-                          return next;
-                        });
-                      }}
-                      title={autoOrbit ? 'Tắt xoay tự động 360°' : 'Bật xoay quanh Cây Nêu 360°'}
-                      aria-label="Bật tắt xoay 360 độ"
-                    >
-                      <Rotate3d size={16} strokeWidth={1.6} />
-                    </button>
-
-                    <button
-                      type="button"
-                      id="btn-launch-fireworks"
-                      className="hud-circle-btn accent"
-                      onClick={() => canvasRef.current?.launchFireworkBurst(4)}
-                      title="Bắn pháo hoa 3D đón xuân"
-                      aria-label="Bắn pháo hoa 3D"
-                    >
-                      <Flame size={16} strokeWidth={1.6} />
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    id="btn-launch-fireworks"
+                    className="hud-circle-btn accent"
+                    onClick={() => canvasRef.current?.launchFireworkBurst(4)}
+                    title="Bắn pháo hoa 3D đón xuân"
+                    aria-label="Bắn pháo hoa 3D"
+                  >
+                    <Flame size={16} strokeWidth={1.6} />
+                  </button>
                 )}
 
                 <button
@@ -989,7 +1201,10 @@ export const App: React.FC = () => {
                   type="button"
                   id="btn-hide-hud"
                   className="hud-circle-btn"
-                  onClick={() => setHideHud(true)}
+                  onClick={() => {
+                    setNavMenuOpen(false);
+                    setHideHud(true);
+                  }}
                   title="Ẩn giao diện để chiêm ngưỡng toàn cảnh (Phím H)"
                   aria-label="Ẩn giao diện"
                 >

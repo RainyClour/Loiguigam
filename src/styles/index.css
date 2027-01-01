@@ -3989,159 +3989,545 @@ select:focus-visible {
 }
 
 /* ----------------------------------------------------------------------------
-   Street View Navigation Bar (Google Street View / Mapillary-Inspired Controls)
+   Consolidated Vertical Dropdown, Virtual Street View D-Pad & Chibi Goat Guide
    ---------------------------------------------------------------------------- */
-.streetview-nav-bar {
+.hud-dropdown-shell {
   position: fixed;
-  bottom: 84px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 26;
+  top: 74px;
+  left: 20px;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(92vw, 336px);
+}
+
+.hud-dropdown-trigger-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: min(94vw, 880px);
-  padding: 6px 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hud-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(20, 17, 44, 0.84) 0%, rgba(30, 21, 56, 0.84) 100%);
+  background: linear-gradient(145deg, rgba(20, 17, 44, 0.86) 0%, rgba(32, 22, 58, 0.86) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.4);
+  box-shadow:
+    0 3px 0 rgba(12, 9, 28, 0.82),
+    0 12px 26px rgba(8, 6, 26, 0.45);
+  color: #fff6e0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  backdrop-filter: blur(14px);
+  transition: transform 0.15s ease, border-color 0.18s ease;
+}
+
+.hud-dropdown-trigger:hover,
+.hud-dropdown-trigger.open {
+  border-color: rgba(255, 226, 150, 0.78);
+}
+
+.hud-pin-accent {
+  color: #ffd670;
+  flex-shrink: 0;
+}
+
+.hud-dropdown-label {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-dropdown-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 214, 122, 0.14);
+  color: #ffe3a3;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-dropdown-chevron {
+  transition: transform 0.2s ease;
+  opacity: 0.8;
+}
+
+.hud-dropdown-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.hud-panorama-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(24, 19, 52, 0.86) 0%, rgba(44, 24, 64, 0.86) 100%);
   border: 1.5px solid rgba(255, 218, 138, 0.36);
   box-shadow:
-    0 3px 0 rgba(12, 9, 28, 0.8),
-    0 14px 32px rgba(8, 6, 26, 0.48);
-  backdrop-filter: blur(14px);
-}
-
-.sv-mode-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(12, 10, 28, 0.62);
-  border: 1px solid rgba(255, 224, 154, 0.2);
-  flex-shrink: 0;
-}
-
-.sv-mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(247, 239, 226, 0.74);
+    0 3px 0 rgba(12, 9, 28, 0.82),
+    0 12px 24px rgba(8, 6, 26, 0.42);
+  color: #ffeec8;
   font-size: 0.78rem;
   font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.sv-mode-btn.active {
-  background: linear-gradient(135deg, #d94135 0%, #b82c24 100%);
-  color: #fff8e6;
-  box-shadow: 0 2px 10px rgba(217, 65, 53, 0.38);
-}
-
-.sv-mode-btn:hover:not(.active) {
-  color: #fff4d6;
-  background: rgba(255, 230, 170, 0.08);
-}
-
-.sv-divider {
-  width: 1px;
-  height: 22px;
-  background: rgba(255, 218, 138, 0.22);
-  flex-shrink: 0;
-}
-
-.sv-step-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 218, 138, 0.28);
-  background: rgba(255, 236, 190, 0.07);
-  color: #fcecd0;
-  flex-shrink: 0;
-  transition: background 0.18s ease, transform 0.15s ease;
-}
-
-.sv-step-btn:hover {
-  background: rgba(255, 218, 138, 0.2);
-  transform: translateY(-1px);
-}
-
-.sv-chips-scroll {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  max-width: min(56vw, 520px);
-  padding: 1px 2px;
-}
-
-.sv-chips-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.sv-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 224, 154, 0.16);
-  background: rgba(255, 244, 218, 0.05);
-  color: rgba(247, 239, 226, 0.8);
-  font-size: 0.76rem;
-  font-weight: 500;
-  white-space: nowrap;
-  flex-shrink: 0;
+  backdrop-filter: blur(14px);
   transition: all 0.18s ease;
 }
 
-.sv-chip:hover {
-  background: rgba(255, 224, 154, 0.14);
-  color: #fff8e6;
+.hud-panorama-pill:hover,
+.hud-panorama-pill.active {
+  background: linear-gradient(135deg, #d94135 0%, #b82c24 100%);
+  border-color: rgba(255, 234, 176, 0.72);
+  color: #fff9eb;
 }
 
-.sv-chip.active {
-  background: rgba(255, 218, 130, 0.22);
-  border-color: rgba(255, 224, 140, 0.72);
-  color: #fff5cf;
+.hud-dropdown-panel {
+  width: min(90vw, 326px);
+  padding: 12px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(20, 17, 44, 0.94) 0%, rgba(16, 13, 36, 0.96) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.42);
+  box-shadow:
+    0 4px 0 rgba(12, 9, 28, 0.88),
+    0 22px 48px rgba(6, 5, 22, 0.65);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hdd-mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(11, 9, 26, 0.65);
+  border: 1px solid rgba(255, 218, 138, 0.16);
+}
+
+.hdd-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(247, 239, 226, 0.75);
+  font-size: 0.78rem;
   font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.hdd-mode-btn.active {
+  background: linear-gradient(135deg, #d94135 0%, #b82c24 100%);
+  color: #fff8e6;
+  box-shadow: 0 2px 10px rgba(217, 65, 53, 0.36);
+}
+
+.hdd-tools-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 12px;
+  background: rgba(255, 240, 206, 0.05);
+  border: 1px solid rgba(255, 218, 138, 0.16);
+}
+
+.hdd-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f5e6ca;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hdd-tool-btn:hover,
+.hdd-tool-btn.active {
+  background: rgba(255, 218, 130, 0.2);
+  border-color: rgba(255, 218, 130, 0.45);
+  color: #fff7dc;
+}
+
+.hdd-tool-readout {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #ffe29e;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hdd-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: rgba(242, 224, 192, 0.7);
+  padding: 0 2px;
+}
+
+.hdd-location-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(44dvh, 330px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 214, 128, 0.35) transparent;
+}
+
+.hdd-location-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 224, 154, 0.12);
+  background: rgba(255, 246, 224, 0.04);
+  color: #f7efe2;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.hdd-location-item:hover {
+  background: rgba(255, 224, 154, 0.12);
+  border-color: rgba(255, 224, 154, 0.34);
+}
+
+.hdd-location-item.active {
+  background: linear-gradient(135deg, rgba(217, 65, 53, 0.24) 0%, rgba(255, 214, 122, 0.18) 100%);
+  border-color: rgba(255, 222, 140, 0.72);
+}
+
+.hdd-loc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hdd-loc-head strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff6e0;
+}
+
+.hdd-loc-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 214, 122, 0.14);
+  color: #ffd984;
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hdd-location-item p {
+  margin: 3px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: rgba(235, 222, 200, 0.76);
+}
+
+/* Virtual Street View Movement Pad (Bottom-Right) */
+.street-dpad {
+  position: fixed;
+  bottom: 84px;
+  right: 20px;
+  z-index: 26;
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
+  gap: 4px;
+  padding: 6px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(20, 17, 44, 0.78) 0%, rgba(30, 20, 56, 0.8) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.34);
+  box-shadow:
+    0 3px 0 rgba(12, 9, 28, 0.82),
+    0 14px 32px rgba(8, 6, 26, 0.5);
+  backdrop-filter: blur(12px);
+  touch-action: none;
+  user-select: none;
+}
+
+.dpad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 224, 154, 0.24);
+  background: rgba(255, 245, 218, 0.08);
+  color: #fff4d6;
+  touch-action: none;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.dpad-btn:hover {
+  background: rgba(255, 218, 130, 0.22);
+}
+
+.dpad-btn:active {
+  background: rgba(217, 65, 53, 0.75);
+  transform: scale(0.93);
+}
+
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(217, 65, 53, 0.85) 0%, rgba(184, 44, 36, 0.9) 100%);
+  border-color: rgba(255, 234, 176, 0.65);
+  color: #fff9eb;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+/* Chibi Goat Tour Guide Widget (Bottom-Left) */
+.goat-guide-widget {
+  position: fixed;
+  bottom: 84px;
+  left: 20px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.goat-guide-widget > * {
+  pointer-events: auto;
+}
+
+.goat-guide-bubble {
+  width: min(74vw, 310px);
+  padding: 11px 13px;
+  border-radius: 16px 16px 16px 4px;
+  background: linear-gradient(155deg, rgba(22, 18, 48, 0.92) 0%, rgba(17, 14, 38, 0.95) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.44);
+  box-shadow:
+    0 3px 0 rgba(12, 9, 28, 0.85),
+    0 16px 36px rgba(6, 5, 22, 0.56);
+  backdrop-filter: blur(14px);
+}
+
+.goat-bubble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.goat-bubble-header strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffe08a;
+}
+
+.goat-bubble-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 240, 210, 0.08);
+  color: rgba(247, 239, 226, 0.75);
+}
+
+.goat-bubble-close:hover {
+  background: rgba(255, 240, 210, 0.18);
+  color: #fff;
+}
+
+.goat-bubble-text {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.46;
+  color: #f6ede0;
+}
+
+.goat-bubble-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.goat-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 218, 138, 0.28);
+  background: rgba(255, 242, 214, 0.07);
+  color: #fcecd0;
+  font-size: 0.71rem;
+  font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+.goat-action-btn:hover {
+  background: rgba(255, 218, 138, 0.2);
+}
+
+.goat-action-btn.primary {
+  background: linear-gradient(135deg, #d94135 0%, #b82c24 100%);
+  border-color: rgba(255, 234, 176, 0.6);
+  color: #fff9eb;
+}
+
+.goat-action-btn.active {
+  background: rgba(255, 214, 122, 0.24);
+  border-color: rgba(255, 224, 140, 0.72);
+  color: #fff6d6;
+}
+
+.goat-guide-avatar-btn {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 222, 142, 0.72);
+  background: radial-gradient(circle at 40% 35%, rgba(62, 42, 98, 0.94), rgba(22, 17, 46, 0.95));
+  box-shadow:
+    0 3px 0 rgba(12, 9, 28, 0.88),
+    0 12px 26px rgba(8, 6, 26, 0.54);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+}
+
+.goat-guide-avatar-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.goat-guide-svg {
+  width: 50px;
+  height: 46px;
+  display: block;
+}
+
+.guide-goat-bob {
+  transform-origin: 48px 54px;
+  animation: guideGoatBob 2.4s ease-in-out infinite;
+}
+
+@keyframes guideGoatBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.2px);
+  }
+}
+
+.goat-unread-chip {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #d94135;
+  border: 1.5px solid #ffe49c;
+  color: #fff8e6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-floating-dock-slim {
+  justify-content: center;
+  gap: 10px;
 }
 
 @media (max-width: 760px) {
-  .streetview-nav-bar {
-    bottom: 76px;
-    padding: 5px 6px;
-    gap: 5px;
-    max-width: 95vw;
+  .hud-dropdown-shell {
+    top: 66px;
+    left: 10px;
   }
 
-  .sv-mode-btn {
-    padding: 5px 8px;
-    font-size: 0.72rem;
+  .hud-dropdown-trigger {
+    padding: 7px 10px;
+    font-size: 0.76rem;
   }
 
-  .sv-chips-scroll {
-    max-width: 44vw;
+  .hud-panorama-pill {
+    padding: 7px 10px;
+    font-size: 0.74rem;
   }
 
-  .sv-chip {
-    padding: 4px 8px;
-    font-size: 0.71rem;
+  .street-dpad {
+    bottom: 74px;
+    right: 10px;
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px);
+    padding: 5px;
   }
-}
 
-/* Keep mobile bottom dock clean and spacious now that 3D OrbitControls handles 2-finger pinch zoom natively */
-@media (max-width: 560px) {
-  .zoom-pill-group {
-    display: none;
+  .goat-guide-widget {
+    bottom: 74px;
+    left: 10px;
+  }
+
+  .goat-guide-bubble {
+    width: min(62vw, 240px);
+    padding: 9px 11px;
+  }
+
+  .goat-guide-avatar-btn {
+    width: 52px;
+    height: 52px;
+  }
+
+  .goat-guide-svg {
+    width: 44px;
+    height: 40px;
   }
 }
