@@ -925,11 +925,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const starField = new THREE.Points(starGeo, starMat);
       threeScene.add(starField);
 
-      // Giant Luminous Anime Full Moon with crisp cel ring + dreamy outer halo
+      // Giant Luminous Anime Full Moon positioned prominently in frame for both portrait & landscape views
       const moonGroup = new THREE.Group();
-      moonGroup.position.set(36, 48, -72);
+      moonGroup.position.set(12.5, 29.5, -82);
       const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(6.4, 24, 24),
+        new THREE.SphereGeometry(6.2, 28, 28),
         new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
       );
       moonGroup.add(moonMesh);
@@ -939,13 +939,13 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           map: warmGlowTex,
           color: 0xffe8b0,
           transparent: true,
-          opacity: 0.56,
+          opacity: 0.68,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           fog: false,
         }),
       );
-      moonHalo.scale.set(42, 42, 1);
+      moonHalo.scale.set(46, 46, 1);
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 

@@ -1270,7 +1270,6 @@ export const App: React.FC = () => {
                 {(
                   [
                     { id: 'cay-neu', navId: 'nav-scene-cay-neu', label: 'Cây Nêu', Icon: TreePine },
-                    { id: 'den-long', navId: 'nav-scene-den-long', label: 'Đèn Lồng', Icon: Lamp },
                     { id: 'trien-lam', navId: 'nav-scene-trien-lam', label: 'Triển Lãm', Icon: Landmark },
                   ] as const
                 ).map(({ id, navId, label, Icon }) => {
