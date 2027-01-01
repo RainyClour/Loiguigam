@@ -38,6 +38,9 @@ import {
   Globe,
   ChevronDown,
   MapPin,
+  Dices,
+  Fish,
+  PenTool,
 } from 'lucide-react';
 import {
   auth,
@@ -67,7 +70,11 @@ import {
   type CameraViewMode,
   type CayNeu3DSceneHandle,
 } from './components/CayNeu3DScene';
-import { STREET_VIEWPOINTS } from './three/tetVillage';
+import {
+  STREET_VIEWPOINTS,
+  type StreetViewpoint,
+  type ZoneActivityType,
+} from './three/tetVillage';
 import { GoatGuide } from './components/GoatGuide';
 import { VirtualJoystick } from './components/VirtualJoystick';
 import { ExhibitionGallery } from './components/ExhibitionGallery';
@@ -79,6 +86,10 @@ import { FortuneModal } from './components/FortuneModal';
 import { MusicPlayer } from './components/MusicPlayer';
 import { WelcomeGate } from './components/WelcomeGate';
 import { OpeningIntro } from './components/OpeningIntro';
+import {
+  TetActivitiesModal,
+  type TetActivityModalMode,
+} from './components/TetActivitiesModal';
 
 function toMillis(ts: unknown): number {
   if (!ts) return Date.now();
@@ -102,6 +113,9 @@ export const App: React.FC = () => {
   const [autoOrbit, setAutoOrbit] = useState(false);
   const [viewMode, setViewMode] = useState<CameraViewMode>('street');
   const [activeViewpointId, setActiveViewpointId] = useState<string>(STREET_VIEWPOINTS[0].id);
+  const [nearbyViewpointId, setNearbyViewpointId] = useState<string | null>(
+    STREET_VIEWPOINTS[0].id,
+  );
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [autoTour, setAutoTour] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -131,6 +145,13 @@ export const App: React.FC = () => {
   const [blessingLoading, setBlessingLoading] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [fortuneOpen, setFortuneOpen] = useState(false);
+  const [activityModal, setActivityModal] = useState<TetActivityModalMode>(null);
+  const [activityLocationName, setActivityLocationName] = useState<string>('');
+  const [dismissedPromptZoneId, setDismissedPromptZoneId] = useState<string | null>(
+    STREET_VIEWPOINTS[0].id,
+  );
+  const [arrivalBannerVp, setArrivalBannerVp] = useState<StreetViewpoint | null>(null);
+  const lastAnnouncedZoneRef = useRef<string | null>(STREET_VIEWPOINTS[0].id);
   const [previewFinaleStage, setPreviewFinaleStage] = useState<StageState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -143,6 +164,22 @@ export const App: React.FC = () => {
     const t = window.setTimeout(() => setToast(null), 3800);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  // Show a compact location arrival banner whenever the user enters a new landmark!
+  useEffect(() => {
+    if (!user || scene !== 'cay-neu') return;
+    const zoneId = nearbyViewpointId || activeViewpointId;
+    if (!zoneId || zoneId === lastAnnouncedZoneRef.current) return;
+    const vp = STREET_VIEWPOINTS.find((v) => v.id === zoneId);
+    if (!vp) return;
+    lastAnnouncedZoneRef.current = zoneId;
+    setDismissedPromptZoneId(null);
+    setArrivalBannerVp(vp);
+    const timer = window.setTimeout(() => {
+      setArrivalBannerVp((curr) => (curr?.id === vp.id ? null : curr));
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [nearbyViewpointId, activeViewpointId, user, scene]);
 
   // Bé Dê Auto-Tour timer: smoothly leads visitor across all 12 spots every 7.5s
   useEffect(() => {
@@ -475,6 +512,7 @@ export const App: React.FC = () => {
     setEditingWish(null);
     setSelectedWishId(null);
     setFortuneOpen(false);
+    setActivityModal(null);
     setPreviewFinaleStage(null);
     setHideHud(false);
     setMusicOpen(false);
@@ -633,6 +671,67 @@ export const App: React.FC = () => {
     return auth.currentUser.getIdToken();
   }, []);
 
+  const currentZoneVp = useMemo<StreetViewpoint | null>(() => {
+    const id = nearbyViewpointId || activeViewpointId;
+    return STREET_VIEWPOINTS.find((v) => v.id === id) || null;
+  }, [nearbyViewpointId, activeViewpointId]);
+
+  const handleOpenActivityByType = useCallback(
+    (type: ZoneActivityType, locationLabel?: string) => {
+      setActivityLocationName(locationLabel || '');
+      switch (type) {
+        case 'wish':
+          setEditingWish(null);
+          setComposerError(null);
+          setComposerOpen(true);
+          break;
+        case 'lantern':
+          setActivityModal('lantern');
+          break;
+        case 'fortune':
+          setFortuneOpen(true);
+          break;
+        case 'xoc-dia':
+          setActivityModal('xoc-dia');
+          break;
+        case 'cau-doi':
+          setActivityModal('cau-doi');
+          break;
+        case 'koi':
+          setActivityModal('koi');
+          break;
+        case 'music':
+          setMusicOpen(true);
+          break;
+        case 'fireworks':
+          setActivityModal('fireworks');
+          break;
+      }
+    },
+    [],
+  );
+
+  const renderZoneActivityIcon = (type: ZoneActivityType) => {
+    switch (type) {
+      case 'wish':
+        return <Sparkles size={15} />;
+      case 'lantern':
+        return <Lamp size={15} />;
+      case 'fortune':
+        return <ScrollText size={15} />;
+      case 'xoc-dia':
+        return <Dices size={15} />;
+      case 'cau-doi':
+        return <PenTool size={15} />;
+      case 'koi':
+        return <Fish size={15} />;
+      case 'music':
+        return <Music size={15} />;
+      case 'fireworks':
+        return <Flame size={15} />;
+    }
+  };
+
   const isUnlocked = Boolean(authReady && user);
   const showLiveFinale = isUnlocked && stage.mode === 'finale';
   const showPreviewFinale = isUnlocked && !showLiveFinale && Boolean(previewFinaleStage);
@@ -676,8 +775,39 @@ export const App: React.FC = () => {
                 setAutoOrbit(false);
                 setAutoTour(false);
               }}
-              onViewpointChange={(id) => setActiveViewpointId(id)}
+              onViewpointChange={(id) => {
+                setActiveViewpointId(id);
+                setNearbyViewpointId(id);
+              }}
+              onNearbyViewpointChange={(id) => setNearbyViewpointId(id)}
             />
+
+            {/* Compact Location Arrival Banner whenever you arrive at a new spot */}
+            <AnimatePresence>
+              {!hideHud && scene === 'cay-neu' && arrivalBannerVp && (
+                <motion.div
+                  key={`arrival-${arrivalBannerVp.id}`}
+                  className="location-arrival-banner"
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0, y: -16, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span className="lab-pin" aria-hidden="true">
+                    <MapPin size={14} />
+                  </span>
+                  <div className="lab-copy">
+                    <div className="lab-title-row">
+                      <strong>{arrivalBannerVp.label}</strong>
+                      <span className="lab-district">{arrivalBannerVp.district}</span>
+                    </div>
+                    <p>{arrivalBannerVp.description}</p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Consolidated Vertical Dropdown Control & 12-Spot Directory (Top-Left) */}
             {!hideHud && (
@@ -694,8 +824,7 @@ export const App: React.FC = () => {
                     <span className="hud-dropdown-label">
                       {scene === 'cay-neu'
                         ? viewMode === 'street'
-                          ? STREET_VIEWPOINTS.find((v) => v.id === activeViewpointId)?.shortLabel ||
-                            'Đang dạo phố cổ'
+                          ? currentZoneVp?.shortLabel || 'Đang dạo phố cổ'
                           : 'Toàn Cảnh 360°'
                         : 'Đèn Lồng 3D'}
                     </span>
@@ -834,16 +963,16 @@ export const App: React.FC = () => {
                         </button>
                       </div>
 
-                      {/* Section 2: Vertical Scrollable List of 12 Village Locations */}
+                      {/* Section 2: Vertical Scrollable List of 12 Village Locations + Activities */}
                       {scene === 'cay-neu' && (
                         <>
                           <div className="hdd-section-title">
-                            <span>12 địa điểm trong Phố Cổ</span>
-                            <span>Kéo hoặc dùng nút di chuyển</span>
+                            <span>12 địa điểm &amp; hoạt động</span>
+                            <span>Chọn nơi để ghé</span>
                           </div>
                           <ul className="hdd-location-list" role="menu">
                             {STREET_VIEWPOINTS.map((vp) => {
-                              const active = vp.id === activeViewpointId;
+                              const active = vp.id === (nearbyViewpointId || activeViewpointId);
                               return (
                                 <li key={vp.id} role="none">
                                   <button
@@ -853,6 +982,7 @@ export const App: React.FC = () => {
                                     onClick={() => {
                                       setAutoTour(false);
                                       setActiveViewpointId(vp.id);
+                                      setNearbyViewpointId(vp.id);
                                       canvasRef.current?.goToViewpoint(vp.id);
                                       setNavMenuOpen(false);
                                     }}
@@ -862,6 +992,10 @@ export const App: React.FC = () => {
                                       <span className="hdd-loc-tag">{vp.district}</span>
                                     </div>
                                     <p>{vp.description}</p>
+                                    <span className="hdd-loc-activity">
+                                      {renderZoneActivityIcon(vp.activityType)}
+                                      <span>{vp.activityLabel}</span>
+                                    </span>
                                   </button>
                                 </li>
                               );
@@ -875,12 +1009,106 @@ export const App: React.FC = () => {
               </aside>
             )}
 
+            {/* Contextual Per-Zone Entry Prompt Card (asks user if they want to enter the zone's activity!) */}
+            {!hideHud && scene === 'cay-neu' && currentZoneVp && (
+              <div className="activity-zone-cta-wrap">
+                <AnimatePresence mode="wait">
+                  {dismissedPromptZoneId !== currentZoneVp.id && viewMode === 'street' ? (
+                    <motion.div
+                      key={`prompt-${currentZoneVp.id}`}
+                      className={`zone-entry-prompt type-${currentZoneVp.activityType}`}
+                      role="region"
+                      aria-label={`Mời tham gia hoạt động tại ${currentZoneVp.label}`}
+                      initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <div className="zep-head">
+                        <span className="az-icon-wrap" aria-hidden="true">
+                          {renderZoneActivityIcon(currentZoneVp.activityType)}
+                        </span>
+                        <div className="zep-head-copy">
+                          <strong>{currentZoneVp.label}</strong>
+                          <span>{currentZoneVp.district}</span>
+                        </div>
+                      </div>
+                      <p className="zep-question">{currentZoneVp.activityPrompt}</p>
+                      <div className="zep-actions">
+                        <button
+                          type="button"
+                          id="btn-zone-activity"
+                          className="zep-btn primary"
+                          onClick={() => {
+                            setDismissedPromptZoneId(currentZoneVp.id);
+                            handleOpenActivityByType(
+                              currentZoneVp.activityType,
+                              currentZoneVp.label,
+                            );
+                          }}
+                        >
+                          {renderZoneActivityIcon(currentZoneVp.activityType)}
+                          <span>{currentZoneVp.enterLabel}</span>
+                        </button>
+                        {currentZoneVp.secondaryActivity && (
+                          <button
+                            type="button"
+                            className="zep-btn secondary"
+                            onClick={() => {
+                              setDismissedPromptZoneId(currentZoneVp.id);
+                              handleOpenActivityByType(
+                                currentZoneVp.secondaryActivity!.type,
+                                currentZoneVp.label,
+                              );
+                            }}
+                          >
+                            {renderZoneActivityIcon(currentZoneVp.secondaryActivity.type)}
+                            <span>{currentZoneVp.secondaryActivity.label}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="zep-btn dismiss"
+                          onClick={() => setDismissedPromptZoneId(currentZoneVp.id)}
+                        >
+                          Để sau
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      key={`pill-${currentZoneVp.id}`}
+                      type="button"
+                      id="btn-zone-activity"
+                      className={`activity-zone-cta type-${currentZoneVp.activityType}`}
+                      onClick={() =>
+                        handleOpenActivityByType(currentZoneVp.activityType, currentZoneVp.label)
+                      }
+                      initial={{ opacity: 0, y: 10, scale: 0.94 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      title={`Hoạt động tại ${currentZoneVp.label}`}
+                    >
+                      <span className="az-icon-wrap" aria-hidden="true">
+                        {renderZoneActivityIcon(currentZoneVp.activityType)}
+                      </span>
+                      <span className="az-copy">
+                        <small>{currentZoneVp.shortLabel}</small>
+                        <strong>{currentZoneVp.activityLabel}</strong>
+                      </span>
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+
             {/* Cute Chibi Goat Tour Guide (Bottom-Left) */}
             {!hideHud && (
               <GoatGuide
                 scene={scene === 'den-long' ? 'den-long' : 'cay-neu'}
                 viewMode={viewMode}
-                activeViewpointId={activeViewpointId}
+                activeViewpointId={currentZoneVp?.id || activeViewpointId}
                 autoTour={autoTour}
                 onToggleAutoTour={() => {
                   if (viewMode !== 'street') setViewMode('street');
@@ -1200,6 +1428,16 @@ export const App: React.FC = () => {
               setComposerOpen(true);
             }}
             onNotify={showToast}
+          />
+
+          <TetActivitiesModal
+            mode={activityModal}
+            locationName={activityLocationName}
+            onClose={() => setActivityModal(null)}
+            onNotify={showToast}
+            onRelease3DLantern={() => canvasRef.current?.releaseRiverLantern()}
+            onFeed3DKoi={() => canvasRef.current?.feedKoi()}
+            onLaunch3DFireworks={(count) => canvasRef.current?.launchFireworkBurst(count)}
           />
 
           {/* Real-time Admin-Triggered Grand Climax Finale (or Local Admin Preview) */}

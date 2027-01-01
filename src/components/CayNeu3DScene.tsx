@@ -22,6 +22,7 @@ import {
 } from '../three/tetTextures';
 import {
   buildAnimeTetVillage,
+  findNearestViewpoint,
   getWalkableGroundY,
   STREET_VIEWPOINTS,
 } from '../three/tetVillage';
@@ -38,6 +39,8 @@ export interface CayNeu3DSceneHandle {
   goToViewpoint: (viewpointId: string) => void;
   stepViewpoint: (delta: number) => void;
   setMoveVector: (forward: number, strafe: number) => void;
+  releaseRiverLantern: () => void;
+  feedKoi: () => void;
 }
 
 interface CayNeu3DSceneProps {
@@ -52,6 +55,7 @@ interface CayNeu3DSceneProps {
   onZoomChange?: (zoom: number) => void;
   onUserOrbitStart?: () => void;
   onViewpointChange?: (viewpointId: string) => void;
+  onNearbyViewpointChange?: (viewpointId: string | null) => void;
 }
 
 interface WishNodeEntry {
@@ -109,7 +113,7 @@ function hashString(input: string): number {
 
 const DEFAULT_CAM_DISTANCE = 25.5;
 const MIN_CAM_DISTANCE = 4.6;
-const MAX_CAM_DISTANCE = 54;
+const MAX_CAM_DISTANCE = 64;
 const ORBIT_FOV = 46;
 const STREET_FOV = 58;
 
@@ -551,6 +555,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       onZoomChange,
       onUserOrbitStart,
       onViewpointChange,
+      onNearbyViewpointChange,
     },
     ref,
   ) => {
@@ -567,6 +572,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
     const onZoomChangeRef = useRef(onZoomChange);
     const onUserOrbitStartRef = useRef(onUserOrbitStart);
     const onViewpointChangeRef = useRef(onViewpointChange);
+    const onNearbyViewpointChangeRef = useRef(onNearbyViewpointChange);
     const moveInputRef = useRef<{ forward: number; strafe: number }>({ forward: 0, strafe: 0 });
 
     sceneModeRef.current = scene;
@@ -580,6 +586,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
     onZoomChangeRef.current = onZoomChange;
     onUserOrbitStartRef.current = onUserOrbitStart;
     onViewpointChangeRef.current = onViewpointChange;
+    onNearbyViewpointChangeRef.current = onNearbyViewpointChange;
 
     // Refs to imperative Three.js callbacks wired once mounted
     const actionsRef = useRef<{
@@ -593,6 +600,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       rebuildWishes: () => void;
       syncSceneVisibility: () => void;
       syncAutoOrbit: () => void;
+      releaseRiverLantern: () => void;
+      feedKoi: () => void;
     } | null>(null);
 
     useImperativeHandle(ref, () => ({
@@ -607,6 +616,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         moveInputRef.current.forward = forward;
         moveInputRef.current.strafe = strafe;
       },
+      releaseRiverLantern: () => actionsRef.current?.releaseRiverLantern(),
+      feedKoi: () => actionsRef.current?.feedKoi(),
     }));
 
     // Rebuild 3D wish slips / sky lanterns cleanly whenever wishes or scene change
@@ -646,10 +657,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
 
-      // 2. Scene, Twilight Anime Fog & Camera (wide far plane for expanded riverside town)
+      // 2. Scene, Twilight Anime Fog & Camera (wide far plane for expanded enclosed valley)
       const threeScene = new THREE.Scene();
       threeScene.background = new THREE.Color(0x141336);
-      threeScene.fog = new THREE.FogExp2(0x241b46, 0.0066);
+      threeScene.fog = new THREE.FogExp2(0x231a44, 0.0052);
 
       const isStreetActive = () =>
         sceneModeRef.current === 'cay-neu' && viewModeRef.current === 'street';
@@ -661,7 +672,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         isStreetActive() ? STREET_FOV : ORBIT_FOV,
         width / height,
         0.1,
-        260,
+        340,
       );
       camera.rotation.order = 'YXZ';
 
@@ -860,16 +871,16 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         `,
       });
-      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(128, 32, 24), skyMat);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(185, 32, 24), skyMat);
       threeScene.add(skyDome);
 
       // 360° Ring of Luminous Painted Anime Cumulus Clouds (drifting slowly along twilight horizon)
       const cloudGroup = new THREE.Group();
       const cloudSprites: { sprite: THREE.Sprite; angle: number; dist: number; y: number; speed: number }[] = [];
-      for (let i = 0; i < 16; i += 1) {
-        const angle = (i / 16) * Math.PI * 2 + (i % 2) * 0.12;
-        const dist = 76 + (i % 3) * 10;
-        const y = 10.5 + (i % 4) * 4.5;
+      for (let i = 0; i < 18; i += 1) {
+        const angle = (i / 18) * Math.PI * 2 + (i % 2) * 0.12;
+        const dist = 105 + (i % 3) * 12;
+        const y = 14 + (i % 4) * 5.2;
         const sp = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: animeCloudTex,
@@ -880,7 +891,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             fog: false,
           }),
         );
-        const w = 34 + (i % 3) * 9;
+        const w = 44 + (i % 3) * 11;
         sp.scale.set(w, w * 0.5, 1);
         sp.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
         cloudGroup.add(sp);
@@ -894,7 +905,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       for (let i = 0; i < starCount; i += 1) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(0.16 + Math.random() * 0.84);
-        const r = 98 + Math.random() * 10;
+        const r = 135 + Math.random() * 20;
         starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         starPos[i * 3 + 1] = r * Math.cos(phi);
         starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -904,7 +915,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const starMat = new THREE.PointsMaterial({
         map: sparkleTex,
         color: 0xfff6d6,
-        size: 1.9,
+        size: 2.3,
         transparent: true,
         opacity: 0.94,
         blending: THREE.AdditiveBlending,
@@ -916,9 +927,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       // Giant Luminous Anime Full Moon with crisp cel ring + dreamy outer halo
       const moonGroup = new THREE.Group();
-      moonGroup.position.set(28, 36, -52);
+      moonGroup.position.set(36, 48, -72);
       const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(5.2, 24, 24),
+        new THREE.SphereGeometry(6.4, 24, 24),
         new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
       );
       moonGroup.add(moonMesh);
@@ -934,7 +945,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           fog: false,
         }),
       );
-      moonHalo.scale.set(34, 34, 1);
+      moonHalo.scale.set(42, 42, 1);
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 
@@ -948,29 +959,29 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         color: 0x1a1536,
         fog: true,
       });
-      for (let i = 0; i < 24; i += 1) {
-        const angle = (i / 24) * Math.PI * 2;
-        const dist = 68 + (i % 3) * 7;
-        const mHeight = 11 + ((i * 7) % 14);
-        const mRad = 14 + (i % 4) * 3.5;
+      for (let i = 0; i < 30; i += 1) {
+        const angle = (i / 30) * Math.PI * 2;
+        const dist = 96 + (i % 3) * 11;
+        const mHeight = 20 + ((i * 7) % 18);
+        const mRad = 22 + (i % 4) * 5;
         const cone = new THREE.Mesh(
           new THREE.ConeGeometry(mRad, mHeight, 7),
           i % 2 === 0 ? farMountainMat : nearRidgeMat,
         );
-        cone.position.set(Math.cos(angle) * dist, mHeight * 0.42 - 1.2, Math.sin(angle) * dist);
+        cone.position.set(Math.cos(angle) * dist, mHeight * 0.44 - 2.0, Math.sin(angle) * dist + 4);
         cone.rotation.y = angle;
         mountainGroup.add(cone);
       }
 
       // Few tiny warm practical lights along the distant silhouette (html-anime-cel detail)
-      const distantWinCount = 44;
+      const distantWinCount = 52;
       const distantWinPos = new Float32Array(distantWinCount * 3);
       for (let i = 0; i < distantWinCount; i += 1) {
         const a = (i / distantWinCount) * Math.PI * 2 + (i % 3) * 0.04;
-        const r = 36 + (i % 4) * 2.5;
+        const r = 56 + (i % 4) * 3.2;
         distantWinPos[i * 3] = Math.cos(a) * r;
-        distantWinPos[i * 3 + 1] = 0.55 + (i % 3) * 0.48;
-        distantWinPos[i * 3 + 2] = Math.sin(a) * r;
+        distantWinPos[i * 3 + 1] = 0.8 + (i % 3) * 0.65;
+        distantWinPos[i * 3 + 2] = Math.sin(a) * r + 4;
       }
       const distantWinGeo = new THREE.BufferGeometry();
       distantWinGeo.setAttribute('position', new THREE.BufferAttribute(distantWinPos, 3));
@@ -980,7 +991,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           new THREE.PointsMaterial({
             map: warmGlowTex,
             color: 0xffc466,
-            size: 0.95,
+            size: 1.05,
             transparent: true,
             opacity: 0.72,
             blending: THREE.AdditiveBlending,
@@ -2465,6 +2476,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           controls.autoRotate = autoOrbitRef.current;
           controls.autoRotateSpeed = 0.58;
         },
+        releaseRiverLantern: () => {
+          village.spawnUserRiverLantern(isStreetActive() ? camera.position.x : controls.target.x);
+          soundscape.playChime(0.18, 3);
+        },
+        feedKoi: () => {
+          village.triggerKoiFeeding();
+          wildlife.exciteKoi();
+          soundscape.playChime(0.15, 2);
+        },
       };
 
       syncSceneVisibility();
@@ -2699,6 +2719,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const walkFwd = new THREE.Vector3();
       const walkRight = new THREE.Vector3();
       const walkDelta = new THREE.Vector3();
+      let lastNearbyVpId: string | null = activeViewpointRef.current || STREET_VIEWPOINTS[0].id;
 
       const animateLoop = () => {
         animId = window.requestAnimationFrame(animateLoop);
@@ -2770,14 +2791,14 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             else walkFwd.set(0, 0, -1);
             walkRight.crossVectors(walkFwd, UP_AXIS).normalize();
 
-            const flySpeed = 17.5 * dt;
+            const flySpeed = 19.0 * dt;
             walkDelta
               .set(0, 0, 0)
               .addScaledVector(walkFwd, forward * flySpeed)
               .addScaledVector(walkRight, strafe * flySpeed);
 
-            const nextTx = Math.max(-34, Math.min(34, controls.target.x + walkDelta.x));
-            const nextTz = Math.max(-28, Math.min(39, controls.target.z + walkDelta.z));
+            const nextTx = Math.max(-39, Math.min(39, controls.target.x + walkDelta.x));
+            const nextTz = Math.max(-35, Math.min(45, controls.target.z + walkDelta.z));
             const dx = nextTx - controls.target.x;
             const dz = nextTz - controls.target.z;
             controls.target.x = nextTx;
@@ -2789,6 +2810,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
 
         emitZoomLevel();
+
+        // Live zone proximity detection so walking or flying near any landmark activates its unique Tet activity!
+        if (cayNeuWorld.visible) {
+          const probeX = isStreetActive() ? camera.position.x : controls.target.x;
+          const probeZ = isStreetActive() ? camera.position.z : controls.target.z;
+          const nearest = findNearestViewpoint(probeX, probeZ, 11.5);
+          const nextNearbyId = activeViewpointRef.current || nearest?.id || null;
+          if (nextNearbyId !== lastNearbyVpId) {
+            lastNearbyVpId = nextNearbyId;
+            onNearbyViewpointChangeRef.current?.(nextNearbyId);
+          }
+        }
 
         // Drift backlit anime cumulus clouds gently around the twilight sky
         cloudSprites.forEach((c) => {
@@ -2835,6 +2868,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         if (cayNeuWorld.visible) {
           updateBambooFlex(t);
           wildlife.update(t, dt);
+          village.updateEffects(dt);
 
           // Animate moonlit river shimmer shader
           village.waterUniforms.uTime.value = t;
@@ -2847,10 +2881,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             b.group.rotation.x = Math.cos(t * 0.95 + b.phase) * 0.02;
           });
 
-          // Drift glowing lotus flower lanterns (hoa đăng) peacefully downstream
+          // Drift glowing lotus flower lanterns (hoa đăng) peacefully downstream across the expanded valley
           village.riverLanterns.forEach((rl) => {
             rl.group.position.x += rl.speed * dt;
-            if (rl.group.position.x > 34) rl.group.position.x = -34;
+            if (rl.group.position.x > 56) rl.group.position.x = -56;
             rl.group.position.z = rl.baseZ + Math.sin(t * 0.8 + rl.phase) * 0.25;
             rl.group.position.y = -1.09 + Math.sin(t * 2.1 + rl.phase) * 0.025;
           });

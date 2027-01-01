@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 export interface WildlifeAnimationHandles {
   update: (t: number, dt: number) => void;
+  exciteKoi: () => void;
 }
 
 interface BuildWildlifeParams {
@@ -226,12 +227,12 @@ export function buildAnimeTetWildlife({
     cats.push({ group: g, head, tail, phase });
   };
 
-  // Mèo Tam Thể sitting on the wooden bench outside Quán Trà Xuân (East)
-  buildAnimeCat('calico', [11.15, 0.65, 5.42], -Math.PI * 0.65, 0.3);
+  // Mèo Tam Thể sitting on the wooden table outside Quán Trà Xuân (East)
+  buildAnimeCat('calico', [14.15, 0.65, 2.98], -Math.PI * 0.65, 0.3);
   // Mèo Vàng watching the river & hoa đăng beside Bến Thuyền
-  buildAnimeCat('ginger', [4.2, 0.0, 11.2], 0.25, 1.8);
-  // Mèo Trắng resting by the bench outside Phố Thư Pháp (West)
-  buildAnimeCat('white', [-11.15, 0.65, 2.58], Math.PI * 0.55, 3.2);
+  buildAnimeCat('ginger', [4.8, 0.0, 13.0], 0.25, 1.8);
+  // Mèo Trắng resting on the wooden table outside Phố Ông Đồ (West)
+  buildAnimeCat('white', [-14.15, 0.65, 6.62], Math.PI * 0.55, 3.2);
 
   // =========================================================================
   // 3. 2 CHEERFUL ANIME DOGS (Cún Vàng trotting around square + Cún Đốm at Chợ Tết)
@@ -337,8 +338,8 @@ export function buildAnimeTetWildlife({
 
   // Cún Vàng trotting joyfully around the central Cây Nêu square!
   buildAnimeDog(matDogGold, [0, 0, 0], 5.6, 0.38, 0.6);
-  // Cún Nâu patrolling happily around Chợ Tết & Quán Bánh Chưng!
-  buildAnimeDog(matDogBrown, [23.5, 0, -11.5], 2.6, -0.45, 2.2);
+  // Cún Nâu patrolling happily around Chợ Tết & Sới Xóc Đĩa!
+  buildAnimeDog(matDogBrown, [27.2, 0, -14.2], 2.5, -0.45, 2.2);
 
   // =========================================================================
   // 4. 4 WHITE RIVER DUCKS paddling smoothly on Sông Hoài
@@ -375,10 +376,10 @@ export function buildAnimeTetWildlife({
     wildlifeGroup.add(g);
     ducks.push({
       group: g,
-      centerX: i < 2 ? -4.5 : 5.5,
-      centerZ: i < 2 ? 25.5 : 27.2,
-      rx: 3.5 + (i % 2) * 1.4,
-      rz: 1.6 + (i % 2) * 0.8,
+      centerX: i < 2 ? -5.0 : 6.0,
+      centerZ: i < 2 ? 27.6 : 29.5,
+      rx: 3.8 + (i % 2) * 1.4,
+      rz: 1.7 + (i % 2) * 0.8,
       speed: (i % 2 === 0 ? 1 : -1) * (0.28 + i * 0.04),
       phase: i * 1.6,
     });
@@ -396,6 +397,7 @@ export function buildAnimeTetWildlife({
     r: number;
     speed: number;
     phase: number;
+    inPond: boolean;
   }
   const koiList: KoiEntry[] = [];
   const koiBodyGeo = new THREE.ConeGeometry(0.09, 0.42, 6);
@@ -417,14 +419,21 @@ export function buildAnimeTetWildlife({
     koiList.push({
       group: g,
       tail,
-      cx: inPond ? -25.5 : 6.2,
+      cx: inPond ? -29.5 : 7.2,
       cy: inPond ? 0.19 : -1.06,
-      cz: inPond ? -14.0 : 14.8,
-      r: inPond ? 1.1 + (i % 3) * 0.65 : 1.5 + (i % 2) * 0.9,
+      cz: inPond ? -16.5 : 17.0,
+      r: inPond ? 1.15 + (i % 3) * 0.62 : 1.6 + (i % 2) * 0.9,
       speed: (i % 2 === 0 ? 1 : -1) * (0.55 + (i % 3) * 0.18),
       phase: i * 1.1,
+      inPond,
     });
   }
+
+  let koiExcitedTimer = 0;
+  let koiSwimClock = 0;
+  const exciteKoi = () => {
+    koiExcitedTimer = 4.2;
+  };
 
   // =========================================================================
   // 6. 12 SPRING BUTTERFLIES fluttering around Hoa Mai, Hoa Đào & Garden
@@ -449,8 +458,8 @@ export function buildAnimeTetWildlife({
     [3.9, 2.5, 3.1],
     [-5.2, 2.4, -3.5],
     [5.2, 2.4, -3.5],
-    [-23.5, 2.0, -14.5],
-    [-20.5, 2.2, -12.0],
+    [-28.5, 2.0, -17.5],
+    [-25.0, 2.2, -15.2],
   ];
 
   for (let i = 0; i < 12; i += 1) {
@@ -477,7 +486,13 @@ export function buildAnimeTetWildlife({
   }
 
   // Unified 60fps Wildlife Update
-  const update = (t: number, _dt: number) => {
+  const update = (t: number, dt: number) => {
+    if (koiExcitedTimer > 0) {
+      koiExcitedTimer = Math.max(0, koiExcitedTimer - dt);
+    }
+    const koiBoost = koiExcitedTimer > 0 ? 1 + Math.min(1, koiExcitedTimer) * 1.45 : 1;
+    koiSwimClock += dt * koiBoost;
+
     // 1. Soaring Swallows
     for (let i = 0; i < swallows.length; i += 1) {
       const sw = swallows[i];
@@ -534,17 +549,21 @@ export function buildAnimeTetWildlife({
       dk.group.rotation.y = Math.atan2(dx, dz);
     }
 
-    // 5. Swimming Koi Fish
+    // 5. Swimming Koi Fish (gather & splash faster when fed!)
+    const pondTighten = koiExcitedTimer > 0 ? 0.68 : 1.0;
     for (let i = 0; i < koiList.length; i += 1) {
       const k = koiList[i];
-      const ang = t * k.speed + k.phase;
-      const nx = k.cx + Math.cos(ang) * k.r;
-      const nz = k.cz + Math.sin(ang) * k.r * 0.82;
-      const dx = -Math.sin(ang) * k.r * k.speed;
-      const dz = Math.cos(ang) * k.r * 0.82 * k.speed;
-      k.group.position.set(nx, k.cy, nz);
+      const clockVal = k.inPond ? koiSwimClock : t;
+      const rad = k.inPond ? k.r * pondTighten : k.r;
+      const ang = clockVal * k.speed + k.phase;
+      const nx = k.cx + Math.cos(ang) * rad;
+      const nz = k.cz + Math.sin(ang) * rad * 0.82;
+      const dx = -Math.sin(ang) * rad * k.speed;
+      const dz = Math.cos(ang) * rad * 0.82 * k.speed;
+      const hopY = k.inPond && koiExcitedTimer > 0 ? Math.abs(Math.sin(t * 9 + k.phase)) * 0.06 : 0;
+      k.group.position.set(nx, k.cy + hopY, nz);
       k.group.rotation.y = Math.atan2(dx, dz);
-      k.tail.rotation.y = Math.sin(t * 8.5 + k.phase) * 0.35;
+      k.tail.rotation.y = Math.sin(clockVal * 9.5 + k.phase) * 0.42;
     }
 
     // 6. Fluttering Spring Butterflies
@@ -563,5 +582,5 @@ export function buildAnimeTetWildlife({
     }
   };
 
-  return { update };
+  return { update, exciteKoi };
 }

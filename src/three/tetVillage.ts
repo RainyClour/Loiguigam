@@ -7,6 +7,16 @@ import {
   createWoodPlankTexture,
 } from './tetTextures';
 
+export type ZoneActivityType =
+  | 'wish'
+  | 'lantern'
+  | 'fortune'
+  | 'xoc-dia'
+  | 'cau-doi'
+  | 'koi'
+  | 'music'
+  | 'fireworks';
+
 export interface StreetViewpoint {
   id: string;
   label: string;
@@ -14,14 +24,22 @@ export interface StreetViewpoint {
   district: string;
   description: string;
   goatLine: string;
+  activityType: ZoneActivityType;
+  activityLabel: string;
+  activityPrompt: string;
+  enterLabel: string;
+  secondaryActivity?: {
+    type: ZoneActivityType;
+    label: string;
+  };
   pos: [number, number, number];
   lookAt: [number, number, number];
   markerPos: [number, number, number];
 }
 
 /**
- * 12 Curated Google Street View / Mapillary-inspired street-level viewpoints
- * spanning the expanded anime Vietnamese riverside town around the central Cây Nêu.
+ * 12 Curated Landmarks across the expanded enclosed anime valley town.
+ * Every viewpoint position & lookAt angle is audited for 100% unobstructed sightlines!
  */
 export const STREET_VIEWPOINTS: StreetViewpoint[] = [
   {
@@ -29,193 +47,334 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
     label: 'Quảng trường Cây Nêu',
     shortLabel: 'Quảng trường',
     district: 'Trung tâm',
-    description: 'Sân gạch cổ ngay trước Cây Nêu tre cong, hai bên là Hoa Đào và Hoa Mai nở rộ.',
+    description: 'Sân gạch cổ trước Cây Nêu tre cong, Hoa Đào và Hoa Mai nở rộ.',
     goatLine:
-      'Chào bạn, mình là Bé Dê SSC đây! Ngay trước mặt là Cây Nêu tre cong đung đưa theo gió, hai bên có Hoa Đào và Hoa Mai đón xuân nè.',
-    pos: [0, 2.2, 8.6],
+      'Chào bạn, mình là Bé Dê SSC đây! Trước mặt là Cây Nêu tre cong giữa quảng trường. Bạn có muốn viết một điều ước treo lên cây không?',
+    activityType: 'wish',
+    activityLabel: 'Treo Điều Ước lên Cây Nêu',
+    activityPrompt:
+      'Bạn đang đứng trước Cây Nêu Ước Nguyện SSC. Có muốn mở góc viết thẻ để treo điều ước đầu năm lên tán tre không?',
+    enterLabel: 'Viết Điều Ước',
+    pos: [0, 2.2, 9.2],
     lookAt: [0, 5.2, 0],
-    markerPos: [0, 0.05, 8.6],
+    markerPos: [0, 0.05, 9.2],
   },
   {
     id: 'under-tree',
     label: 'Dưới tán Cây Nêu',
     shortLabel: 'Dưới Cây Nêu',
     district: 'Trung tâm',
-    description: 'Ngước nhìn cận cảnh các thẻ điều ước, chuông gió đất nung, cờ phướn và đèn đỉnh.',
+    description: 'Ngước nhìn thẻ ước nguyện, chuông gió đất nung, cờ phướn và đèn đỉnh.',
     goatLine:
-      'Đứng sát gốc tre ngước lên nhìn mê lắm! Bạn chạm trực tiếp vào bất kỳ tấm thẻ nào đang đung đưa để đọc lời chúc nha.',
-    pos: [2.5, 1.85, 3.3],
-    lookAt: [0.2, 6.8, 0],
-    markerPos: [2.5, 0.05, 3.3],
+      'Đứng dưới tán tre ngước lên bầu trời sao lung linh quá chừng! Thử vào đài pháo hoa bắn một tràng pháo rực rỡ ngay tại đây nha.',
+    activityType: 'fireworks',
+    activityLabel: 'Khai Pháo Hoa 3D',
+    activityPrompt:
+      'Góc ngước nhìn bầu trời đêm dưới Cây Nêu cực đẹp! Bạn có muốn vào đài Khai Pháo Hoa 3D chọn kiểu pháo để bắn ngay không?',
+    enterLabel: 'Vào Đài Pháo Hoa',
+    pos: [1.8, 1.95, 4.6],
+    lookAt: [0.0, 6.8, 0],
+    markerPos: [1.8, 0.05, 4.6],
   },
   {
     id: 'river-promenade',
     label: 'Bờ sông Hoa Đăng',
     shortLabel: 'Bờ sông',
     district: 'Ven sông',
-    description: 'Đường dạo lát đá dọc kè sông Hoài, đèn lồng đổ bóng vàng lấp lánh trên mặt nước.',
+    description: 'Đường dạo kè đá ven sông Hoài, nơi thả hoa đăng trôi ánh trăng.',
     goatLine:
-      'Gió ven sông mát rượi luôn! Dưới nước có mấy chục chiếc hoa đăng đang trôi chậm rãi, nhìn về hướng cầu gỗ phía tây cũng chill lắm.',
-    pos: [1.6, 2.15, 11.4],
-    lookAt: [-3.5, 2.4, 16.5],
-    markerPos: [1.6, 0.05, 11.4],
+      'Tới bờ sông Hoài rồi nè! Mặt nước đang lấp lánh ánh trăng, bạn có muốn vào khu thả hoa đăng viết lời nguyện rồi thả đèn xuống sông không?',
+    activityType: 'lantern',
+    activityLabel: 'Thả Hoa Đăng xuống Sông',
+    activityPrompt:
+      'Bạn đang đứng bên bờ Sông Hoài thơ mộng. Có muốn vào không gian Thả Hoa Đăng để chọn màu sen, thắp nến và thả đèn xuống nước không?',
+    enterLabel: 'Vào Thả Hoa Đăng',
+    pos: [1.6, 2.15, 12.6],
+    lookAt: [-2.0, 1.2, 23.0],
+    markerPos: [1.6, 0.05, 12.6],
   },
   {
     id: 'boat-dock',
     label: 'Bến thuyền Đêm Xuân',
     shortLabel: 'Bến thuyền',
     district: 'Ven sông',
-    description: 'Bậc đá bước sát xuống mép sông nơi thuyền gỗ treo đèn lồng đang neo đậu.',
+    description: 'Bậc đá bước sát mặt sông nơi thuyền gỗ đèn lồng neo đậu.',
     goatLine:
-      'Ở đây bước sát mép nước được luôn đó. Con thuyền gỗ có treo đèn vàng trước mũi đang bồng bềnh đợi khách du xuân kìa!',
-    pos: [7.2, 1.35, 12.6],
-    lookAt: [1.2, 1.8, 16.5],
-    markerPos: [7.2, -0.25, 12.6],
+      'Ngồi sát bến thuyền thả hoa đăng là chuẩn bài luôn! Có chú mèo vàng đang ngồi ngay đầu kè đá ngắm cá bơi kìa.',
+    activityType: 'lantern',
+    activityLabel: 'Thả Hoa Đăng từ Bến Thuyền',
+    activityPrompt:
+      'Bạn vừa bước xuống Bến Thuyền Đêm Xuân. Có muốn thắp một chiếc đèn hoa đăng và thả trôi từ bến thuyền này không?',
+    enterLabel: 'Thả Đèn Hoa Đăng',
+    pos: [7.6, 1.55, 14.0],
+    lookAt: [3.2, 1.1, 21.5],
+    markerPos: [7.6, -0.18, 14.0],
   },
   {
     id: 'wooden-bridge',
     label: 'Chùa Cầu (Cầu Gỗ Tây)',
     shortLabel: 'Chùa Cầu',
     district: 'Qua sông',
-    description: 'Đứng giữa nhịp cầu gỗ mái ngói cong bắc ngang sông Hoài, ngắm toàn cảnh phố cổ.',
+    description: 'Nhịp cầu gỗ mái ngói cong bắc qua sông Hoài hướng về phố cổ.',
     goatLine:
-      'Mình thích góc trên Chùa Cầu này nhất! Nhìn sang bên phải là nguyên khu phố cổ rực đèn và ngọn Cây Nêu vươn cao giữa trời sao.',
-    pos: [-11.0, 3.7, 21.4],
-    lookAt: [1.0, 4.4, 2.0],
-    markerPos: [-11.0, 1.82, 21.4],
+      'Đứng trên Chùa Cầu nhìn thẳng ra bờ sông và phố cổ không vướng gì luôn! Bạn có muốn thả đèn hoa đăng từ cầu hay bắn pháo hoa không?',
+    activityType: 'lantern',
+    activityLabel: 'Thả Đèn Lồng trên Cầu',
+    activityPrompt:
+      'Bạn đang đứng trên nhịp Chùa Cầu soi bóng nước. Có muốn vào không gian Thả Đèn Hoa Đăng hoặc Khai Pháo Hoa từ đây không?',
+    enterLabel: 'Vào Thả Hoa Đăng',
+    secondaryActivity: {
+      type: 'fireworks',
+      label: 'Khai Pháo Hoa',
+    },
+    pos: [-13.5, 3.55, 21.0],
+    lookAt: [0.0, 4.2, 5.5],
+    markerPos: [-13.5, 1.65, 21.0],
   },
   {
     id: 'east-bridge',
     label: 'Cầu Đèn Lồng (Đông)',
     shortLabel: 'Cầu Đèn Lồng',
     district: 'Qua sông',
-    description: 'Cây cầu gỗ sơn son thứ hai phía Đông treo đầy lồng đèn đỏ vàng soi bóng sông.',
+    description: 'Cây cầu sơn son phía Đông treo kín lồng đèn đỏ vàng soi bóng nước.',
     goatLine:
-      'Cầu Đèn Lồng bên phía Đông nối thẳng qua bờ Nam luôn đó. Đứng đây xem thuyền trôi phía dưới và pháo hoa trên bầu trời cực đẹp!',
-    pos: [14.5, 3.55, 21.4],
-    lookAt: [0.0, 4.2, 3.0],
-    markerPos: [14.5, 1.68, 21.4],
+      'Từ Cầu Đèn Lồng nhìn trọn mặt sông với mấy chú vịt trắng đang bơi kìa! Thả một chiếc hoa đăng từ cầu rồi ngắm nó trôi xuôi dòng nha.',
+    activityType: 'lantern',
+    activityLabel: 'Thả Hoa Đăng từ Cầu Đông',
+    activityPrompt:
+      'Bạn đã bước lên Cầu Đèn Lồng rực rỡ ánh vàng. Có muốn thắp và thả một chiếc hoa đăng xuống mặt sông ngay bây giờ không?',
+    enterLabel: 'Vào Thả Hoa Đăng',
+    pos: [17.5, 3.65, 22.8],
+    lookAt: [0.0, 3.4, 15.0],
+    markerPos: [17.5, 1.72, 22.8],
   },
   {
     id: 'far-bank-pavilion',
     label: 'Thủy Đình Bờ Nam',
     shortLabel: 'Bờ Nam',
     district: 'Bên kia sông',
-    description: 'Vượt sông sang bờ Nam ngắm toàn bộ dãy nhà cổ, hai cây cầu và Cây Nêu soi bóng.',
+    description: 'Thềm đá trước Thủy Đình bờ Nam ngắm trọn toàn cảnh Phố Cổ & Cây Nêu.',
     goatLine:
-      'Tụi mình đã sang tận bên kia sông rồi nè! Từ Thủy Đình Bờ Nam nhìn ngược về quảng trường thấy trọn vẹn cả khu phố đêm xuân luôn.',
-    pos: [0.5, 2.45, 33.4],
-    lookAt: [0, 4.8, 2.0],
-    markerPos: [0.5, 0.35, 33.4],
+      'Sang tận bờ Nam rồi nè! Từ thềm Thủy Đình nhìn sang bên kia sông thấy trọn vẹn phố cổ, cả hai cây cầu và Cây Nêu luôn đó.',
+    activityType: 'fireworks',
+    activityLabel: 'Khai Pháo Đêm Trăng',
+    activityPrompt:
+      'Từ Thủy Đình Bờ Nam nhìn trọn cả bầu trời phố cổ! Bạn có muốn vào đài Khai Pháo Hoa để thắp sáng đêm trăng không?',
+    enterLabel: 'Vào Khai Pháo Hoa',
+    pos: [0.5, 2.4, 36.8],
+    lookAt: [0.0, 4.6, 4.0],
+    markerPos: [0.5, 0.06, 36.8],
   },
   {
-    id: 'lantern-lane',
-    label: 'Phố Đèn Lồng (Đông)',
-    shortLabel: 'Phố đèn lồng',
-    district: 'Phố cổ',
-    description: 'Con phố Tiệm Lồng Đèn và Quán Trà Xuân ấm cúng giăng kín dây đèn rực rỡ.',
+    id: 'fortune-shrine',
+    label: 'Miếu Gieo Quẻ Đầu Xuân',
+    shortLabel: 'Gieo Quẻ',
+    district: 'Phía Bắc',
+    description: 'Góc tâm linh đầu năm sau Cổng Tam Quan để lắc ống tre rút 36 quẻ SSC.',
     goatLine:
-      'Ghé ngang Tiệm Lồng Đèn với Quán Trà Xuân chút ha! Mấy dây đèn lồng đỏ vàng giăng ngang mái ngói lên hình siêu lung linh.',
-    pos: [10.4, 2.15, 2.6],
-    lookAt: [-0.5, 4.6, -1.2],
-    markerPos: [10.4, 0.05, 2.6],
+      'Tới trước Miếu Gieo Quẻ rồi! Bạn có muốn bước vào lắc ống tre rút một trong 36 quẻ khích lệ đầu xuân SSC không?',
+    activityType: 'fortune',
+    activityLabel: 'Lắc Ống Tre Gieo Quẻ',
+    activityPrompt:
+      'Bạn đang đứng trước Miếu Gieo Quẻ Đầu Xuân. Có muốn bước vào lắc ống tre rút quẻ may mắn đầu năm không?',
+    enterLabel: 'Vào Gieo Quẻ',
+    pos: [0.0, 2.2, -22.5],
+    lookAt: [0.0, 3.2, -32.2],
+    markerPos: [0.0, 0.05, -22.5],
   },
   {
     id: 'tet-market',
-    label: 'Chợ Tết & Quán Bánh Chưng',
-    shortLabel: 'Chợ Tết',
+    label: 'Chợ Tết & Sới Xóc Đĩa',
+    shortLabel: 'Chợ Tết · Xóc Đĩa',
     district: 'Đông Bắc',
-    description: 'Góc chợ xuân nhộn nhịp bày bánh chưng xanh, dưa hấu đỏ và lồng đèn rực rỡ.',
+    description: 'Khu chợ xuân bày bánh chưng, dưa hấu đỏ và sới Xóc Đĩa vui xuân.',
     goatLine:
-      'Mùi bánh chưng thơm nức mũi luôn á! Khu Chợ Tết này có gian hàng dưa hấu, bánh chưng xanh với mấy chậu hoa mai vàng ươm.',
-    pos: [21.2, 2.15, -10.2],
-    lookAt: [12.0, 3.2, -11.5],
-    markerPos: [21.2, 0.05, -10.2],
+      'Chợ Tết đông vui quá trời! Có cả sới Xóc Đĩa Xuân chơi bằng xu lì xì ảo miễn phí, bạn có muốn ghé vào thử vận may đầu năm không?',
+    activityType: 'xoc-dia',
+    activityLabel: 'Vào Sới Xóc Đĩa Xuân',
+    activityPrompt:
+      'Bạn vừa bước vào khu Chợ Tết rộn ràng! Có muốn ghé Sới Xóc Đĩa Xuân thử vận may bằng Xu Lì Xì ảo miễn phí không?',
+    enterLabel: 'Vào Chơi Xóc Đĩa',
+    pos: [27.5, 2.15, -12.6],
+    lookAt: [28.5, 2.2, -21.0],
+    markerPos: [27.5, 0.05, -12.6],
   },
   {
     id: 'west-veranda',
-    label: 'Phố Thư Pháp (Tây)',
-    shortLabel: 'Phố thư pháp',
-    district: 'Phố cổ',
-    description: 'Dãy nhà cổ tường vàng mái ngói âm dương phía Tây cùng gian khai bút câu đối.',
+    label: 'Phố Ông Đồ & Câu Đối',
+    shortLabel: 'Phố Ông Đồ',
+    district: 'Phố Tây',
+    description: 'Sạp ông đồ trải giấy điều đỏ, nghiên mực tàu cho chữ & câu đối Tết.',
     goatLine:
-      'Bên này là dãy nhà cổ tường vàng với gian Thư Pháp đầu năm. Bạn thử dùng nút di chuyển đi thẳng xuống phía Nam là ra tới Chùa Cầu đó!',
-    pos: [-10.4, 2.15, 2.4],
-    lookAt: [0.5, 4.8, -0.5],
-    markerPos: [-10.4, 0.05, 2.4],
+      'Ghé Phố Ông Đồ rồi nè! Bạn có muốn vào xin đôi câu đối đỏ thư pháp mang về, hoặc thử vận may gieo quẻ đầu năm không?',
+    activityType: 'cau-doi',
+    activityLabel: 'Xin Câu Đối Đỏ Ông Đồ',
+    activityPrompt:
+      'Bạn vừa đi ngang nhà Thư Pháp Phố Ông Đồ. Có muốn ghé vào Xin Câu Đối Đỏ hay thử vận may đầu xuân không?',
+    enterLabel: 'Vào Xin Câu Đối',
+    secondaryActivity: {
+      type: 'fortune',
+      label: 'Thử Vận May',
+    },
+    pos: [-11.4, 2.15, 2.2],
+    lookAt: [-16.8, 2.4, -1.8],
+    markerPos: [-11.4, 0.05, 2.2],
+  },
+  {
+    id: 'lantern-lane',
+    label: 'Phố Đèn Lồng & Quán Trà',
+    shortLabel: 'Quán Trà · Nhạc',
+    district: 'Phố Đông',
+    description: 'Tiệm lồng đèn và quán trà xuân ấm cúng, có mèo tam thể nằm nghe nhạc.',
+    goatLine:
+      'Ngồi Quán Trà Xuân có bé mèo tam thể trên bàn gỗ kìa! Bạn có muốn vào chọn một bản nhạc xuân YouTube hoặc Spotify để vừa thưởng trà vừa dạo phố không?',
+    activityType: 'music',
+    activityLabel: 'Chọn Nhạc Xuân Quán Trà',
+    activityPrompt:
+      'Quán Trà Xuân đang ấm đèn bên tiếng chuông gió. Bạn có muốn vào Quán Trà chọn nhạc nền ngày Tết (YouTube & Spotify) không?',
+    enterLabel: 'Vào Quán Trà Nhạc',
+    pos: [11.4, 2.15, 1.4],
+    lookAt: [16.5, 2.0, 3.4],
+    markerPos: [11.4, 0.05, 1.4],
   },
   {
     id: 'blossom-garden',
-    label: 'Vườn Đào Mai & Hồ Sen',
-    shortLabel: 'Vườn hoa xuân',
+    label: 'Vườn Đào Mai & Hồ Cá Koi',
+    shortLabel: 'Hồ Cá Koi',
     district: 'Tây Bắc',
-    description: 'Góc vườn cổ tự yên bình có hồ nước nhỏ, đình thưởng trà lục giác và hoa xuân.',
+    description: 'Khu vườn yên bình có đình thưởng trà, rừng hoa đào mai và đàn cá koi.',
     goatLine:
-      'Ai thích yên tĩnh thì ra Vườn Đào Mai này ngồi hóng gió nha. Có hồ nước nhỏ, đình thưởng trà với cánh hoa rơi nhẹ nhàng cực thư giãn.',
-    pos: [-21.5, 2.15, -10.6],
-    lookAt: [-12.0, 3.2, -11.0],
-    markerPos: [-21.5, 0.05, -10.6],
-  },
-  {
-    id: 'north-gate',
-    label: 'Cổng Tam Quan & Đại Lộ Bắc',
-    shortLabel: 'Cổng Tam Quan',
-    district: 'Phía Bắc',
-    description: 'Cổng làng 2 tầng mái ngói uy nghiêm mở trục đường chính thẳng vào Cây Nêu.',
-    goatLine:
-      'Đây là Cổng Tam Quan Phố Cổ SSC! Đứng dưới mái ngói hai tầng nhìn xuyên qua Cây Nêu ra tận bờ sông đẹp như phim anime luôn.',
-    pos: [0.2, 2.2, -15.4],
-    lookAt: [0, 4.6, 2.0],
-    markerPos: [0.2, 0.05, -15.4],
+      'Hồ sen ở Vườn Đào Mai có đàn cá koi màu cam vàng đang bơi tung tăng kìa! Bạn có muốn vào góc Hồ Cá Koi rải thức ăn cho tụi nhỏ không?',
+    activityType: 'koi',
+    activityLabel: 'Cho Cá Koi Ăn',
+    activityPrompt:
+      'Bạn đang đứng bên Hồ Sen Cá Koi giữa rừng Hoa Đào Mai. Có muốn vào góc Cho Cá Koi Ăn để rải thức ăn và đón lộc xuân không?',
+    enterLabel: 'Vào Hồ Cá Koi',
+    pos: [-23.8, 2.15, -13.2],
+    lookAt: [-29.5, 1.1, -16.5],
+    markerPos: [-23.8, 0.05, -13.2],
   },
 ];
 
-const WEST_BRIDGE_X = -11.0;
-const EAST_BRIDGE_X = 14.5;
-const BRIDGE_START_Z = 11.8;
-const BRIDGE_LEN = 19.8;
+// =========================================================================
+// PHYSICAL COLLISION SYSTEM (Stops walking through ANY wall, house, stall, pillar, or pond!)
+// =========================================================================
+interface BoxCollider {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+interface CircleCollider {
+  cx: number;
+  cz: number;
+  r: number;
+}
+
+const activeBoxColliders: BoxCollider[] = [];
+const activeCircleColliders: CircleCollider[] = [];
+
+function resetColliders() {
+  activeBoxColliders.length = 0;
+  activeCircleColliders.length = 0;
+}
+
+function addBoxCollider(cx: number, cz: number, width: number, depth: number, rotY = 0) {
+  const isRotated90 = Math.abs(Math.sin(rotY)) > 0.7;
+  const halfX = (isRotated90 ? depth : width) * 0.5;
+  const halfZ = (isRotated90 ? width : depth) * 0.5;
+  activeBoxColliders.push({
+    minX: cx - halfX,
+    maxX: cx + halfX,
+    minZ: cz - halfZ,
+    maxZ: cz + halfZ,
+  });
+}
+
+function addCircleCollider(cx: number, cz: number, r: number) {
+  activeCircleColliders.push({ cx, cz, r });
+}
+
+const RIVER_NORTH_Z = 14.2;
+const RIVER_SOUTH_Z = 35.4;
+const WEST_BRIDGE_X = -13.5;
+const EAST_BRIDGE_X = 17.5;
+const BRIDGE_START_Z = 13.8;
+const BRIDGE_LEN = 22.0;
 
 /**
- * Returns the exact walkable ground elevation Y for any (x, z) in the expanded town,
- * or null if that spot is blocked (open deep river, solid house footprint, or inside altar).
+ * Returns exact walkable ground elevation Y for (x, z), or null if blocked by ANY wall,
+ * house, market stall, pillar, lotus pond, deep river, or valley perimeter boundary!
  */
-export function getWalkableGroundY(x: number, z: number): number | null {
-  // World walk bounds
-  if (x < -34 || x > 34 || z < -28 || z > 39.5) return null;
+export function getWalkableGroundY(x: number, z: number, playerRadius = 0.65): number | null {
+  // 1. Enclosed walkable town perimeter (safely inside outer walls, bamboo groves & mountains!)
+  if (x < -38.5 || x > 38.5 || z < -34.5 || z > 44.5) return null;
 
-  // Keep outside the central Cây Nêu stone altar
-  if (Math.hypot(x, z) < 2.45) return null;
-
-  // River zone (z between 12.15 and 31.55): walkable ONLY on the 2 arched bridges or boat dock steps!
-  if (z > 12.15 && z < 31.55) {
-    // Boat landing staircase (x in [5.4, 9.0], z in [12.15, 14.1])
-    if (x >= 5.4 && x <= 9.0 && z <= 14.1) {
-      const t = (z - 12.15) / 1.95;
-      return -0.1 - t * 0.72;
+  // 2. River zone (z between 14.2 and 35.4): ONLY walkable on the 2 arched bridges or boat dock steps
+  if (z > RIVER_NORTH_Z && z < RIVER_SOUTH_Z) {
+    // Boat landing staircase (x in [5.8, 9.4], z in [14.2, 16.0])
+    if (x >= 5.8 && x <= 9.4 && z <= 16.0) {
+      const t = (z - RIVER_NORTH_Z) / 1.8;
+      return -0.08 - t * 0.68;
     }
-    // West Arched Covered Bridge (Chùa Cầu)
-    if (Math.abs(x - WEST_BRIDGE_X) <= 1.45) {
+    // West Covered Bridge (Chùa Cầu)
+    if (Math.abs(x - WEST_BRIDGE_X) <= 1.38) {
       const t = Math.max(0, Math.min(1, (z - BRIDGE_START_Z) / BRIDGE_LEN));
-      return Math.sin(t * Math.PI) * 1.82;
+      return Math.sin(t * Math.PI) * 1.92;
     }
-    // East Arched Lantern Bridge (Cầu Đèn Lồng)
-    if (Math.abs(x - EAST_BRIDGE_X) <= 1.45) {
+    // East Lantern Bridge (Cầu Đèn Lồng)
+    if (Math.abs(x - EAST_BRIDGE_X) <= 1.38) {
       const t = Math.max(0, Math.min(1, (z - BRIDGE_START_Z) / BRIDGE_LEN));
-      return Math.sin(t * Math.PI) * 1.68;
+      return Math.sin(t * Math.PI) * 1.78;
     }
     return null;
   }
 
-  // South Bank Thủy Đình raised platform
-  if (z >= 31.55) {
-    if (Math.hypot(x - 0.5, z - 35.6) < 4.2) {
-      return 0.32;
-    }
-    return 0;
+  // 3. Check ALL solid circle colliders (Cây Nêu altar, tree pots, lotus pond, pillars)
+  for (let i = 0; i < activeCircleColliders.length; i += 1) {
+    const c = activeCircleColliders[i];
+    const minDist = c.r + playerRadius;
+    const dx = x - c.cx;
+    const dz = z - c.cz;
+    if (dx * dx + dz * dz < minDist * minDist) return null;
   }
 
-  // Main North town plaza, side streets, Tet Market, Blossom Garden & North Boulevard
+  // 4. Check ALL solid box colliders (every single house, market stall, fortune shrine, gate pillar!)
+  for (let i = 0; i < activeBoxColliders.length; i += 1) {
+    const b = activeBoxColliders[i];
+    if (
+      x > b.minX - playerRadius &&
+      x < b.maxX + playerRadius &&
+      z > b.minZ - playerRadius &&
+      z < b.maxZ + playerRadius
+    ) {
+      return null;
+    }
+  }
+
+  // 5. Raised South Bank Thủy Đình pavilion deck
+  if (z >= RIVER_SOUTH_Z && Math.hypot(x - 0.5, z - 40.4) < 4.2) {
+    return 0.34;
+  }
+
   return 0;
+}
+
+/** Find the closest landmark viewpoint to the player's current (x, z) within maxDist */
+export function findNearestViewpoint(x: number, z: number, maxDist = 9.5): StreetViewpoint | null {
+  let best: StreetViewpoint | null = null;
+  let bestSq = maxDist * maxDist;
+  for (let i = 0; i < STREET_VIEWPOINTS.length; i += 1) {
+    const vp = STREET_VIEWPOINTS[i];
+    const dx = x - vp.markerPos[0];
+    const dz = z - vp.markerPos[2];
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestSq) {
+      bestSq = dSq;
+      best = vp;
+    }
+  }
+  return best;
 }
 
 export interface VillageAnimationHandles {
@@ -225,6 +384,9 @@ export interface VillageAnimationHandles {
   hangingLanterns: { group: THREE.Group; phase: number }[];
   walkableMeshes: THREE.Mesh[];
   disposeTextures: THREE.Texture[];
+  spawnUserRiverLantern: (originX?: number) => void;
+  triggerKoiFeeding: () => void;
+  updateEffects: (dt: number) => void;
 }
 
 interface BuildVillageParams {
@@ -255,13 +417,10 @@ interface BuildVillageParams {
 }
 
 /**
- * Builds the expanded, GPU-optimized anime 3D Vietnamese Riverside Ancient Town:
- * - Large stone town square, North Festival Boulevard, East & West ancient house lanes
- * - Northeast Tet Market (Chợ Tết: bánh chưng, dưa hấu, flower stalls)
- * - Northwest Spring Blossom Garden (Vườn Đào Mai: koi lotus pond, tea gazebo, blossom trees)
- * - Two arched bridges across the animated moonlit river (Chùa Cầu West + Cầu Đèn Lồng East)
- * - Walkable South Riverbank with hexagonal Thủy Đình Pavilion & distant village houses
- * - Strictly capped dynamic PointLights (4 lights) for silky 60fps mobile & desktop rendering!
+ * Builds the large enclosed anime valley Vietnamese Tet Riverside Town:
+ * - Zero exposed map boundaries: surrounded 360° by ancient walls, outer houses, bamboo groves & layered mountains!
+ * - Real solid AABB + circle collision for every house, stall, pillar, altar, tree pot & pond!
+ * - Dedicated themed districts for each interactive Tet activity (Thả Hoa Đăng, Gieo Quẻ, Xóc Đĩa, Câu Đối, Hồ Cá Koi, Quán Trà)!
  */
 export function buildAnimeTetVillage({
   parent,
@@ -277,8 +436,17 @@ export function buildAnimeTetVillage({
   addOutline,
   buildLantern,
 }: BuildVillageParams): VillageAnimationHandles {
+  resetColliders();
+
   const villageGroup = new THREE.Group();
   parent.add(villageGroup);
+
+  // Core immovable center colliders: Cây Nêu stone plinth + 4 front/rear ceramic blossom pots
+  addCircleCollider(0, 0, 2.35);
+  addCircleCollider(-3.95, 3.15, 0.95);
+  addCircleCollider(3.95, 3.15, 0.95);
+  addCircleCollider(-5.25, -3.5, 0.9);
+  addCircleCollider(5.25, -3.5, 0.9);
 
   // Procedural village textures
   const wallOchreTex = createHouseWallTexture('ochre');
@@ -288,11 +456,12 @@ export function buildAnimeTetVillage({
   const windowTex = createHouseWindowTexture();
   const woodPlankTex = createWoodPlankTexture();
   const signLanternTex = createShopSignTexture('LỒNG ĐÈN', 'PHỐ CỔ XUÂN');
-  const signTeaTex = createShopSignTexture('TRÀ XUÂN', 'BÊN SÔNG HOÀI');
+  const signTeaTex = createShopSignTexture('TRÀ XUÂN', 'THƯỞNG TRÀ · NHẠC TẾT');
   const signGateTex = createShopSignTexture('PHỐ CỔ SSC', 'AN KHANG · THỊNH VƯỢNG');
-  const signCalligraphyTex = createShopSignTexture('THƯ PHÁP', 'KHAI BÚT ĐẦU NĂM');
-  const signMarketTex = createShopSignTexture('CHỢ TẾT', 'BÁNH CHƯNG · HOA XUÂN');
-  const signGardenTex = createShopSignTexture('THƯỞNG TRÀ', 'VƯỜN ĐÀO MAI');
+  const signCalligraphyTex = createShopSignTexture('ÔNG ĐỒ', 'XIN CÂU ĐỐI ĐỎ');
+  const signMarketTex = createShopSignTexture('CHỢ TẾT', 'XÓC ĐĨA · BÁNH CHƯNG');
+  const signShrineTex = createShopSignTexture('GIEO QUẺ', '36 QUẺ ĐẦU XUÂN SSC');
+  const signGardenTex = createShopSignTexture('HỒ CÁ KOI', 'VƯỜN ĐÀO MAI');
 
   const disposeTextures: THREE.Texture[] = [
     wallOchreTex,
@@ -306,10 +475,11 @@ export function buildAnimeTetVillage({
     signGateTex,
     signCalligraphyTex,
     signMarketTex,
+    signShrineTex,
     signGardenTex,
   ];
 
-  // Shared anime cel materials (reused across all structures for lean GPU memory)
+  // Shared anime cel materials
   const wallMats = {
     ochre: new THREE.MeshToonMaterial({ map: wallOchreTex, gradientMap: celGradientMap }),
     ivory: new THREE.MeshToonMaterial({ map: wallIvoryTex, gradientMap: celGradientMap }),
@@ -320,21 +490,24 @@ export function buildAnimeTetVillage({
   const woodPlankMat = new THREE.MeshToonMaterial({ map: woodPlankTex, gradientMap: celGradientMap });
   const lacquerRedMat = new THREE.MeshToonMaterial({ color: 0x9e212b, gradientMap: celGradientMap });
   const stoneQuayMat = new THREE.MeshToonMaterial({ color: 0x6f6587, gradientMap: celGradientMap });
+  const outerWallMat = new THREE.MeshToonMaterial({ color: 0x5c5373, gradientMap: celGradientMap });
   const windowGlowMat = new THREE.MeshBasicMaterial({ map: windowTex });
   const coupletMat = new THREE.MeshBasicMaterial({ color: 0xdc2e2e });
   const goldAccentMat = new THREE.MeshToonMaterial({ color: 0xf7cf6d, gradientMap: celGradientMap });
   const banhChungMat = new THREE.MeshToonMaterial({ color: 0x3b8a4e, gradientMap: celGradientMap });
   const watermelonMat = new THREE.MeshToonMaterial({ color: 0x266b38, gradientMap: celGradientMap });
-  const gardenGrassMat = new THREE.MeshToonMaterial({ color: 0x2d694c, gradientMap: celGradientMap });
+  const gardenGrassMat = new THREE.MeshToonMaterial({ color: 0x2a664a, gradientMap: celGradientMap });
+  const valleyHillMat = new THREE.MeshToonMaterial({ color: 0x21244d, gradientMap: celGradientMap });
+  const bambooGroveMat = new THREE.MeshToonMaterial({ color: 0x2e754d, gradientMap: celGradientMap });
 
   const hangingLanterns: { group: THREE.Group; phase: number }[] = [];
   const walkableMeshes: THREE.Mesh[] = [];
 
   // =========================================================================
-  // 1. EXPANDED STONE TOWN PLAZA, SIDE DISTRICTS & RIVERSIDE EMBANKMENT
+  // 1. EXPANDED CONTINUOUS GROUND + ENCLOSED VALLEY LANDSCAPE (Zero exposed edge!)
   // =========================================================================
-  stoneMap.repeat.set(14, 12);
-  stoneBump.repeat.set(14, 12);
+  stoneMap.repeat.set(22, 16);
+  stoneBump.repeat.set(22, 16);
 
   const groundMat = new THREE.MeshToonMaterial({
     map: stoneMap,
@@ -342,20 +515,22 @@ export function buildAnimeTetVillage({
     bumpScale: 0.045,
     gradientMap: celGradientMap,
   });
-  const plazaGround = new THREE.Mesh(new THREE.BoxGeometry(88, 1.5, 48), groundMat);
-  plazaGround.position.set(0, -0.75, -11.8);
+
+  // Huge seamless North Town stone ground (extends deep under surrounding hills so edge is NEVER seen)
+  const plazaGround = new THREE.Mesh(new THREE.BoxGeometry(190, 1.5, 92), groundMat);
+  plazaGround.position.set(0, -0.75, -31.8);
   plazaGround.receiveShadow = true;
   villageGroup.add(plazaGround);
   walkableMeshes.push(plazaGround);
 
-  // Carved stone riverfront quay wall along z = 12.2
-  const quayWall = new THREE.Mesh(new THREE.BoxGeometry(88, 1.7, 0.7), stoneQuayMat);
-  quayWall.position.set(0, -0.78, 12.2);
+  // Carved stone riverfront quay wall along z = 14.2
+  const quayWall = new THREE.Mesh(new THREE.BoxGeometry(190, 1.7, 0.7), stoneQuayMat);
+  quayWall.position.set(0, -0.78, RIVER_NORTH_Z);
   quayWall.receiveShadow = true;
   villageGroup.add(quayWall);
 
-  // Stone riverside bollards & vintage wooden lantern posts along the extended promenade
-  const bollardXPositions = [-30, -24, -18, -6.5, -2.5, 1.2, 4.2, 10.6, 19.2, 24.5, 30.0];
+  // Stone riverside bollards & vintage lantern posts along the extended promenade
+  const bollardXPositions = [-36, -30, -24, -19, -7.5, -3.2, 1.2, 4.6, 11.4, 22.8, 28.5, 34.5];
   const bollardGeo = new THREE.BoxGeometry(0.36, 0.68, 0.36);
   const bollardCapGeo = new THREE.SphereGeometry(0.16, 8, 8);
   const lampPostGeo = new THREE.CylinderGeometry(0.08, 0.11, 3.6, 8);
@@ -363,23 +538,20 @@ export function buildAnimeTetVillage({
 
   bollardXPositions.forEach((bx, idx) => {
     const bollard = new THREE.Mesh(bollardGeo, stoneQuayMat);
-    bollard.position.set(bx, 0.34, 11.95);
+    bollard.position.set(bx, 0.34, RIVER_NORTH_Z - 0.25);
     addOutline(bollard, inkMat, 1.1, 1.04, 1.1);
     villageGroup.add(bollard);
 
     const cap = new THREE.Mesh(bollardCapGeo, goldAccentMat);
-    cap.position.set(bx, 0.74, 11.95);
+    cap.position.set(bx, 0.74, RIVER_NORTH_Z - 0.25);
     villageGroup.add(cap);
 
     if (idx % 2 === 1) {
       const lampGroup = new THREE.Group();
-      lampGroup.position.set(bx, 0, 11.85);
-
+      lampGroup.position.set(bx, 0, RIVER_NORTH_Z - 0.35);
       const post = new THREE.Mesh(lampPostGeo, woodDarkMat);
       post.position.y = 1.8;
-      addOutline(post, inkMat, 1.15, 1.005, 1.15);
       lampGroup.add(post);
-
       const arm = new THREE.Mesh(lampArmGeo, lacquerRedMat);
       arm.position.set(0, 3.45, 0.35);
       lampGroup.add(arm);
@@ -397,15 +569,14 @@ export function buildAnimeTetVillage({
       pivot.add(lan);
       lampGroup.add(pivot);
       hangingLanterns.push({ group: pivot, phase: idx * 1.1 });
-
       villageGroup.add(lampGroup);
     }
   });
 
-  // Stone Boat Landing Staircase (Bến thuyền Đêm Xuân) at x = 5.4..9.0
+  // Stone Boat Landing Staircase (Bến thuyền Đêm Xuân) at x = 5.8..9.4
   for (let s = 0; s < 5; s += 1) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.28, 0.65), stoneQuayMat);
-    step.position.set(7.2, -0.14 - s * 0.24, 12.45 + s * 0.56);
+    step.position.set(7.6, -0.14 - s * 0.24, RIVER_NORTH_Z + 0.25 + s * 0.54);
     step.receiveShadow = true;
     addOutline(step, inkMat, 1.02, 1.08, 1.06);
     villageGroup.add(step);
@@ -413,13 +584,12 @@ export function buildAnimeTetVillage({
   }
   [-1.95, 1.95].forEach((dx) => {
     const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 2.7), stoneQuayMat);
-    cheek.position.set(7.2 + dx, -0.45, 13.5);
-    addOutline(cheek, inkMat, 1.1, 1.04, 1.02);
+    cheek.position.set(7.6 + dx, -0.45, RIVER_NORTH_Z + 1.3);
     villageGroup.add(cheek);
   });
 
   // =========================================================================
-  // 2. ANIMATED ANIME MOONLIT RIVER (Sông Hoài Đêm Xuân)
+  // 2. CONTINUOUS ANIMATED MOONLIT RIVER (Sông Hoài disappearing into mist E & W)
   // =========================================================================
   const waterUniforms = { uTime: { value: 0 } };
   const riverMat = new THREE.ShaderMaterial({
@@ -437,7 +607,7 @@ export function buildAnimeTetVillage({
       varying vec3 vWorldPos;
 
       void main() {
-        float across = clamp((vWorldPos.z - 12.0) / 20.0, 0.0, 1.0);
+        float across = clamp((vWorldPos.z - 14.0) / 22.0, 0.0, 1.0);
         vec3 nearCol = vec3(0.11, 0.14, 0.34);
         vec3 midCol  = vec3(0.17, 0.16, 0.42);
         vec3 farCol  = vec3(0.27, 0.18, 0.43);
@@ -448,20 +618,17 @@ export function buildAnimeTetVillage({
         float w2 = cos(vWorldPos.z * 4.6 + uTime * 1.3 + vWorldPos.x * 0.7);
         float ripple = step(0.68, w1 * 0.6 + w2 * 0.4);
 
-        // Warm golden town & lantern reflections near both banks
-        float nearRefl = smoothstep(21.5, 12.2, vWorldPos.z) * smoothstep(38.0, 6.0, abs(vWorldPos.x));
-        float farRefl  = smoothstep(23.5, 31.4, vWorldPos.z) * smoothstep(34.0, 4.0, abs(vWorldPos.x));
+        float nearRefl = smoothstep(24.0, 14.2, vWorldPos.z) * smoothstep(46.0, 6.0, abs(vWorldPos.x));
+        float farRefl  = smoothstep(26.0, 35.4, vWorldPos.z) * smoothstep(42.0, 4.0, abs(vWorldPos.x));
         vec3 goldRefl = vec3(1.0, 0.76, 0.38);
         col = mix(col, goldRefl, ripple * clamp(nearRefl + farRefl * 0.7, 0.0, 1.0) * 0.48);
 
-        // Moonlit silvery-cream shimmer band
-        float moonBand = exp(-pow((vWorldPos.x - 10.0) * 0.07, 2.0)) * smoothstep(13.0, 26.0, vWorldPos.z);
+        float moonBand = exp(-pow((vWorldPos.x - 10.0) * 0.065, 2.0)) * smoothstep(15.0, 30.0, vWorldPos.z);
         float moonRipple = step(0.58, sin(vWorldPos.z * 3.8 + uTime * 2.1 + vWorldPos.x * 0.35));
         col = mix(col, vec3(1.0, 0.95, 0.78), moonRipple * moonBand * 0.52);
 
-        // Crisp anime cel water foam ribbon along both riverbanks
-        float nearFoam = smoothstep(0.65, 0.0, abs(vWorldPos.z - 12.55) + sin(vWorldPos.x * 1.4 + uTime * 2.0) * 0.12);
-        float farFoam  = smoothstep(0.65, 0.0, abs(vWorldPos.z - 31.35) + cos(vWorldPos.x * 1.2 - uTime * 1.6) * 0.12);
+        float nearFoam = smoothstep(0.65, 0.0, abs(vWorldPos.z - 14.55) + sin(vWorldPos.x * 1.4 + uTime * 2.0) * 0.12);
+        float farFoam  = smoothstep(0.65, 0.0, abs(vWorldPos.z - 35.1) + cos(vWorldPos.x * 1.2 - uTime * 1.6) * 0.12);
         col = mix(col, vec3(0.84, 0.85, 1.0), clamp(nearFoam + farFoam, 0.0, 1.0) * 0.42);
 
         gl_FragColor = vec4(col, 1.0);
@@ -469,13 +636,13 @@ export function buildAnimeTetVillage({
     `,
   });
 
-  const riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(160, 26, 1, 1), riverMat);
+  const riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(240, 26, 1, 1), riverMat);
   riverMesh.rotation.x = -Math.PI / 2;
-  riverMesh.position.set(0, -1.12, 22.0);
+  riverMesh.position.set(0, -1.12, 24.8);
   villageGroup.add(riverMesh);
 
   // =========================================================================
-  // 3. TWO ARCHED BRIDGES ACROSS SÔNG HOÀI (West Chùa Cầu + East Cầu Đèn Lồng)
+  // 3. TWO ARCHED BRIDGES (West Chùa Cầu + East Cầu Đèn Lồng)
   // =========================================================================
   const buildArchedBridge = (bridgeX: number, peakH: number, withRoofPavilion: boolean) => {
     const bridgeGroup = new THREE.Group();
@@ -516,7 +683,6 @@ export function buildAnimeTetVillage({
       });
     }
 
-    // Timber pilings in the river
     [0.25, 0.5, 0.75].forEach((t) => {
       const bz = t * BRIDGE_LEN;
       const by = getY(t);
@@ -529,7 +695,6 @@ export function buildAnimeTetVillage({
 
     const midZ = BRIDGE_LEN * 0.5;
     if (withRoofPavilion) {
-      // West Chùa Cầu terracotta-tiled pavilion roof
       [-1.42, 1.42].forEach((px) => {
         [-2.2, 2.2].forEach((dz) => {
           const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.9, 8), lacquerRedMat);
@@ -573,7 +738,6 @@ export function buildAnimeTetVillage({
         });
       });
     } else {
-      // East Cầu Đèn Lồng: 3 festive red overhead lantern archways along the bridge
       [0.26, 0.5, 0.74].forEach((t, idx) => {
         const az = t * BRIDGE_LEN;
         const ay = getY(t);
@@ -605,16 +769,15 @@ export function buildAnimeTetVillage({
     }
   };
 
-  buildArchedBridge(WEST_BRIDGE_X, 1.82, true);
-  buildArchedBridge(EAST_BRIDGE_X, 1.68, false);
+  buildArchedBridge(WEST_BRIDGE_X, 1.92, true);
+  buildArchedBridge(EAST_BRIDGE_X, 1.78, false);
 
-  // Single warm bridge/river PointLight to keep GPU light count lean
-  const riverBridgeLight = new THREE.PointLight(0xffb454, 4.2, 24, 1.45);
-  riverBridgeLight.position.set(-10.5, 4.2, 21.5);
+  const riverBridgeLight = new THREE.PointLight(0xffb454, 4.2, 28, 1.4);
+  riverBridgeLight.position.set(-12.5, 4.2, 24.5);
   villageGroup.add(riverBridgeLight);
 
   // =========================================================================
-  // 4. FLOATING WOODEN SAMPAN BOATS & 34 DRIFTING HOA ĐĂNG LANTERNS
+  // 4. FLOATING WOODEN SAMPANS, DRIFTING HOA ĐĂNG + LIVE WATER RIPPLE EFFECTS
   // =========================================================================
   const buildSampanBoat = (withAwning: boolean): THREE.Group => {
     const boat = new THREE.Group();
@@ -657,10 +820,10 @@ export function buildAnimeTetVillage({
 
   const boats: { group: THREE.Group; baseY: number; baseX: number; driftAmp: number; phase: number }[] = [];
   const boatConfigs = [
-    { x: 7.4, z: 15.6, rotY: 0.14, awning: true, drift: 0.15, phase: 0.2 },
-    { x: -1.8, z: 20.2, rotY: -0.22, awning: true, drift: 0.7, phase: 1.9 },
-    { x: 22.5, z: 22.8, rotY: 0.18, awning: false, drift: 0.6, phase: 3.6 },
-    { x: -22.0, z: 24.5, rotY: -0.15, awning: true, drift: 0.55, phase: 4.8 },
+    { x: 7.8, z: 17.6, rotY: 0.14, awning: true, drift: 0.16, phase: 0.2 },
+    { x: -1.8, z: 22.8, rotY: -0.22, awning: true, drift: 0.75, phase: 1.9 },
+    { x: 24.5, z: 25.4, rotY: 0.18, awning: false, drift: 0.65, phase: 3.6 },
+    { x: -24.0, z: 27.5, rotY: -0.15, awning: true, drift: 0.6, phase: 4.8 },
   ];
   boatConfigs.forEach((cfg) => {
     const b = buildSampanBoat(cfg.awning);
@@ -673,38 +836,110 @@ export function buildAnimeTetVillage({
   const riverLanterns: { group: THREE.Group; speed: number; baseZ: number; phase: number }[] = [];
   const lotusMatPink = new THREE.MeshBasicMaterial({ color: 0xff9ec8 });
   const lotusMatGold = new THREE.MeshBasicMaterial({ color: 0xffe07a });
-  const lotusGeo = new THREE.ConeGeometry(0.18, 0.14, 6);
+  const lotusGeo = new THREE.ConeGeometry(0.2, 0.15, 6);
 
-  for (let i = 0; i < 34; i += 1) {
+  const addLotusLantern = (startX: number, baseZ: number, idx: number, hero = false) => {
     const g = new THREE.Group();
-    const lotus = new THREE.Mesh(lotusGeo, i % 2 === 0 ? lotusMatPink : lotusMatGold);
+    const lotus = new THREE.Mesh(lotusGeo, idx % 2 === 0 ? lotusMatPink : lotusMatGold);
     lotus.rotation.x = Math.PI;
     lotus.position.y = 0.08;
+    if (hero) lotus.scale.setScalar(1.35);
     g.add(lotus);
 
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: warmGlowTex,
-        color: i % 2 === 0 ? 0xffb4d2 : 0xffd773,
+        color: idx % 2 === 0 ? 0xffb4d2 : 0xffdf80,
         transparent: true,
-        opacity: 0.78,
+        opacity: hero ? 0.95 : 0.78,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     );
-    glow.scale.set(0.9, 0.9, 1);
-    glow.position.y = 0.14;
+    const gs = hero ? 1.55 : 0.92;
+    glow.scale.set(gs, gs, 1);
+    glow.position.y = 0.16;
     g.add(glow);
 
-    const startX = -32 + (i / 34) * 64;
-    const baseZ = 13.5 + ((i * 4.1) % 16.5);
     g.position.set(startX, -1.09, baseZ);
     villageGroup.add(g);
-    riverLanterns.push({ group: g, speed: 0.35 + (i % 5) * 0.1, baseZ, phase: i * 1.2 });
+    riverLanterns.push({
+      group: g,
+      speed: hero ? 0.55 : 0.35 + (idx % 5) * 0.1,
+      baseZ,
+      phase: idx * 1.2,
+    });
+  };
+
+  for (let i = 0; i < 38; i += 1) {
+    addLotusLantern(-38 + (i / 38) * 76, 15.6 + ((i * 4.3) % 18.0), i, false);
   }
 
+  // Animated expanding water ripples (for Thả Hoa Đăng & Cho Cá Koi Ăn activities!)
+  interface WaterRippleFx {
+    mesh: THREE.Mesh;
+    age: number;
+    maxAge: number;
+    maxScale: number;
+  }
+  const rippleFxs: WaterRippleFx[] = [];
+  const spawnRippleRing = (x: number, y: number, z: number, colorHex: number, maxScale = 4.2) => {
+    const geo = new THREE.RingGeometry(0.28, 0.38, 28);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    villageGroup.add(m);
+    rippleFxs.push({ mesh: m, age: 0, maxAge: 1.55, maxScale });
+  };
+
+  const spawnUserRiverLantern = (originX = 2.0) => {
+    const clampedX = Math.max(-24, Math.min(24, originX));
+    const z = 16.2 + Math.random() * 2.6;
+    if (riverLanterns.length > 68) {
+      const oldest = riverLanterns.shift();
+      if (oldest) villageGroup.remove(oldest.group);
+    }
+    addLotusLantern(clampedX, z, Math.floor(Math.random() * 10), true);
+    spawnRippleRing(clampedX, -1.06, z, 0xffe28a, 4.8);
+  };
+
+  const triggerKoiFeeding = () => {
+    // 3 joyful concentric golden ripples right on the Blossom Garden lotus pond (-29.5, 0.16, -16.5)
+    for (let i = 0; i < 3; i += 1) {
+      const ox = -29.5 + (Math.random() - 0.5) * 2.4;
+      const oz = -16.5 + (Math.random() - 0.5) * 2.4;
+      spawnRippleRing(ox, 0.17, oz, i % 2 === 0 ? 0xffd76e : 0xffb3d4, 2.8);
+    }
+  };
+
+  const updateEffects = (dt: number) => {
+    for (let i = rippleFxs.length - 1; i >= 0; i -= 1) {
+      const fx = rippleFxs[i];
+      fx.age += dt;
+      if (fx.age >= fx.maxAge) {
+        villageGroup.remove(fx.mesh);
+        fx.mesh.geometry.dispose();
+        (fx.mesh.material as THREE.Material).dispose();
+        rippleFxs.splice(i, 1);
+        continue;
+      }
+      const p = fx.age / fx.maxAge;
+      const sc = 0.6 + p * fx.maxScale;
+      fx.mesh.scale.set(sc, sc, 1);
+      (fx.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.88;
+    }
+  };
+
   // =========================================================================
-  // 5. DETAILED ANCIENT VIETNAMESE TOWN HOUSES (Expanded Streets & Avenue)
+  // 5. DETAILED VIETNAMESE ANCIENT HOUSES WITH SOLID COLLISION REGISTRATION
   // =========================================================================
   interface HouseOptions {
     width: number;
@@ -764,7 +999,7 @@ export function buildAnimeTetVillage({
 
     if (signTex) {
       const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(2.55, 0.78, 0.1),
+        new THREE.BoxGeometry(2.75, 0.82, 0.1),
         new THREE.MeshBasicMaterial({ map: signTex }),
       );
       sign.position.set(0, eaveY + 0.18, frontZ + eaveDepth * 0.85);
@@ -861,24 +1096,29 @@ export function buildAnimeTetVillage({
     return house;
   };
 
-  // --- Central Square & Avenue Houses (10 bespoke ancient houses!) ---
+  // Place 14 detailed houses across inner streets & outer framing rows (ALL with solid AABB colliders!)
   const houseConfigs: (HouseOptions & { x: number; z: number; rotY: number })[] = [
     // Inner North Row flanking Tam Quan Archway
-    { x: -9.0, z: -16.8, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 4 },
-    { x: 9.0, z: -16.8, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ivory', lanternCount: 4 },
-    // North Festival Boulevard (beyond Tam Quan Archway)
-    { x: -7.8, z: -26.2, rotY: Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
-    { x: 7.8, z: -26.2, rotY: -Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
-    // East Row (Phố Đèn Lồng — open passage north of -1.5 to Tet Market!)
-    { x: 16.0, z: -4.2, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signLanternTex, lanternCount: 5 },
-    { x: 16.0, z: 4.4, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'terracotta', signTex: signTeaTex, lanternCount: 4, hasShopBench: true },
-    // Far East Riverfront House
-    { x: 26.8, z: 4.8, rotY: 0, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
-    // West Row (Phố Thư Pháp — open passage north to Blossom Garden!)
-    { x: -16.0, z: -4.2, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signCalligraphyTex, lanternCount: 4 },
-    { x: -16.0, z: 4.4, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 4, hasShopBench: true },
-    // Far West Riverfront House
-    { x: -26.8, z: 4.8, rotY: 0, width: 7.0, depth: 4.8, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
+    { x: -9.8, z: -17.2, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 4 },
+    { x: 9.8, z: -17.2, rotY: 0, width: 7.4, depth: 5.2, stories: 2, wallVariant: 'ivory', lanternCount: 4 },
+    // North Avenue flanking Miếu Gieo Quẻ
+    { x: -9.6, z: -27.5, rotY: Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
+    { x: 9.6, z: -27.5, rotY: -Math.PI / 2, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
+    // East Row (Phố Đèn Lồng & Quán Trà Xuân)
+    { x: 18.2, z: -4.4, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signLanternTex, lanternCount: 5 },
+    { x: 18.2, z: 4.8, rotY: -Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'terracotta', signTex: signTeaTex, lanternCount: 4, hasShopBench: true },
+    // Outer East Street framing
+    { x: 32.0, z: 5.5, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
+    { x: 38.5, z: -4.5, rotY: -Math.PI / 2, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 2 },
+    // West Row (Phố Ông Đồ & Câu Đối)
+    { x: -18.2, z: -4.4, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ochre', signTex: signCalligraphyTex, lanternCount: 4 },
+    { x: -18.2, z: 4.8, rotY: Math.PI / 2, width: 7.0, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 4, hasShopBench: true },
+    // Outer West Street framing
+    { x: -32.0, z: 5.5, rotY: 0, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
+    { x: -38.5, z: -4.5, rotY: Math.PI / 2, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 2 },
+    // Far North Background Village Row (enclosing North horizon!)
+    { x: -24.5, z: -36.5, rotY: 0, width: 8.2, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 2 },
+    { x: 24.5, z: -36.5, rotY: 0, width: 8.2, depth: 5.2, stories: 2, wallVariant: 'terracotta', lanternCount: 2 },
   ];
 
   houseConfigs.forEach((cfg) => {
@@ -886,25 +1126,28 @@ export function buildAnimeTetVillage({
     h.position.set(cfg.x, 0, cfg.z);
     h.rotation.y = cfg.rotY;
     villageGroup.add(h);
+    // Register solid physical wall collider (including veranda posts)
+    addBoxCollider(cfg.x, cfg.z, cfg.width + 0.3, cfg.depth + 0.9, cfg.rotY);
   });
 
-  // --- Center-North Ceremonial Town Gate (Cổng Tam Quan Phố Cổ SSC at (0, 0, -17.8)) ---
+  // --- Center-North Ceremonial Town Gate (Cổng Tam Quan Phố Cổ SSC at (0, 0, -17.6)) ---
   const gateGroup = new THREE.Group();
-  gateGroup.position.set(0, 0, -17.8);
+  gateGroup.position.set(0, 0, -17.6);
   villageGroup.add(gateGroup);
 
-  [-2.8, 2.8].forEach((gx) => {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 4.8, 0.72), lacquerRedMat);
+  [-3.1, 3.1].forEach((gx) => {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.76, 4.8, 0.76), lacquerRedMat);
     pillar.position.set(gx, 2.4, 0);
     addOutline(pillar, inkMat, 1.07, 1.01, 1.07);
     gateGroup.add(pillar);
+    addBoxCollider(gx, -17.6, 1.0, 1.0);
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.65, 1.0), stoneQuayMat);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.65, 1.04), stoneQuayMat);
     base.position.set(gx, 0.325, 0);
     gateGroup.add(base);
   });
 
-  const gateLint = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.64, 0.76), lacquerRedMat);
+  const gateLint = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.64, 0.76), lacquerRedMat);
   gateLint.position.set(0, 4.6, 0);
   addOutline(gateLint, inkMat, 1.02, 1.08, 1.08);
   gateGroup.add(gateLint);
@@ -917,21 +1160,21 @@ export function buildAnimeTetVillage({
   addOutline(gateSign, inkMat, 1.03, 1.06, 1.2);
   gateGroup.add(gateSign);
 
-  const gateRoof1 = new THREE.Mesh(new THREE.ConeGeometry(5.1, 1.48, 4), roofMat);
+  const gateRoof1 = new THREE.Mesh(new THREE.ConeGeometry(5.4, 1.48, 4), roofMat);
   gateRoof1.rotation.y = Math.PI / 4;
   gateRoof1.scale.set(1.25, 1, 0.62);
   gateRoof1.position.set(0, 5.65, 0);
   addOutline(gateRoof1, inkMat, 1.03, 1.06, 1.03);
   gateGroup.add(gateRoof1);
 
-  const gateRoof2 = new THREE.Mesh(new THREE.ConeGeometry(3.3, 1.25, 4), roofMat);
+  const gateRoof2 = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.25, 4), roofMat);
   gateRoof2.rotation.y = Math.PI / 4;
   gateRoof2.scale.set(1.22, 1, 0.62);
   gateRoof2.position.set(0, 6.68, 0);
   addOutline(gateRoof2, inkMat, 1.04, 1.06, 1.04);
   gateGroup.add(gateRoof2);
 
-  [-2.35, 2.35].forEach((gx, idx) => {
+  [-2.5, 2.5].forEach((gx, idx) => {
     const lp = new THREE.Group();
     lp.position.set(gx, 4.25, 0.56);
     const lan = buildLantern(silkCrimsonTex, warmGlowTex, celGradientMap, inkMat, 0.62);
@@ -941,19 +1184,36 @@ export function buildAnimeTetVillage({
     hangingLanterns.push({ group: lp, phase: idx * 2.1 });
   });
 
+  // --- Dedicated Miếu Gieo Quẻ Đầu Xuân (North End at (0, 0, -32.2)) ---
+  const fortuneShrine = buildAncientHouse({
+    width: 8.4,
+    depth: 5.4,
+    stories: 2,
+    wallVariant: 'terracotta',
+    signTex: signShrineTex,
+    lanternCount: 5,
+  });
+  fortuneShrine.position.set(0, 0, -32.8);
+  villageGroup.add(fortuneShrine);
+  addBoxCollider(0, -32.8, 8.8, 6.2);
+
   // =========================================================================
-  // 6. NORTHEAST TET MARKET DISTRICT (Chợ Tết & Quán Bánh Chưng around x=24, z=-15)
+  // 6. NORTHEAST TET MARKET & XÓC ĐĨA DISTRICT (around x=28, z=-18)
   // =========================================================================
   const marketGroup = new THREE.Group();
-  marketGroup.position.set(24.5, 0, -15.5);
+  marketGroup.position.set(28.5, 0, -18.5);
   villageGroup.add(marketGroup);
 
-  const buildMarketStall = (sx: number, sz: number, rotY: number, kind: 'banhchung' | 'melon' | 'lantern') => {
+  const buildMarketStall = (
+    sx: number,
+    sz: number,
+    rotY: number,
+    kind: 'banhchung' | 'melon' | 'lantern',
+  ) => {
     const stall = new THREE.Group();
     stall.position.set(sx, 0, sz);
     stall.rotation.y = rotY;
 
-    // 4 bamboo/wood corner posts
     [-1.7, 1.7].forEach((px) => {
       [-1.0, 1.0].forEach((pz) => {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.8, 7), woodDarkMat);
@@ -962,21 +1222,18 @@ export function buildAnimeTetVillage({
       });
     });
 
-    // Festive pitched tiled awning
     const awning = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.16, 2.8), roofMat);
     awning.position.set(0, 2.88, 0);
     awning.rotation.x = 0.18;
     addOutline(awning, inkMat, 1.02, 1.15, 1.03);
     stall.add(awning);
 
-    // Wooden counter table
     const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.92, 1.15), woodPlankMat);
     counter.position.set(0, 0.46, 0.3);
     addOutline(counter, inkMat, 1.02, 1.06, 1.04);
     stall.add(counter);
 
     if (kind === 'banhchung') {
-      // Stacked square green Bánh Chưng tied with bamboo strings!
       for (let i = 0; i < 6; i += 1) {
         const bc = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.46), banhChungMat);
         bc.position.set(-1.1 + (i % 3) * 0.65, 1.0 + Math.floor(i / 3) * 0.17, 0.3);
@@ -984,13 +1241,12 @@ export function buildAnimeTetVillage({
         stall.add(bc);
       }
       const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.72, 0.08),
+        new THREE.BoxGeometry(2.6, 0.76, 0.08),
         new THREE.MeshBasicMaterial({ map: signMarketTex }),
       );
       sign.position.set(0, 2.48, 1.1);
       stall.add(sign);
     } else if (kind === 'melon') {
-      // Bright green round Tet watermelons + red blessing paper diamonds
       for (let i = 0; i < 5; i += 1) {
         const wm = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), watermelonMat);
         wm.position.set(-1.1 + i * 0.55, 1.12, 0.3 + (i % 2) * 0.18);
@@ -998,7 +1254,6 @@ export function buildAnimeTetVillage({
         stall.add(wm);
       }
     } else {
-      // Hanging lantern stall!
       [-1.2, -0.4, 0.4, 1.2].forEach((lx, idx) => {
         const lp = new THREE.Group();
         lp.position.set(lx, 2.55, 0.95);
@@ -1016,7 +1271,6 @@ export function buildAnimeTetVillage({
       });
     }
 
-    // 2 warm stall lanterns
     [-1.4, 1.4].forEach((lx, idx) => {
       const lp = new THREE.Group();
       lp.position.set(lx, 2.68, 1.15);
@@ -1034,48 +1288,51 @@ export function buildAnimeTetVillage({
     });
 
     marketGroup.add(stall);
+    // Register solid stall collider!
+    addBoxCollider(28.5 + sx, -18.5 + sz, 3.8, 2.2, rotY);
   };
 
-  buildMarketStall(-2.4, -3.5, 0.12, 'banhchung');
-  buildMarketStall(3.2, -2.5, -0.22, 'melon');
-  buildMarketStall(4.2, 4.2, -Math.PI * 0.55, 'lantern');
+  buildMarketStall(-2.6, -4.2, 0.08, 'banhchung');
+  buildMarketStall(3.4, -3.2, -0.18, 'melon');
+  buildMarketStall(4.5, 4.0, -Math.PI * 0.5, 'lantern');
 
-  const marketLight = new THREE.PointLight(0xffb452, 4.0, 22, 1.45);
+  const marketLight = new THREE.PointLight(0xffb452, 4.0, 26, 1.4);
   marketLight.position.set(0, 4.2, 0.5);
   marketGroup.add(marketLight);
 
   // =========================================================================
-  // 7. NORTHWEST SPRING BLOSSOM GARDEN & LOTUS POND (Vườn Đào Mai at x=-24, z=-15)
+  // 7. NORTHWEST SPRING BLOSSOM GARDEN & KOI LOTUS POND (around x=-28.5, z=-18.5)
   // =========================================================================
   const gardenGroup = new THREE.Group();
-  gardenGroup.position.set(-24.5, 0, -15.5);
+  gardenGroup.position.set(-28.5, 0, -18.5);
   villageGroup.add(gardenGroup);
 
-  // Lush circular garden grass border
-  const gardenLawn = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.8, 0.12, 24), gardenGrassMat);
+  const gardenLawn = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 9.8, 0.12, 24), gardenGrassMat);
   gardenLawn.position.y = 0.06;
   gardenGroup.add(gardenLawn);
 
-  // Tranquil glowing lotus koi pond
-  const pondRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.24, 8, 28), stoneQuayMat);
+  // Tranquil Koi Lotus Pond (world center: -29.5, -16.5) + solid pond collider so you walk around it!
+  const pondRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.26, 8, 28), stoneQuayMat);
   pondRing.rotation.x = Math.PI / 2;
-  pondRing.position.set(-1.0, 0.18, 1.5);
+  pondRing.position.set(-1.0, 0.18, 2.0);
   gardenGroup.add(pondRing);
+  addCircleCollider(-29.5, -16.5, 3.7);
 
   const pondWater = new THREE.Mesh(
-    new THREE.CircleGeometry(3.35, 24),
+    new THREE.CircleGeometry(3.55, 24),
     new THREE.MeshBasicMaterial({ color: 0x25386e }),
   );
   pondWater.rotation.x = -Math.PI / 2;
-  pondWater.position.set(-1.0, 0.14, 1.5);
+  pondWater.position.set(-1.0, 0.14, 2.0);
   gardenGroup.add(pondWater);
 
   // Hexagonal Garden Tea Gazebo (Đình Thưởng Trà)
   const gazebo = new THREE.Group();
-  gazebo.position.set(2.8, 0, -2.6);
+  gazebo.position.set(3.0, 0, -3.4);
   const gBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.36, 6), stoneQuayMat);
   gBase.position.y = 0.18;
   gazebo.add(gBase);
+  addCircleCollider(-25.5, -21.9, 2.75);
 
   for (let i = 0; i < 6; i += 1) {
     const a = (i / 6) * Math.PI * 2;
@@ -1089,7 +1346,7 @@ export function buildAnimeTetVillage({
   gazebo.add(gRoof);
 
   const gSign = new THREE.Mesh(
-    new THREE.BoxGeometry(2.1, 0.65, 0.08),
+    new THREE.BoxGeometry(2.2, 0.68, 0.08),
     new THREE.MeshBasicMaterial({ map: signGardenTex }),
   );
   gSign.position.set(0, 3.15, 2.18);
@@ -1100,8 +1357,7 @@ export function buildAnimeTetVillage({
   gazebo.add(gLan);
   gardenGroup.add(gazebo);
 
-  // Lightweight anime Hoa Đào & Hoa Mai garden trees framing the pond
-  const gardenCardGeo = new THREE.PlaneGeometry(1.5, 1.5);
+  const gardenCardGeo = new THREE.PlaneGeometry(1.6, 1.6);
   const gardenMaiMat = new THREE.MeshBasicMaterial({
     map: maiClusterTex,
     alphaTest: 0.32,
@@ -1114,10 +1370,10 @@ export function buildAnimeTetVillage({
   });
 
   const gardenTrees: { x: number; z: number; kind: 'mai' | 'dao' }[] = [
-    { x: -5.4, z: -2.4, kind: 'dao' },
-    { x: -4.8, z: 5.2, kind: 'mai' },
-    { x: 5.4, z: 4.5, kind: 'dao' },
-    { x: -0.5, z: -6.2, kind: 'mai' },
+    { x: -6.2, z: -2.6, kind: 'dao' },
+    { x: -5.5, z: 5.8, kind: 'mai' },
+    { x: 5.8, z: 5.2, kind: 'dao' },
+    { x: -0.6, z: -7.0, kind: 'mai' },
   ];
   gardenTrees.forEach((gt, idx) => {
     const tg = new THREE.Group();
@@ -1132,24 +1388,25 @@ export function buildAnimeTetVillage({
     for (let c = 0; c < 6; c += 1) {
       const a = (c / 6) * Math.PI * 2;
       const card = new THREE.Mesh(gardenCardGeo, mat);
-      card.position.set(Math.cos(a) * 0.75, 2.55 + (c % 2) * 0.55, Math.sin(a) * 0.75);
+      card.position.set(Math.cos(a) * 0.78, 2.55 + (c % 2) * 0.55, Math.sin(a) * 0.78);
       card.rotation.y = a + 0.6;
-      const sc = 1.0 + (c % 3) * 0.2;
+      const sc = 1.05 + (c % 3) * 0.2;
       card.scale.set(sc, sc, 1);
       tg.add(card);
     }
     gardenGroup.add(tg);
+    addCircleCollider(-28.5 + gt.x, -18.5 + gt.z, 0.6);
   });
 
   // =========================================================================
   // 8. OVERHEAD FESTIVE LANTERN FESTOONS
   // =========================================================================
   const festoonSpans: [THREE.Vector3, THREE.Vector3][] = [
-    [new THREE.Vector3(-12.8, 4.8, -4.2), new THREE.Vector3(-7.6, 5.1, -6.8)],
-    [new THREE.Vector3(12.8, 4.8, -4.2), new THREE.Vector3(7.6, 5.1, -6.8)],
-    [new THREE.Vector3(-12.8, 4.8, 4.4), new THREE.Vector3(-7.6, 5.1, 6.6)],
-    [new THREE.Vector3(12.8, 4.8, 4.4), new THREE.Vector3(7.6, 5.1, 6.6)],
-    [new THREE.Vector3(-6.0, 5.0, -22.5), new THREE.Vector3(6.0, 5.0, -22.5)],
+    [new THREE.Vector3(-14.6, 4.8, -4.4), new THREE.Vector3(-7.6, 5.1, -6.8)],
+    [new THREE.Vector3(14.6, 4.8, -4.4), new THREE.Vector3(7.6, 5.1, -6.8)],
+    [new THREE.Vector3(-14.6, 4.8, 4.8), new THREE.Vector3(-7.6, 5.1, 6.6)],
+    [new THREE.Vector3(14.6, 4.8, 4.8), new THREE.Vector3(7.6, 5.1, 6.6)],
+    [new THREE.Vector3(-6.4, 5.0, -24.5), new THREE.Vector3(6.4, 5.0, -24.5)],
   ];
   const cableMat = new THREE.LineBasicMaterial({ color: 0xffd77d, transparent: true, opacity: 0.62 });
   festoonSpans.forEach(([pA, pB], sIdx) => {
@@ -1176,24 +1433,24 @@ export function buildAnimeTetVillage({
   });
 
   // =========================================================================
-  // 9. WALKABLE SOUTH RIVERBANK + THỦY ĐÌNH PAVILION (Bờ Nam at z = 31.6 .. 44)
+  // 9. WALKABLE SOUTH RIVERBANK + THỦY ĐÌNH PAVILION (Bờ Nam z >= 35.4)
   // =========================================================================
-  const southBank = new THREE.Mesh(new THREE.BoxGeometry(92, 1.8, 18), groundMat);
-  southBank.position.set(0, -0.9, 40.6);
+  const southBank = new THREE.Mesh(new THREE.BoxGeometry(190, 1.8, 70), groundMat);
+  southBank.position.set(0, -0.9, 70.4);
   southBank.receiveShadow = true;
   villageGroup.add(southBank);
   walkableMeshes.push(southBank);
 
-  const southQuay = new THREE.Mesh(new THREE.BoxGeometry(92, 1.7, 0.7), stoneQuayMat);
-  southQuay.position.set(0, -0.78, 31.6);
+  const southQuay = new THREE.Mesh(new THREE.BoxGeometry(190, 1.7, 0.7), stoneQuayMat);
+  southQuay.position.set(0, -0.78, RIVER_SOUTH_Z);
   villageGroup.add(southQuay);
 
-  // Hexagonal Thủy Đình Water Pavilion on South Bank (facing across river to Cây Nêu!)
+  // Hexagonal Thủy Đình Water Pavilion on South Bank (center: 0.5, 40.4)
   const thuyDinh = new THREE.Group();
-  thuyDinh.position.set(0.5, 0, 35.6);
+  thuyDinh.position.set(0.5, 0, 40.4);
   villageGroup.add(thuyDinh);
 
-  const tdBase = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.4, 0.36, 6), stoneQuayMat);
+  const tdBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.36, 6), stoneQuayMat);
   tdBase.position.y = 0.18;
   tdBase.receiveShadow = true;
   addOutline(tdBase, inkMat, 1.02, 1.08, 1.02);
@@ -1201,18 +1458,22 @@ export function buildAnimeTetVillage({
   walkableMeshes.push(tdBase);
 
   for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    // Angle starts at 0° (0, 60°, 120°, 180°, 240°, 300°) so North (270°) & South (90°) sightlines stay 100% open!
+    const a = (i / 6) * Math.PI * 2;
+    const cx = Math.cos(a) * 3.35;
+    const cz = Math.sin(a) * 3.35;
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.6, 8), lacquerRedMat);
-    col.position.set(Math.cos(a) * 3.3, 2.1, Math.sin(a) * 3.3);
+    col.position.set(cx, 2.1, cz);
     addOutline(col, inkMat, 1.12, 1.01, 1.12);
     thuyDinh.add(col);
+    addCircleCollider(0.5 + cx, 40.4 + cz, 0.28);
   }
-  const tdRoof1 = new THREE.Mesh(new THREE.ConeGeometry(5.1, 1.6, 6), roofMat);
+  const tdRoof1 = new THREE.Mesh(new THREE.ConeGeometry(5.2, 1.6, 6), roofMat);
   tdRoof1.position.y = 4.6;
   addOutline(tdRoof1, inkMat, 1.03, 1.06, 1.03);
   thuyDinh.add(tdRoof1);
 
-  const tdRoof2 = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.35, 6), roofMat);
+  const tdRoof2 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.35, 6), roofMat);
   tdRoof2.position.y = 5.9;
   addOutline(tdRoof2, inkMat, 1.04, 1.06, 1.04);
   thuyDinh.add(tdRoof2);
@@ -1221,24 +1482,95 @@ export function buildAnimeTetVillage({
   tdLan.position.set(0, 3.25, 0);
   thuyDinh.add(tdLan);
 
-  const southLight = new THREE.PointLight(0xffac52, 4.0, 22, 1.5);
+  const southLight = new THREE.PointLight(0xffac52, 4.0, 26, 1.45);
   southLight.position.set(0, 3.1, 0);
   thuyDinh.add(southLight);
 
-  // South Bank Ancient Houses flanking the Thủy Đình
-  const farHouseXs = [-28, -19.5, 22.5, 31.0];
-  farHouseXs.forEach((fx, idx) => {
+  // South Bank Ancient Houses flanking Thủy Đình (with solid colliders!)
+  const southHouseXs = [-32, -22, 24, 33.5];
+  southHouseXs.forEach((fx, idx) => {
     const fh = buildAncientHouse({
-      width: 6.8,
-      depth: 4.8,
+      width: 7.2,
+      depth: 5.0,
       stories: idx % 2 === 0 ? 2 : 1,
       wallVariant: idx % 3 === 0 ? 'ochre' : idx % 3 === 1 ? 'ivory' : 'terracotta',
       lanternCount: 2,
     });
-    fh.position.set(fx, 0, 37.8);
+    fh.position.set(fx, 0, 42.2);
     fh.rotation.y = Math.PI;
     villageGroup.add(fh);
+    addBoxCollider(fx, 42.2, 7.6, 5.8);
   });
+
+  // =========================================================================
+  // 10. 360° NATURAL VALLEY ENCLOSURE (Ancient Walls + Bamboo Groves + Rolling Hills!)
+  //     Completely hides all world edges so the town sits inside a seamless anime valley!
+  // =========================================================================
+  const buildPerimeterWall = (x: number, z: number, len: number, rotY = 0) => {
+    const wg = new THREE.Group();
+    wg.position.set(x, 0, z);
+    wg.rotation.y = rotY;
+    const w = new THREE.Mesh(new THREE.BoxGeometry(len, 2.5, 0.65), outerWallMat);
+    w.position.y = 1.25;
+    wg.add(w);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.3, 0.38, 1.1), roofMat);
+    cap.position.y = 2.62;
+    wg.add(cap);
+    villageGroup.add(wg);
+  };
+
+  // Enclose West, East, North & South village edges with tiled ancient village walls
+  buildPerimeterWall(-41.5, -12, 52, Math.PI / 2);
+  buildPerimeterWall(41.5, -12, 52, Math.PI / 2);
+  buildPerimeterWall(0, -39.5, 84, 0);
+  buildPerimeterWall(0, 47.5, 84, 0);
+
+  // Dense decorative bamboo & hill-tree groves hugging the outer walls & river edges
+  const groveGeo = new THREE.ConeGeometry(2.6, 7.2, 6);
+  const groveTrunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 2.6, 6);
+  for (let i = 0; i < 42; i += 1) {
+    const a = (i / 42) * Math.PI * 2;
+    const rx = 46 + (i % 3) * 5;
+    const rz = 46 + ((i + 1) % 3) * 5;
+    const gx = Math.cos(a) * rx;
+    const gz = Math.sin(a) * rz + 4;
+    // Leave clean river channel open far East & West so the river visibly winds into the hills!
+    if (gz > 13.5 && gz < 36.2) continue;
+
+    const tg = new THREE.Group();
+    tg.position.set(gx, 0, gz);
+    const trunk = new THREE.Mesh(groveTrunkGeo, woodDarkMat);
+    trunk.position.y = 1.3;
+    tg.add(trunk);
+    const foliage = new THREE.Mesh(groveGeo, bambooGroveMat);
+    foliage.position.y = 5.0 + (i % 3) * 0.8;
+    const sc = 0.85 + (i % 4) * 0.28;
+    foliage.scale.set(sc, sc * 1.15, sc);
+    tg.add(foliage);
+    villageGroup.add(tg);
+  }
+
+  // Rolling mid-ground anime valley hills wrapping 360° behind the outer walls & river bends
+  for (let i = 0; i < 28; i += 1) {
+    const a = (i / 28) * Math.PI * 2;
+    const dist = 62 + (i % 3) * 9;
+    const hx = Math.cos(a) * dist;
+    const hz = Math.sin(a) * dist + 4;
+    // Lower hills slightly at river exits (East/West) to form scenic misty river gorges!
+    const isRiverExit = hz > 12 && hz < 38;
+    const hillH = isRiverExit ? 8 + (i % 3) * 3 : 14 + ((i * 5) % 14);
+    const hillR = 16 + (i % 4) * 4;
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(hillR, hillH, 8), valleyHillMat);
+    hill.position.set(hx, hillH * 0.42 - 1.5, hz);
+    hill.rotation.y = a;
+    villageGroup.add(hill);
+  }
+
+  // Register 4 inner square lantern column colliders (placed by CayNeu3DScene at (±7.6, ±6.8))
+  addCircleCollider(-7.6, -6.8, 0.55);
+  addCircleCollider(7.6, -6.8, 0.55);
+  addCircleCollider(-7.6, 6.6, 0.55);
+  addCircleCollider(7.6, 6.6, 0.55);
 
   return {
     waterUniforms,
@@ -1247,5 +1579,8 @@ export function buildAnimeTetVillage({
     hangingLanterns,
     walkableMeshes,
     disposeTextures,
+    spawnUserRiverLantern,
+    triggerKoiFeeding,
+    updateEffects,
   };
 }
