@@ -999,15 +999,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const farDomeGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
       for (let i = 0; i < 32; i += 1) {
         const angle = (i / 32) * Math.PI * 2;
-        const rx = 124 + (i % 3) * 14;
-        const rz = 134 + ((i + 1) % 3) * 14;
+        const rx = 138 + (i % 3) * 14;
+        const rz = 148 + ((i + 1) % 3) * 14;
         const mHeight = 24 + ((i * 7) % 20);
-        const mRad = 32 + (i % 4) * 7;
+        const mRad = 28 + (i % 4) * 5;
         const ridge = new THREE.Mesh(
           farDomeGeo,
           i % 2 === 0 ? farMountainMat : nearRidgeMat,
         );
-        ridge.scale.set(mRad * 1.3, mHeight, mRad * 0.9);
+        ridge.scale.set(mRad * 1.2, mHeight, mRad * 0.88);
         ridge.position.set(Math.cos(angle) * rx, -2.5, Math.sin(angle) * rz + 16);
         ridge.rotation.y = angle;
         mountainGroup.add(ridge);

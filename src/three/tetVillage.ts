@@ -689,8 +689,8 @@ export function buildAnimeTetVillage({
   });
 
   // Huge seamless North Town stone ground (extends deep under surrounding hills so edge is NEVER seen)
-  const plazaGround = new THREE.Mesh(new THREE.BoxGeometry(190, 1.5, 92), groundMat);
-  plazaGround.position.set(0, -0.75, -31.8);
+  const plazaGround = new THREE.Mesh(new THREE.BoxGeometry(250, 1.5, 124), groundMat);
+  plazaGround.position.set(0, -0.75, -47.8);
   plazaGround.receiveShadow = true;
   villageGroup.add(plazaGround);
   walkableMeshes.push(plazaGround);
@@ -2766,11 +2766,13 @@ export function buildAnimeTetVillage({
 
   for (let i = 0; i < 54; i += 1) {
     const a = (i / 54) * Math.PI * 2;
-    const rx = 55 + (i % 3) * 5.5;
-    const rz = 63 + ((i + 1) % 3) * 5.5;
+    const rx = 62 + (i % 3) * 6;
+    const rz = 72 + ((i + 1) % 3) * 6;
     const gx = Math.cos(a) * rx;
     const gz = Math.sin(a) * rz + 16;
     if (gz > 12.8 && gz < 37.2) continue;
+    // Keep outer trees strictly outside the ancient perimeter walls so no tree ever clips a corner house!
+    if (Math.abs(gx) < 52.5 && gz > -45.5 && gz < 76.5) continue;
 
     const tg = new THREE.Group();
     tg.position.set(gx, 0, gz);
@@ -2842,23 +2844,23 @@ export function buildAnimeTetVillage({
 
   // =========================================================================
   // 12. SMOOTH ROLLING ANIME VALLEY MOUNTAINS + HILLTOP PAGODA SILHOUETTE
-  //     (Replaces spiky cones with soft multi-lobe Studio Ghibli ridge silhouettes!)
+  //     (Positioned cleanly beyond the perimeter walls so ZERO houses are clipped!)
   // =========================================================================
   const sharedHillDomeGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
   for (let i = 0; i < 32; i += 1) {
     const a = (i / 32) * Math.PI * 2;
-    const rx = 82 + (i % 3) * 10;
-    const rz = 90 + ((i + 1) % 3) * 10;
+    const rx = 100 + (i % 3) * 10;
+    const rz = 108 + ((i + 1) % 3) * 10;
     const hx = Math.cos(a) * rx;
     const hz = Math.sin(a) * rz + 16;
     const isRiverExit = hz > 11 && hz < 39;
     const hillH = isRiverExit ? 9 + (i % 3) * 3 : 16 + ((i * 5) % 14);
-    const hillR = 20 + (i % 4) * 5;
+    const hillR = 18 + (i % 4) * 3.5;
     const hill = new THREE.Mesh(
       sharedHillDomeGeo,
       i % 2 === 0 ? valleyHillMat : valleyHillFarMat,
     );
-    hill.scale.set(hillR * 1.25, hillH, hillR * 0.95);
+    hill.scale.set(hillR * 1.15, hillH, hillR * 0.92);
     hill.position.set(hx, -1.5, hz);
     hill.rotation.y = a;
     villageGroup.add(hill);
@@ -2866,7 +2868,7 @@ export function buildAnimeTetVillage({
 
   // Scenic Distant Hilltop 3-Tier Pagoda Silhouette (Chùa Trên Đồi) on North-West Ridge!
   const pagodaGroup = new THREE.Group();
-  pagodaGroup.position.set(-48, 12.5, -72);
+  pagodaGroup.position.set(-56, 13.5, -88);
   [
     { y: 0, r: 4.2, h: 2.2 },
     { y: 2.6, r: 3.3, h: 2.0 },
