@@ -6135,4 +6135,256 @@ html.force-landscape body {
   padding: 7px 10px;
 }
 
+/* =========================================================================
+   SOUTH BANK ACTIVITY STUDIOS (Bầu Cua, Trống Hội & Múa Lân, Hái Lộc Lì Xì)
+   ========================================================================= */
+.baucua-dice-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 10px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 45%, rgba(220, 62, 48, 0.24), rgba(16, 12, 38, 0.72));
+  border: 1.5px solid rgba(255, 218, 138, 0.34);
+}
+
+.baucua-die {
+  width: 74px;
+  height: 74px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #fffdf6 0%, #f1e3c8 100%);
+  border: 2.5px solid #2b2140;
+  box-shadow:
+    0 4px 0 rgba(16, 10, 30, 0.8),
+    0 10px 20px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #26162f;
+}
+
+.baucua-die-emoji {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.baucua-die strong {
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.baucua-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.baucua-cell {
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 218, 138, 0.26);
+  background: rgba(255, 244, 222, 0.06);
+  color: #fbf1dc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.15s ease;
+}
+
+.baucua-cell .bc-emoji {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.baucua-cell strong {
+  font-size: 0.78rem;
+}
+
+.baucua-cell.active {
+  background: linear-gradient(135deg, rgba(218, 56, 46, 0.44), rgba(154, 30, 26, 0.44));
+  border-color: #ffd978;
+  transform: translateY(-1px);
+}
+
+/* ---- Trống Hội & Múa Lân ---- */
+.drum-lion-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 14px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(220, 62, 48, 0.3), rgba(16, 12, 38, 0.74));
+  border: 1.5px solid rgba(255, 218, 138, 0.38);
+  margin-bottom: 14px;
+}
+
+.drum-lion-emblem {
+  font-size: 4.2rem;
+  line-height: 1;
+  filter: drop-shadow(0 8px 18px rgba(255, 196, 86, 0.45));
+  margin-bottom: 8px;
+}
+
+.drum-cheer-text {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff2d1;
+}
+
+.drum-counter-chip {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(255, 214, 122, 0.16);
+  border: 1px solid rgba(255, 218, 138, 0.42);
+  color: #ffe294;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.drum-pads-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.drum-pad {
+  padding: 16px 12px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff8e6;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.drum-pad:active {
+  transform: scale(0.95);
+}
+
+.drum-pad.primary {
+  background: linear-gradient(145deg, #de3e34 0%, #9f1b19 100%);
+  border: 2px solid #ffd87a;
+  box-shadow: 0 5px 0 rgba(78, 12, 12, 0.85);
+}
+
+.drum-pad.cymbal {
+  background: linear-gradient(145deg, #d89b2b 0%, #9c6514 100%);
+  border: 2px solid #fff0b3;
+  box-shadow: 0 5px 0 rgba(76, 46, 8, 0.85);
+}
+
+.drum-pad strong {
+  font-size: 0.86rem;
+}
+
+.drum-pad span {
+  font-size: 0.72rem;
+  opacity: 0.86;
+}
+
+/* ---- Trạm Hái Lộc Lì Xì & Đố Vui Tết ---- */
+.lixi-reward-tag {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #ffe090;
+}
+
+.lixi-envelopes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.lixi-envelope-card {
+  padding: 16px 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, #d63029 0%, #961816 100%);
+  border: 2px solid #ffd670;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+  color: #fff2be;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.lixi-envelope-card:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.08);
+}
+
+.lixi-env-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #ffe494 0%, #df9d2e 100%);
+  color: #6b1111;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.lixi-envelope-card small {
+  font-size: 0.7rem;
+  opacity: 0.88;
+}
+
+.lixi-riddle-q {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff4db;
+}
+
+.lixi-options-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.lixi-option-btn {
+  padding: 10px 13px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1.5px solid rgba(255, 218, 138, 0.32);
+  background: rgba(255, 244, 222, 0.06);
+  color: #fbf1de;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.lixi-option-btn:hover:not(:disabled) {
+  background: rgba(255, 214, 122, 0.18);
+  border-color: #ffd978;
+}
+
+.lixi-option-btn.correct {
+  background: rgba(46, 152, 92, 0.32);
+  border-color: #7ef2b4;
+  color: #ddffec;
+}
+
+.lixi-wish-line {
+  margin: 4px 0 0;
+  font-size: 0.76rem;
+  font-weight: 500;
+  opacity: 0.92;
+}
+
+
 

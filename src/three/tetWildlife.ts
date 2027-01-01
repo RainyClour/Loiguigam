@@ -233,6 +233,8 @@ export function buildAnimeTetWildlife({
   buildAnimeCat('ginger', [4.8, 0.0, 13.0], 0.25, 1.8);
   // Mèo Trắng resting on the wooden table outside Phố Ông Đồ (West)
   buildAnimeCat('white', [-14.15, 0.65, 6.62], Math.PI * 0.55, 3.2);
+  // Mèo Tam Thể Bờ Nam watching Sới Bầu Cua & Sân Khấu Múa Lân
+  buildAnimeCat('calico', [19.8, 0.0, 45.2], -Math.PI * 0.45, 4.4);
 
   // =========================================================================
   // 3. 2 CHEERFUL ANIME DOGS (Cún Vàng trotting around square + Cún Đốm at Chợ Tết)
@@ -340,6 +342,8 @@ export function buildAnimeTetWildlife({
   buildAnimeDog(matDogGold, [0, 0, 0], 5.6, 0.38, 0.6);
   // Cún Nâu patrolling happily around Chợ Tết & Sới Xóc Đĩa!
   buildAnimeDog(matDogBrown, [27.2, 0, -14.2], 2.5, -0.45, 2.2);
+  // Cún Vàng Bờ Nam trotting happily in front of Sân Khấu Múa Lân!
+  buildAnimeDog(matDogGold, [0, 0, 50.5], 4.2, 0.42, 3.6);
 
   // =========================================================================
   // 4. 4 WHITE RIVER DUCKS paddling smoothly on Sông Hoài

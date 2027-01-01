@@ -111,10 +111,10 @@ function hashString(input: string): number {
   return (h >>> 0) / 4294967295;
 }
 
-const DEFAULT_CAM_DISTANCE = 25.5;
+const DEFAULT_CAM_DISTANCE = 31.0;
 const MIN_CAM_DISTANCE = 4.6;
-const MAX_CAM_DISTANCE = 64;
-const ORBIT_FOV = 46;
+const MAX_CAM_DISTANCE = 86;
+const ORBIT_FOV = 48;
 const STREET_FOV = 58;
 
 // Anime closed color script firework highlights (cel-bright festive hues)
@@ -657,10 +657,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
 
-      // 2. Scene, Twilight Anime Fog & Camera (wide far plane for expanded enclosed valley)
+      // 2. Scene, Twilight Anime Fog & Camera (wide far plane for expanded North & South valley)
       const threeScene = new THREE.Scene();
       threeScene.background = new THREE.Color(0x141336);
-      threeScene.fog = new THREE.FogExp2(0x231a44, 0.0052);
+      threeScene.fog = new THREE.FogExp2(0x231a44, 0.0042);
 
       const isStreetActive = () =>
         sceneModeRef.current === 'cay-neu' && viewModeRef.current === 'street';
@@ -672,7 +672,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         isStreetActive() ? STREET_FOV : ORBIT_FOV,
         width / height,
         0.1,
-        340,
+        420,
       );
       camera.rotation.order = 'YXZ';
 
@@ -744,10 +744,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const isNarrowInit = width < 700;
         camera.position.set(
           0,
-          isNarrowInit ? 13.0 : 12.6,
-          isNarrowInit ? 29.0 : DEFAULT_CAM_DISTANCE,
+          isNarrowInit ? 18.0 : 17.0,
+          isNarrowInit ? 39.0 : 35.5,
         );
-        controls.target.set(0, 4.2, 2.0);
+        controls.target.set(0, 3.6, 8.5);
         applyControlProfile(false);
         controls.update();
       }
@@ -871,7 +871,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         `,
       });
-      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(185, 32, 24), skyMat);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(225, 32, 24), skyMat);
       threeScene.add(skyDome);
 
       // 360° Ring of Luminous Painted Anime Cumulus Clouds (drifting slowly along twilight horizon)
@@ -879,8 +879,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const cloudSprites: { sprite: THREE.Sprite; angle: number; dist: number; y: number; speed: number }[] = [];
       for (let i = 0; i < 18; i += 1) {
         const angle = (i / 18) * Math.PI * 2 + (i % 2) * 0.12;
-        const dist = 105 + (i % 3) * 12;
-        const y = 14 + (i % 4) * 5.2;
+        const dist = 135 + (i % 3) * 14;
+        const y = 16 + (i % 4) * 5.6;
         const sp = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: animeCloudTex,
@@ -891,9 +891,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             fog: false,
           }),
         );
-        const w = 44 + (i % 3) * 11;
+        const w = 52 + (i % 3) * 12;
         sp.scale.set(w, w * 0.5, 1);
-        sp.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
+        sp.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist + 14);
         cloudGroup.add(sp);
         cloudSprites.push({ sprite: sp, angle, dist, y, speed: 0.004 + (i % 3) * 0.0015 });
       }
@@ -905,17 +905,17 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       for (let i = 0; i < starCount; i += 1) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(0.16 + Math.random() * 0.84);
-        const r = 135 + Math.random() * 20;
+        const r = 168 + Math.random() * 20;
         starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         starPos[i * 3 + 1] = r * Math.cos(phi);
-        starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) + 14;
       }
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
       const starMat = new THREE.PointsMaterial({
         map: sparkleTex,
         color: 0xfff6d6,
-        size: 2.3,
+        size: 2.5,
         transparent: true,
         opacity: 0.94,
         blending: THREE.AdditiveBlending,
@@ -949,7 +949,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 
-      // 360° Far Anime Silhouette Mountain Ridges + Warm Practical Village Windows (html-anime-cel)
+      // 360° Far Anime Silhouette Mountain Ridges cleanly outside the expanded North & South valley
       const mountainGroup = new THREE.Group();
       const farMountainMat = new THREE.MeshBasicMaterial({
         color: 0x241d46,
@@ -959,29 +959,31 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         color: 0x1a1536,
         fog: true,
       });
-      for (let i = 0; i < 30; i += 1) {
-        const angle = (i / 30) * Math.PI * 2;
-        const dist = 96 + (i % 3) * 11;
-        const mHeight = 20 + ((i * 7) % 18);
-        const mRad = 22 + (i % 4) * 5;
+      for (let i = 0; i < 32; i += 1) {
+        const angle = (i / 32) * Math.PI * 2;
+        const rx = 122 + (i % 3) * 14;
+        const rz = 132 + ((i + 1) % 3) * 14;
+        const mHeight = 24 + ((i * 7) % 22);
+        const mRad = 26 + (i % 4) * 6;
         const cone = new THREE.Mesh(
           new THREE.ConeGeometry(mRad, mHeight, 7),
           i % 2 === 0 ? farMountainMat : nearRidgeMat,
         );
-        cone.position.set(Math.cos(angle) * dist, mHeight * 0.44 - 2.0, Math.sin(angle) * dist + 4);
+        cone.position.set(Math.cos(angle) * rx, mHeight * 0.44 - 2.0, Math.sin(angle) * rz + 16);
         cone.rotation.y = angle;
         mountainGroup.add(cone);
       }
 
       // Few tiny warm practical lights along the distant silhouette (html-anime-cel detail)
-      const distantWinCount = 52;
+      const distantWinCount = 56;
       const distantWinPos = new Float32Array(distantWinCount * 3);
       for (let i = 0; i < distantWinCount; i += 1) {
         const a = (i / distantWinCount) * Math.PI * 2 + (i % 3) * 0.04;
-        const r = 56 + (i % 4) * 3.2;
-        distantWinPos[i * 3] = Math.cos(a) * r;
+        const rx = 74 + (i % 4) * 4;
+        const rz = 84 + (i % 4) * 4;
+        distantWinPos[i * 3] = Math.cos(a) * rx;
         distantWinPos[i * 3 + 1] = 0.8 + (i % 3) * 0.65;
-        distantWinPos[i * 3 + 2] = Math.sin(a) * r + 4;
+        distantWinPos[i * 3 + 2] = Math.sin(a) * rz + 16;
       }
       const distantWinGeo = new THREE.BufferGeometry();
       distantWinGeo.setAttribute('position', new THREE.BufferAttribute(distantWinPos, 3));
@@ -2805,8 +2807,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
               .addScaledVector(walkFwd, forward * flySpeed)
               .addScaledVector(walkRight, strafe * flySpeed);
 
-            const nextTx = Math.max(-39, Math.min(39, controls.target.x + walkDelta.x));
-            const nextTz = Math.max(-35, Math.min(45, controls.target.z + walkDelta.z));
+            const nextTx = Math.max(-46, Math.min(46, controls.target.x + walkDelta.x));
+            const nextTz = Math.max(-38, Math.min(68, controls.target.z + walkDelta.z));
             const dx = nextTx - controls.target.x;
             const dz = nextTz - controls.target.z;
             controls.target.x = nextTx;

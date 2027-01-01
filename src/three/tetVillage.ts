@@ -15,7 +15,10 @@ export type ZoneActivityType =
   | 'cau-doi'
   | 'koi'
   | 'music'
-  | 'fireworks';
+  | 'fireworks'
+  | 'bau-cua'
+  | 'drum'
+  | 'lixi';
 
 export interface StreetViewpoint {
   id: string;
@@ -254,6 +257,78 @@ export const STREET_VIEWPOINTS: StreetViewpoint[] = [
     lookAt: [-29.5, 1.1, -16.5],
     markerPos: [-23.8, 0.05, -13.2],
   },
+  {
+    id: 'south-bau-cua',
+    label: 'Phố Đêm & Sới Bầu Cua',
+    shortLabel: 'Bầu Cua Bờ Nam',
+    district: 'Đông Nam',
+    description: 'Khu phố đêm bên kia sông rực sáng đèn lồng với sới Bầu Cua Tôm Cá vui xuân.',
+    goatLine:
+      'Sang bên kia sông đông vui chưa nè! Ngay trước mặt là Sới Bầu Cua Tôm Cá chơi bằng Xu Lì Xì ảo, ghé lắc thử 3 viên xúc xắc đón lộc nha!',
+    activityType: 'bau-cua',
+    activityLabel: 'Chơi Bầu Cua Tôm Cá',
+    activityPrompt:
+      'Phố Đêm Bờ Nam đang mở Sới Bầu Cua Tôm Cá rộn ràng! Bạn có muốn ghé vào chọn linh vật rồi lắc bát thử vận may đầu xuân không?',
+    enterLabel: 'Vào Chơi Bầu Cua',
+    pos: [16.2, 2.15, 51.0],
+    lookAt: [25.5, 2.2, 51.0],
+    markerPos: [16.2, 0.05, 51.0],
+  },
+  {
+    id: 'south-lion-stage',
+    label: 'Sân Khấu Múa Lân & Trống Hội',
+    shortLabel: 'Múa Lân · Trống Hội',
+    district: 'Trung tâm Bờ Nam',
+    description: 'Quảng trường lễ hội bờ Nam với sân khấu Múa Lân rực đỏ và cặp Trống Hội lớn.',
+    goatLine:
+      'Tới Sân Khấu Múa Lân Bờ Nam rồi! Bạn có muốn lên sân khấu tự tay đánh Trống Hội, gõ chũm chọe cho chú Lân nhảy múa đón xuân không?',
+    activityType: 'drum',
+    activityLabel: 'Đánh Trống Hội & Múa Lân',
+    activityPrompt:
+      'Sân khấu Múa Lân Bờ Nam đang chờ tiếng trống khai hội! Bạn có muốn vào gõ Trống Hội & Chũm Chọe khuấy động phố cổ không?',
+    enterLabel: 'Vào Đánh Trống Hội',
+    pos: [0.0, 2.25, 52.0],
+    lookAt: [0.0, 3.1, 63.0],
+    markerPos: [0.0, 0.05, 52.0],
+  },
+  {
+    id: 'south-lixi',
+    label: 'Trạm Hái Lộc Lì Xì & Đố Vui',
+    shortLabel: 'Hái Lộc Lì Xì',
+    district: 'Tây Nam',
+    description: 'Góc phố cổ bờ Tây Nam treo đầy bao lì xì đỏ và câu đố vui ngày Tết.',
+    goatLine:
+      'Ôi bao nhiêu bao lì xì đỏ treo lấp lánh kìa! Ghé Trạm Hái Lộc trả lời nhanh câu đố Tết để rinh thêm Xu Lì Xì SSC miễn phí nha!',
+    activityType: 'lixi',
+    activityLabel: 'Hái Lộc Lì Xì & Đố Vui Tết',
+    activityPrompt:
+      'Bạn vừa bước tới Trạm Hái Lộc Lì Xì Bờ Nam. Có muốn mở bao lì xì đỏ và giải đố Tết để nhận thưởng Xu Lì Xì SSC không?',
+    enterLabel: 'Vào Hái Lộc Lì Xì',
+    pos: [-16.2, 2.15, 51.0],
+    lookAt: [-25.5, 2.2, 51.0],
+    markerPos: [-16.2, 0.05, 51.0],
+  },
+  {
+    id: 'south-lantern-park',
+    label: 'Đồi Hoa Đèn Lồng Bờ Nam',
+    shortLabel: 'Vườn Đèn Bờ Nam',
+    district: 'Tây Nam',
+    description: 'Vườn hoa đào mai và cổng đèn lồng lung linh phía Nam nhìn trọn hai bờ sông.',
+    goatLine:
+      'Góc Vườn Đèn Lồng Bờ Nam này vừa thơ mộng vừa thoáng tầm nhìn sang bên kia sông luôn! Bạn có muốn khai pháo hoa hay thả đèn từ đây không?',
+    activityType: 'fireworks',
+    activityLabel: 'Khai Pháo Hoa Bờ Nam',
+    activityPrompt:
+      'Góc Vườn Đèn Lồng Bờ Nam lung linh quá! Bạn có muốn vào đài Khai Pháo Hoa hay ghé Thả Hoa Đăng xuống sông không?',
+    enterLabel: 'Vào Khai Pháo Hoa',
+    secondaryActivity: {
+      type: 'lantern',
+      label: 'Thả Hoa Đăng',
+    },
+    pos: [-24.5, 2.15, 59.5],
+    lookAt: [-4.0, 3.6, 40.0],
+    markerPos: [-24.5, 0.05, 59.5],
+  },
 ];
 
 // =========================================================================
@@ -307,8 +382,8 @@ const BRIDGE_LEN = 22.0;
  * house, market stall, pillar, lotus pond, deep river, or valley perimeter boundary!
  */
 export function getWalkableGroundY(x: number, z: number, playerRadius = 0.65): number | null {
-  // 1. Enclosed walkable town perimeter (safely inside outer walls, bamboo groves & mountains!)
-  if (x < -38.5 || x > 38.5 || z < -34.5 || z > 44.5) return null;
+  // 1. Enclosed walkable town perimeter (expanded both North & South inside outer walls!)
+  if (x < -44.5 || x > 44.5 || z < -36.5 || z > 67.5) return null;
 
   // 2. River zone (z between 14.2 and 35.4): ONLY walkable on the 2 arched bridges or boat dock steps
   if (z > RIVER_NORTH_Z && z < RIVER_SOUTH_Z) {
@@ -1433,15 +1508,17 @@ export function buildAnimeTetVillage({
   });
 
   // =========================================================================
-  // 9. WALKABLE SOUTH RIVERBANK + THỦY ĐÌNH PAVILION (Bờ Nam z >= 35.4)
+  // 9. EXPANDED BUSTLING SOUTH BANK ("PHỐ ĐÊM BỜ NAM" z = 35.4 .. 72.5)
+  //    Full riverside ancient quarter with 12 houses, Sới Bầu Cua, Sân Khấu Múa Lân,
+  //    Trạm Hái Lộc Lì Xì, Vườn Đèn Lồng, overhead lantern strings & solid colliders!
   // =========================================================================
-  const southBank = new THREE.Mesh(new THREE.BoxGeometry(190, 1.8, 70), groundMat);
-  southBank.position.set(0, -0.9, 70.4);
+  const southBank = new THREE.Mesh(new THREE.BoxGeometry(260, 1.8, 124), groundMat);
+  southBank.position.set(0, -0.9, 97.4);
   southBank.receiveShadow = true;
   villageGroup.add(southBank);
   walkableMeshes.push(southBank);
 
-  const southQuay = new THREE.Mesh(new THREE.BoxGeometry(190, 1.7, 0.7), stoneQuayMat);
+  const southQuay = new THREE.Mesh(new THREE.BoxGeometry(260, 1.7, 0.7), stoneQuayMat);
   southQuay.position.set(0, -0.78, RIVER_SOUTH_Z);
   villageGroup.add(southQuay);
 
@@ -1482,29 +1559,356 @@ export function buildAnimeTetVillage({
   tdLan.position.set(0, 3.25, 0);
   thuyDinh.add(tdLan);
 
-  const southLight = new THREE.PointLight(0xffac52, 4.0, 26, 1.45);
+  const southLight = new THREE.PointLight(0xffac52, 4.2, 30, 1.4);
   southLight.position.set(0, 3.1, 0);
   thuyDinh.add(southLight);
 
-  // South Bank Ancient Houses flanking Thủy Đình (with solid colliders!)
-  const southHouseXs = [-32, -22, 24, 33.5];
-  southHouseXs.forEach((fx, idx) => {
-    const fh = buildAncientHouse({
-      width: 7.2,
-      depth: 5.0,
-      stories: idx % 2 === 0 ? 2 : 1,
-      wallVariant: idx % 3 === 0 ? 'ochre' : idx % 3 === 1 ? 'ivory' : 'terracotta',
-      lanternCount: 2,
+  // Waterfront South Bank Lantern Posts flanking Thủy Đình & both bridges
+  [-36, -24, -6.5, 8.2, 26.5, 37.5].forEach((lx, idx) => {
+    const post = new THREE.Group();
+    post.position.set(lx, 0, 36.4);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.3, 7), lacquerRedMat);
+    pole.position.y = 1.65;
+    addOutline(pole, inkMat, 1.14, 1.01, 1.14);
+    post.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), lacquerRedMat);
+    arm.position.set(0, 3.25, -0.22);
+    post.add(arm);
+    const lan = buildLantern(
+      idx % 2 === 0 ? silkCrimsonTex : silkAmberTex,
+      warmGlowTex,
+      celGradientMap,
+      inkMat,
+      0.46,
+    );
+    lan.position.set(0, 2.86, -0.45);
+    post.add(lan);
+    villageGroup.add(post);
+    hangingLanterns.push({ group: lan, phase: idx * 1.1 });
+    addCircleCollider(lx, 36.4, 0.35);
+  });
+
+  // 12 Rich Ancient Houses framing Phố Đêm Bờ Nam (Waterfront + East/West Boulevards + South Row)
+  const signBauCuaTex = createShopSignTexture('BẦU CUA XUÂN', 'SỚI HỘI BỜ NAM');
+  const signLixiTex = createShopSignTexture('TRẠM LÌ XÌ', 'HÁI LỘC ĐẦU NĂM');
+  const signAmThucTex = createShopSignTexture('CHÈ PHỐ CỔ', 'ẨM THỰC ĐÊM XUÂN');
+  disposeTextures.push(signBauCuaTex, signLixiTex, signAmThucTex);
+
+  const southHouseSpecs: (HouseOptions & { x: number; z: number; rotY: number })[] = [
+    // Waterfront Row facing the moonlit river (North)
+    { x: -35.5, z: 42.0, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3, hasShopBench: true },
+    { x: -24.5, z: 42.0, rotY: Math.PI, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'ivory', signTex: signAmThucTex, lanternCount: 3 },
+    { x: 26.5, z: 42.0, rotY: Math.PI, width: 7.2, depth: 5.0, stories: 2, wallVariant: 'terracotta', signTex: signBauCuaTex, lanternCount: 3, hasShopBench: true },
+    { x: 37.0, z: 42.0, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
+    // East Boulevard Row (facing West into Sới Bầu Cua & Festival Plaza)
+    { x: 39.5, z: 52.0, rotY: -Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'ivory', lanternCount: 4, hasShopBench: true },
+    { x: 39.5, z: 62.5, rotY: -Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'terracotta', lanternCount: 4 },
+    // West Boulevard Row (facing East into Trạm Lì Xì & Vườn Đèn Lồng)
+    { x: -39.5, z: 52.0, rotY: Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'terracotta', signTex: signLixiTex, lanternCount: 4, hasShopBench: true },
+    { x: -39.5, z: 62.5, rotY: Math.PI / 2, width: 7.6, depth: 5.2, stories: 2, wallVariant: 'ochre', lanternCount: 4 },
+    // Deep South Row flanking Sân Khấu Múa Lân (facing North)
+    { x: -25.5, z: 67.5, rotY: Math.PI, width: 7.6, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
+    { x: -14.8, z: 67.5, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'ochre', lanternCount: 3 },
+    { x: 14.8, z: 67.5, rotY: Math.PI, width: 7.4, depth: 5.0, stories: 2, wallVariant: 'terracotta', lanternCount: 3 },
+    { x: 25.5, z: 67.5, rotY: Math.PI, width: 7.6, depth: 5.0, stories: 2, wallVariant: 'ivory', lanternCount: 3 },
+  ];
+
+  southHouseSpecs.forEach((cfg) => {
+    const h = buildAncientHouse(cfg);
+    h.position.set(cfg.x, 0, cfg.z);
+    h.rotation.y = cfg.rotY;
+    villageGroup.add(h);
+    addBoxCollider(cfg.x, cfg.z, cfg.width + 0.5, cfg.depth + 0.8, cfg.rotY);
+  });
+
+  // --- A. Sới Bầu Cua Tôm Cá Pavilion (Southeast x = 25.5, z = 51.0) ---
+  const bauCuaGroup = new THREE.Group();
+  bauCuaGroup.position.set(25.5, 0, 51.0);
+  villageGroup.add(bauCuaGroup);
+
+  const bcFloor = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.22, 6.0), stoneQuayMat);
+  bcFloor.position.y = 0.11;
+  bcFloor.receiveShadow = true;
+  bauCuaGroup.add(bcFloor);
+
+  [[-2.7, -2.5], [2.7, -2.5], [-2.7, 2.5], [2.7, 2.5]].forEach(([px, pz]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.2, 8), lacquerRedMat);
+    p.position.set(px, 1.65, pz);
+    addOutline(p, inkMat, 1.12, 1.01, 1.12);
+    bauCuaGroup.add(p);
+  });
+  const bcRoof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 1.55, 4), roofMat);
+  bcRoof.rotation.y = Math.PI / 4;
+  bcRoof.position.y = 3.9;
+  addOutline(bcRoof, inkMat, 1.03, 1.06, 1.03);
+  bauCuaGroup.add(bcRoof);
+
+  // Festive red Bầu Cua table + white dice bowl at center
+  const bcTable = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.82, 2.0), lacquerRedMat);
+  bcTable.position.set(0, 0.52, 0);
+  addOutline(bcTable, inkMat, 1.04, 1.05, 1.04);
+  bauCuaGroup.add(bcTable);
+  const bcBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.06, 1.6),
+    new THREE.MeshToonMaterial({ color: 0xfff0c8, gradientMap: celGradientMap }),
+  );
+  bcBoard.position.set(0, 0.95, 0);
+  bauCuaGroup.add(bcBoard);
+  const bcBowl = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.MeshToonMaterial({ color: 0xf7f2e8, gradientMap: celGradientMap }),
+  );
+  bcBowl.position.set(0, 0.98, 0);
+  bauCuaGroup.add(bcBowl);
+  const bcLan = buildLantern(silkAmberTex, warmGlowTex, celGradientMap, inkMat, 0.58);
+  bcLan.position.set(0, 2.8, 0);
+  bauCuaGroup.add(bcLan);
+  const bcLight = new THREE.PointLight(0xffb452, 4.0, 24, 1.4);
+  bcLight.position.set(0, 3.0, 0);
+  bauCuaGroup.add(bcLight);
+  addBoxCollider(25.5, 51.0, 6.2, 5.8);
+
+  // --- B. Grand Sân Khấu Múa Lân & Trống Hội Xuân (South Center x = 0, z = 63.0) ---
+  const stageGroup = new THREE.Group();
+  stageGroup.position.set(0, 0, 63.0);
+  villageGroup.add(stageGroup);
+
+  const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.68, 6.4), lacquerRedMat);
+  stageDeck.position.y = 0.34;
+  stageDeck.receiveShadow = true;
+  addOutline(stageDeck, inkMat, 1.015, 1.06, 1.02);
+  stageGroup.add(stageDeck);
+
+  const stageCarpet = new THREE.Mesh(
+    new THREE.BoxGeometry(12.2, 0.08, 5.4),
+    new THREE.MeshToonMaterial({ color: 0xd9362e, gradientMap: celGradientMap }),
+  );
+  stageCarpet.position.y = 0.7;
+  stageGroup.add(stageCarpet);
+
+  // Stage crimson backdrop + golden sun crest + curved tiled roof canopy
+  const backdrop = new THREE.Mesh(new THREE.BoxGeometry(11.6, 4.6, 0.38), lacquerRedMat);
+  backdrop.position.set(0, 2.95, 2.7);
+  addOutline(backdrop, inkMat, 1.02, 1.02, 1.15);
+  stageGroup.add(backdrop);
+
+  const goldCrest = new THREE.Mesh(new THREE.CircleGeometry(1.45, 24), goldAccentMat);
+  goldCrest.rotation.y = Math.PI;
+  goldCrest.position.set(0, 3.25, 2.48);
+  stageGroup.add(goldCrest);
+
+  [-5.6, 5.6].forEach((sx) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 5.0, 8), lacquerRedMat);
+    col.position.set(sx, 3.1, -2.5);
+    addOutline(col, inkMat, 1.12, 1.01, 1.12);
+    stageGroup.add(col);
+  });
+
+  const stageRoof = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.36, 7.4), roofMat);
+  stageRoof.position.set(0, 5.65, 0.1);
+  addOutline(stageRoof, inkMat, 1.02, 1.15, 1.02);
+  stageGroup.add(stageRoof);
+
+  const stageRidge = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.24, 0.38), goldAccentMat);
+  stageRidge.position.set(0, 5.95, 0.1);
+  stageGroup.add(stageRidge);
+
+  // Twin Giant Ceremonial Red Festival Drums (Trống Hội) flanking the Lion Stage
+  [-3.9, 3.9].forEach((dx) => {
+    const drumStand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.9), woodDarkMat);
+    drumStand.position.set(dx, 1.15, -0.6);
+    stageGroup.add(drumStand);
+
+    const drumBody = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 1.18, 14), lacquerRedMat);
+    drumBody.rotation.x = Math.PI / 2;
+    drumBody.position.set(dx, 1.9, -0.6);
+    addOutline(drumBody, inkMat, 1.06, 1.04, 1.06);
+    stageGroup.add(drumBody);
+
+    const drumHead = new THREE.Mesh(
+      new THREE.CircleGeometry(0.7, 14),
+      new THREE.MeshToonMaterial({ color: 0xf7e3b2, gradientMap: celGradientMap }),
+    );
+    drumHead.rotation.y = Math.PI;
+    drumHead.position.set(dx, 1.9, -1.21);
+    stageGroup.add(drumHead);
+  });
+
+  // Stylized Cel-Shaded Golden-Crimson Đầu Lân (Lion Dance Head) on central pedestal
+  const lionHead = new THREE.Group();
+  lionHead.position.set(0, 1.85, -0.2);
+  const lionSkull = new THREE.Mesh(new THREE.SphereGeometry(0.88, 14, 12), lacquerRedMat);
+  lionSkull.scale.set(1.12, 0.96, 1.05);
+  addOutline(lionSkull, inkMat, 1.06);
+  lionHead.add(lionSkull);
+  const lionMane = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.2, 8, 18), goldAccentMat);
+  lionMane.position.z = 0.24;
+  lionHead.add(lionMane);
+  const lionHorn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.56, 6), goldAccentMat);
+  lionHorn.position.set(0, 0.95, -0.1);
+  lionHead.add(lionHorn);
+  [-0.36, 0.36].forEach((ex) => {
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff8de }),
+    );
+    eye.position.set(ex, 0.16, -0.78);
+    lionHead.add(eye);
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0x160e20 }),
+    );
+    pupil.position.set(ex, 0.16, -0.92);
+    lionHead.add(pupil);
+  });
+  stageGroup.add(lionHead);
+
+  // Stage Hanging Lanterns & Warm Spotlight
+  [-4.2, -1.4, 1.4, 4.2].forEach((lx, i) => {
+    const lp = new THREE.Group();
+    lp.position.set(lx, 5.2, -2.5);
+    const lan = buildLantern(
+      i % 2 === 0 ? silkCrimsonTex : silkAmberTex,
+      warmGlowTex,
+      celGradientMap,
+      inkMat,
+      0.56,
+    );
+    lan.position.y = -0.38;
+    lp.add(lan);
+    stageGroup.add(lp);
+    hangingLanterns.push({ group: lp, phase: i * 1.2 + 0.5 });
+  });
+  const stageLight = new THREE.PointLight(0xffb858, 5.2, 30, 1.35);
+  stageLight.position.set(0, 4.4, -1.6);
+  stageGroup.add(stageLight);
+  addBoxCollider(0, 63.0, 13.6, 7.0);
+
+  // --- C. Trạm Hái Lộc Lì Xì & Đố Vui Tết Pavilion (Southwest x = -25.5, z = 51.0) ---
+  const lixiGroup = new THREE.Group();
+  lixiGroup.position.set(-25.5, 0, 51.0);
+  villageGroup.add(lixiGroup);
+
+  const lxBase = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.7, 0.24, 8), stoneQuayMat);
+  lxBase.position.y = 0.12;
+  lxBase.receiveShadow = true;
+  lixiGroup.add(lxBase);
+
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.3, 8), lacquerRedMat);
+    p.position.set(Math.cos(a) * 2.55, 1.72, Math.sin(a) * 2.55);
+    addOutline(p, inkMat, 1.12, 1.01, 1.12);
+    lixiGroup.add(p);
+  }
+  const lxRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.5, 8), roofMat);
+  lxRoof.position.y = 4.0;
+  addOutline(lxRoof, inkMat, 1.03, 1.06, 1.03);
+  lixiGroup.add(lxRoof);
+
+  // Lucky Tree with Hanging Red Envelopes (Cây Lì Xì) inside the pavilion!
+  const lxTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.3, 7), woodDarkMat);
+  lxTrunk.position.y = 1.25;
+  lixiGroup.add(lxTrunk);
+  const lxCrown = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 2.4),
+    new THREE.MeshBasicMaterial({ map: maiClusterTex, alphaTest: 0.3, side: THREE.DoubleSide }),
+  );
+  lxCrown.position.y = 2.45;
+  lixiGroup.add(lxCrown);
+  const lxCrown2 = lxCrown.clone();
+  lxCrown2.rotation.y = Math.PI / 2;
+  lixiGroup.add(lxCrown2);
+
+  // 8 Bright Red Bao Lì Xì hanging around the pavilion eaves
+  for (let e = 0; e < 8; e += 1) {
+    const a = (e / 8) * Math.PI * 2;
+    const env = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.04), lacquerRedMat);
+    env.position.set(Math.cos(a) * 2.2, 2.65 + (e % 2) * 0.2, Math.sin(a) * 2.2);
+    env.rotation.y = -a;
+    lixiGroup.add(env);
+  }
+  const lxLight = new THREE.PointLight(0xffa94c, 4.0, 24, 1.4);
+  lxLight.position.set(0, 3.0, 0);
+  lixiGroup.add(lxLight);
+  addCircleCollider(-25.5, 51.0, 3.45);
+
+  // --- D. Vườn Hoa & Cổng Đèn Lồng Bờ Nam (Southwest Garden x = -30.5, z = 60.5) ---
+  const southGardenTrees: { x: number; z: number; kind: 'mai' | 'dao' }[] = [
+    { x: -31.5, z: 59.5, kind: 'dao' },
+    { x: -29.0, z: 62.5, kind: 'mai' },
+    { x: 30.5, z: 60.0, kind: 'mai' },
+    { x: 28.0, z: 58.2, kind: 'dao' },
+    { x: -10.5, z: 56.0, kind: 'dao' },
+    { x: 10.5, z: 56.0, kind: 'mai' },
+  ];
+  southGardenTrees.forEach((st, idx) => {
+    const tg = new THREE.Group();
+    tg.position.set(st.x, 0, st.z);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.5, 7), woodDarkMat);
+    trunk.position.y = 1.25;
+    addOutline(trunk, inkMat, 1.12, 1.01, 1.12);
+    tg.add(trunk);
+    const cMat = new THREE.MeshBasicMaterial({
+      map: st.kind === 'mai' ? maiClusterTex : daoClusterTex,
+      alphaTest: 0.3,
+      side: THREE.DoubleSide,
     });
-    fh.position.set(fx, 0, 42.2);
-    fh.rotation.y = Math.PI;
-    villageGroup.add(fh);
-    addBoxCollider(fx, 42.2, 7.6, 5.8);
+    for (let k = 0; k < 3; k += 1) {
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.2), cMat);
+      card.position.set(
+        Math.cos((k / 3) * Math.PI * 2) * 0.52,
+        2.55 + (k % 2) * 0.42,
+        Math.sin((k / 3) * Math.PI * 2) * 0.52,
+      );
+      card.rotation.y = (k / 3) * Math.PI + idx * 0.4;
+      tg.add(card);
+    }
+    villageGroup.add(tg);
+    addCircleCollider(st.x, st.z, 0.72);
+  });
+
+  // Overhead Glowing Lantern Festoon Strings crisscrossing Phố Đêm Bờ Nam!
+  const southFestoonSpans: [THREE.Vector3, THREE.Vector3][] = [
+    [new THREE.Vector3(-34, 5.2, 46), new THREE.Vector3(-12, 5.2, 46)],
+    [new THREE.Vector3(12, 5.2, 46), new THREE.Vector3(34, 5.2, 46)],
+    [new THREE.Vector3(-12, 5.3, 48), new THREE.Vector3(12, 5.3, 48)],
+    [new THREE.Vector3(-35, 5.2, 56), new THREE.Vector3(-12, 5.2, 56)],
+    [new THREE.Vector3(12, 5.2, 56), new THREE.Vector3(35, 5.2, 56)],
+    [new THREE.Vector3(-12, 5.3, 55), new THREE.Vector3(12, 5.3, 55)],
+  ];
+
+  southFestoonSpans.forEach(([a, b], sIdx) => {
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y -= 1.05;
+    const curve = new THREE.CatmullRomCurve3([a, mid, b]);
+    const cord = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 14, 0.024, 5, false),
+      new THREE.MeshBasicMaterial({ color: 0x261a36 }),
+    );
+    villageGroup.add(cord);
+
+    [0.2, 0.4, 0.6, 0.8].forEach((u, k) => {
+      const pt = curve.getPoint(u);
+      const lp = new THREE.Group();
+      lp.position.copy(pt);
+      const lan = buildLantern(
+        (sIdx + k) % 2 === 0 ? silkCrimsonTex : silkAmberTex,
+        warmGlowTex,
+        celGradientMap,
+        inkMat,
+        0.44,
+      );
+      lan.position.y = -0.34;
+      lp.add(lan);
+      villageGroup.add(lp);
+      hangingLanterns.push({ group: lp, phase: sIdx * 1.5 + k * 0.9 });
+    });
   });
 
   // =========================================================================
   // 10. 360° NATURAL VALLEY ENCLOSURE (Ancient Walls + Bamboo Groves + Rolling Hills!)
-  //     Completely hides all world edges so the town sits inside a seamless anime valley!
+  //     Pushed cleanly outside the expanded North & South town so ZERO hills clip any house!
   // =========================================================================
   const buildPerimeterWall = (x: number, z: number, len: number, rotY = 0) => {
     const wg = new THREE.Group();
@@ -1519,23 +1923,25 @@ export function buildAnimeTetVillage({
     villageGroup.add(wg);
   };
 
-  // Enclose West, East, North & South village edges with tiled ancient village walls
-  buildPerimeterWall(-41.5, -12, 52, Math.PI / 2);
-  buildPerimeterWall(41.5, -12, 52, Math.PI / 2);
-  buildPerimeterWall(0, -39.5, 84, 0);
-  buildPerimeterWall(0, 47.5, 84, 0);
+  // Enclose West, East, North & expanded South village edges with tiled ancient village walls
+  buildPerimeterWall(-48.5, -14.0, 56, Math.PI / 2);
+  buildPerimeterWall(48.5, -14.0, 56, Math.PI / 2);
+  buildPerimeterWall(-48.5, 54.5, 38, Math.PI / 2);
+  buildPerimeterWall(48.5, 54.5, 38, Math.PI / 2);
+  buildPerimeterWall(0, -41.5, 98, 0);
+  buildPerimeterWall(0, 72.5, 98, 0);
 
-  // Dense decorative bamboo & hill-tree groves hugging the outer walls & river edges
-  const groveGeo = new THREE.ConeGeometry(2.6, 7.2, 6);
+  // Dense decorative bamboo & hill-tree groves strictly OUTSIDE the expanded perimeter walls!
+  const groveGeo = new THREE.ConeGeometry(2.8, 7.6, 6);
   const groveTrunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 2.6, 6);
-  for (let i = 0; i < 42; i += 1) {
-    const a = (i / 42) * Math.PI * 2;
-    const rx = 46 + (i % 3) * 5;
-    const rz = 46 + ((i + 1) % 3) * 5;
+  for (let i = 0; i < 56; i += 1) {
+    const a = (i / 56) * Math.PI * 2;
+    const rx = 56 + (i % 3) * 5;
+    const rz = 64 + ((i + 1) % 3) * 5;
     const gx = Math.cos(a) * rx;
-    const gz = Math.sin(a) * rz + 4;
+    const gz = Math.sin(a) * rz + 16;
     // Leave clean river channel open far East & West so the river visibly winds into the hills!
-    if (gz > 13.5 && gz < 36.2) continue;
+    if (gz > 13.0 && gz < 36.8) continue;
 
     const tg = new THREE.Group();
     tg.position.set(gx, 0, gz);
@@ -1543,22 +1949,23 @@ export function buildAnimeTetVillage({
     trunk.position.y = 1.3;
     tg.add(trunk);
     const foliage = new THREE.Mesh(groveGeo, bambooGroveMat);
-    foliage.position.y = 5.0 + (i % 3) * 0.8;
-    const sc = 0.85 + (i % 4) * 0.28;
+    foliage.position.y = 5.2 + (i % 3) * 0.8;
+    const sc = 0.9 + (i % 4) * 0.28;
     foliage.scale.set(sc, sc * 1.15, sc);
     tg.add(foliage);
     villageGroup.add(tg);
   }
 
-  // Rolling mid-ground anime valley hills wrapping 360° behind the outer walls & river bends
-  for (let i = 0; i < 28; i += 1) {
-    const a = (i / 28) * Math.PI * 2;
-    const dist = 62 + (i % 3) * 9;
-    const hx = Math.cos(a) * dist;
-    const hz = Math.sin(a) * dist + 4;
+  // Rolling mid-ground anime valley hills wrapping 360° strictly OUTSIDE the expanded town
+  for (let i = 0; i < 32; i += 1) {
+    const a = (i / 32) * Math.PI * 2;
+    const rx = 82 + (i % 3) * 10;
+    const rz = 90 + ((i + 1) % 3) * 10;
+    const hx = Math.cos(a) * rx;
+    const hz = Math.sin(a) * rz + 16;
     // Lower hills slightly at river exits (East/West) to form scenic misty river gorges!
-    const isRiverExit = hz > 12 && hz < 38;
-    const hillH = isRiverExit ? 8 + (i % 3) * 3 : 14 + ((i * 5) % 14);
+    const isRiverExit = hz > 11 && hz < 39;
+    const hillH = isRiverExit ? 9 + (i % 3) * 3 : 16 + ((i * 5) % 16);
     const hillR = 16 + (i % 4) * 4;
     const hill = new THREE.Mesh(new THREE.ConeGeometry(hillR, hillH, 8), valleyHillMat);
     hill.position.set(hx, hillH * 0.42 - 1.5, hz);

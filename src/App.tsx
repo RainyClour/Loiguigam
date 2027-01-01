@@ -43,6 +43,9 @@ import {
   PenTool,
   Smartphone,
   X,
+  Drum,
+  Gift,
+  PartyPopper,
 } from 'lucide-react';
 import {
   auth,
@@ -113,11 +116,9 @@ export const App: React.FC = () => {
   const [hideHud, setHideHud] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [autoOrbit, setAutoOrbit] = useState(false);
-  const [viewMode, setViewMode] = useState<CameraViewMode>('street');
+  const [viewMode, setViewMode] = useState<CameraViewMode>('orbit');
   const [activeViewpointId, setActiveViewpointId] = useState<string>(STREET_VIEWPOINTS[0].id);
-  const [nearbyViewpointId, setNearbyViewpointId] = useState<string | null>(
-    STREET_VIEWPOINTS[0].id,
-  );
+  const [nearbyViewpointId, setNearbyViewpointId] = useState<string | null>(null);
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [autoTour, setAutoTour] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -803,6 +804,15 @@ export const App: React.FC = () => {
         case 'fireworks':
           setActivityModal('fireworks');
           break;
+        case 'bau-cua':
+          setActivityModal('bau-cua');
+          break;
+        case 'drum':
+          setActivityModal('drum');
+          break;
+        case 'lixi':
+          setActivityModal('lixi');
+          break;
       }
     },
     [],
@@ -826,6 +836,12 @@ export const App: React.FC = () => {
         return <Music size={14} />;
       case 'fireworks':
         return <Flame size={14} />;
+      case 'bau-cua':
+        return <PartyPopper size={14} />;
+      case 'drum':
+        return <Drum size={14} />;
+      case 'lixi':
+        return <Gift size={14} />;
     }
   };
 
@@ -1036,11 +1052,11 @@ export const App: React.FC = () => {
                         </button>
                       </div>
 
-                      {/* Section 2: Vertical Scrollable List of 12 Village Locations + Activities */}
+                      {/* Section 2: Vertical Scrollable List of 16 Village Locations + Activities */}
                       {scene === 'cay-neu' && (
                         <>
                           <div className="hdd-section-title">
-                            <span>12 địa điểm &amp; hoạt động</span>
+                            <span>{STREET_VIEWPOINTS.length} địa điểm &amp; hoạt động</span>
                             <span>Chọn nơi để ghé</span>
                           </div>
                           <ul className="hdd-location-list" role="menu">
@@ -1054,10 +1070,13 @@ export const App: React.FC = () => {
                                     className={`hdd-location-item ${active ? 'active' : ''}`}
                                     onClick={() => {
                                       setAutoTour(false);
+                                      if (viewMode !== 'street') setViewMode('street');
                                       setActiveViewpointId(vp.id);
                                       setNearbyViewpointId(vp.id);
                                       setDismissedPromptZoneId(null);
-                                      canvasRef.current?.goToViewpoint(vp.id);
+                                      window.setTimeout(() => {
+                                        canvasRef.current?.goToViewpoint(vp.id);
+                                      }, 30);
                                       setNavMenuOpen(false);
                                     }}
                                   >
@@ -1168,15 +1187,18 @@ export const App: React.FC = () => {
                   setAutoTour((prev) => {
                     const next = !prev;
                     if (next) {
-                      canvasRef.current?.stepViewpoint(1);
-                      showToast('Bé Dê đang tự động dẫn bạn dạo quanh 12 góc phố cổ!');
+                      window.setTimeout(() => canvasRef.current?.stepViewpoint(1), 40);
+                      showToast(
+                        `Bé Dê đang tự động dẫn bạn dạo quanh ${STREET_VIEWPOINTS.length} góc phố cổ hai bờ sông!`,
+                      );
                     }
                     return next;
                   });
                 }}
                 onNextSpot={() => {
                   setAutoTour(false);
-                  canvasRef.current?.stepViewpoint(1);
+                  if (viewMode !== 'street') setViewMode('street');
+                  window.setTimeout(() => canvasRef.current?.stepViewpoint(1), 40);
                 }}
                 onToggleViewMode={() => {
                   setAutoTour(false);

@@ -13,6 +13,9 @@ import {
   Fish,
   Flame,
   Send,
+  Gift,
+  Drum,
+  PartyPopper,
 } from 'lucide-react';
 import { soundscape } from '../audio';
 
@@ -22,6 +25,9 @@ export type TetActivityModalMode =
   | 'lantern'
   | 'koi'
   | 'fireworks'
+  | 'bau-cua'
+  | 'drum'
+  | 'lixi'
   | null;
 
 interface TetActivitiesModalProps {
@@ -180,6 +186,56 @@ const FIREWORK_PRESETS = [
   },
 ] as const;
 
+const BAU_CUA_FACES = [
+  { id: 'bau', label: 'Bầu', emoji: '🍐' },
+  { id: 'cua', label: 'Cua', emoji: '🦀' },
+  { id: 'tom', label: 'Tôm', emoji: '🦐' },
+  { id: 'ca', label: 'Cá', emoji: '🐟' },
+  { id: 'ga', label: 'Gà', emoji: '🐓' },
+  { id: 'nai', label: 'Nai', emoji: '🦌' },
+] as const;
+
+type BauCuaId = (typeof BAU_CUA_FACES)[number]['id'];
+
+const TET_RIDDLES = [
+  {
+    q: 'Theo truyền thuyết Việt Nam, bánh Chưng hình vuông tượng trưng cho điều gì?',
+    options: ['Trời cao', 'Đất đai trù phú', 'Biển cả'],
+    answer: 1,
+    wish: 'Chúc bạn năm mới vững vàng như đất, mọi nền tảng học tập đều chắc chắn!',
+  },
+  {
+    q: 'Loài hoa nào là biểu tượng đặc trưng của Tết Nguyên Đán ở miền Nam?',
+    options: ['Hoa Mai vàng', 'Hoa Hướng Dương', 'Hoa Tuy Lip'],
+    answer: 0,
+    wish: 'Chúc bạn một năm rực rỡ sắc vàng may mắn và đầy ắp niềm vui!',
+  },
+  {
+    q: 'Theo phong tục xưa, Cây Nêu thường được dựng vào ngày nào trong tháng Chạp?',
+    options: ['Ngày 15 tháng Chạp', 'Ngày 23 tháng Chạp (Ông Công Ông Táo)', 'Ngày mùng 3 Tết'],
+    answer: 1,
+    wish: 'Chúc năm mới bình an, mọi điều tốt lành luôn ghé thăm nhà bạn!',
+  },
+  {
+    q: 'Cụm từ "Mồng 1 Tết cha, mồng 2 Tết mẹ, mồng 3..." tiếp theo là gì?',
+    options: ['Tết bạn', 'Tết thầy', 'Tết hàng xóm'],
+    answer: 1,
+    wish: 'Chúc bạn gặp thật nhiều thầy cô, người dẫn đường và bạn đồng hành tuyệt vời!',
+  },
+  {
+    q: 'Mâm ngũ quả miền Nam thường đọc trại 5 loại trái cây thành câu chúc nào?',
+    options: ['Cầu Sung Vừa Đủ Xài', 'An Khang Thịnh Vượng', 'Vạn Sự Như Ý'],
+    answer: 0,
+    wish: 'Chúc năm mới đủ đầy, khỏe mạnh và lúc nào cũng thấy nhẹ lòng!',
+  },
+  {
+    q: 'Phong tục "Khai bút đầu xuân" thường mang ý nghĩa cầu chúc điều gì?',
+    options: ['Chuyến du lịch xa', 'Học hành sáng dạ, thi cử hanh thông', 'Mùa mưa thuận lợi'],
+    answer: 1,
+    wish: 'Chúc từng trang vở, từng dự án năm nay của bạn đều nở hoa rực rỡ!',
+  },
+];
+
 const STORAGE_COINS_KEY = 'ssc_tet_lixi_xu_v1';
 
 function loadInitialCoins(): number {
@@ -195,6 +251,55 @@ function loadInitialCoins(): number {
   return 1000;
 }
 
+/** Synthesize crisp festive Vietnamese Trống Hội drum & cymbal sounds via Web Audio */
+function playFestivalPercussion(kind: 'drum' | 'cymbal') {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    if (kind === 'drum') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.24);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } else {
+      const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 3400;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 450);
+  } catch {
+    // ignore Web Audio block
+  }
+}
+
 export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
   mode,
   locationName,
@@ -204,8 +309,10 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
   onFeed3DKoi,
   onLaunch3DFireworks,
 }) => {
-  // ---- Xóc Đĩa state ----
+  // ---- Shared Virtual Xu Lì Xì wallet ----
   const [coins, setCoins] = useState<number>(loadInitialCoins);
+
+  // ---- Xóc Đĩa state ----
   const [betAmount, setBetAmount] = useState<number>(100);
   const [betChoice, setBetChoice] = useState<XocDiaBet>('chan');
   const [discs, setDiscs] = useState<boolean[]>([true, false, true, false]);
@@ -219,6 +326,31 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
 
   const bowlRef = useRef<HTMLDivElement | null>(null);
   const plateRef = useRef<HTMLDivElement | null>(null);
+
+  // ---- Bầu Cua state ----
+  const [bcPick, setBcPick] = useState<BauCuaId>('bau');
+  const [bcBet, setBcBet] = useState<number>(100);
+  const [bcDice, setBcDice] = useState<BauCuaId[]>(['bau', 'cua', 'tom']);
+  const [bcRolling, setBcRolling] = useState(false);
+  const [bcStatus, setBcStatus] = useState<'idle' | 'win' | 'lose'>('idle');
+  const [bcMsg, setBcMsg] = useState<string>(
+    'Chọn 1 linh vật Bầu · Cua · Tôm · Cá · Gà · Nai rồi bấm Lắc Bầu Cua!',
+  );
+  const bcDiceRowRef = useRef<HTMLDivElement | null>(null);
+
+  // ---- Trống Hội & Múa Lân state ----
+  const [drumHits, setDrumHits] = useState(0);
+  const [drumCheer, setDrumCheer] = useState('Chạm Trống Hội hoặc Chũm Chọe để chú Lân nhảy múa!');
+  const lionDanceRef = useRef<HTMLDivElement | null>(null);
+
+  // ---- Hái Lộc Lì Xì & Đố Vui state ----
+  const [riddleIdx, setRiddleIdx] = useState<number>(() => Math.floor(Math.random() * TET_RIDDLES.length));
+  const [pickedEnvelope, setPickedEnvelope] = useState<number | null>(null);
+  const [riddleOutcome, setRiddleOutcome] = useState<{
+    correct: boolean;
+    reward: number;
+    wish: string;
+  } | null>(null);
 
   // ---- Câu Đối state ----
   const [themeId, setThemeId] = useState<string>(COUPLET_THEMES[0].id);
@@ -249,7 +381,6 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
     }
   }, [coins]);
 
-  // Animate red couplet scrolls unfurling whenever theme or pair changes
   useEffect(() => {
     if (mode !== 'cau-doi' || !scrollsRef.current) return;
     const panels = scrollsRef.current.querySelectorAll('.caudoi-scroll');
@@ -276,6 +407,13 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
     LANTERN_COLORS.find((c) => c.id === lanternColorId) || LANTERN_COLORS[0];
   const activeFwPreset =
     FIREWORK_PRESETS.find((f) => f.id === selectedFwId) || FIREWORK_PRESETS[1];
+  const activeRiddle = TET_RIDDLES[riddleIdx % TET_RIDDLES.length];
+
+  const handleClaimFreeCoins = () => {
+    setCoins((prev) => prev + 500);
+    soundscape.playChime(0.16, 3);
+    onNotify('Bạn vừa nhận thêm 500 Xu Lì Xì SSC miễn phí!');
+  };
 
   const handlePlayXocDia = () => {
     if (shaking) return;
@@ -368,10 +506,102 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
     }, 1080);
   };
 
-  const handleClaimFreeCoins = () => {
-    setCoins((prev) => prev + 500);
-    soundscape.playChime(0.16, 3);
-    onNotify('Bạn vừa nhận thêm 500 Xu Lì Xì SSC miễn phí!');
+  const handlePlayBauCua = () => {
+    if (bcRolling) return;
+    if (coins < bcBet) {
+      onNotify('Bạn hết Xu Lì Xì rồi, bấm "+500 Xu miễn phí" để chơi tiếp nha!');
+      return;
+    }
+    setBcRolling(true);
+    setBcStatus('idle');
+    setBcMsg('Đang lắc 3 viên xúc xắc Bầu Cua...');
+    soundscape.playChime(0.15, 2);
+
+    if (bcDiceRowRef.current) {
+      animate(bcDiceRowRef.current, {
+        translateX: [0, -12, 12, -10, 10, -5, 5, 0],
+        rotate: [0, -4, 4, -3, 3, 0],
+        duration: 720,
+        ease: 'inOutSine',
+      });
+    }
+
+    window.setTimeout(() => {
+      const next: BauCuaId[] = Array.from({ length: 3 }, () => {
+        const f = BAU_CUA_FACES[Math.floor(Math.random() * BAU_CUA_FACES.length)];
+        return f.id;
+      });
+      setBcDice(next);
+      const hits = next.filter((id) => id === bcPick).length;
+      const pickLabel = BAU_CUA_FACES.find((f) => f.id === bcPick)?.label || bcPick;
+
+      if (hits > 0) {
+        const gain = bcBet * hits;
+        setCoins((prev) => prev + gain);
+        setBcStatus('win');
+        setBcMsg(`Ra ${hits} con ${pickLabel}! Bạn trúng +${gain} Xu Lì Xì SSC!`);
+        soundscape.playWishCelebration();
+      } else {
+        setCoins((prev) => Math.max(0, prev - bcBet));
+        setBcStatus('lose');
+        setBcMsg(`Chưa ra ${pickLabel} lần này (mất ${bcBet} Xu). Lắc tiếp ván nữa nha!`);
+        soundscape.playChime(0.1, 1);
+      }
+      setBcRolling(false);
+    }, 760);
+  };
+
+  const handleDrumBeat = (kind: 'drum' | 'cymbal') => {
+    playFestivalPercussion(kind);
+    const nextHits = drumHits + 1;
+    setDrumHits(nextHits);
+    const cheers = [
+      'Tùng! Cắc! Chú Lân đang vẫy râu nhảy theo nhịp kìa!',
+      'Xèng! Rộn ràng cả Phố Đêm Bờ Nam luôn!',
+      'Đánh cực sung! Lộc xuân đang gõ cửa phố cổ!',
+      'Hoan hô! Khai hội Múa Lân tưng bừng đầu năm!',
+    ];
+    setDrumCheer(cheers[nextHits % cheers.length]);
+
+    if (lionDanceRef.current) {
+      animate(lionDanceRef.current, {
+        translateY: [0, kind === 'drum' ? -16 : -10, 0],
+        rotate: [0, kind === 'drum' ? -8 : 8, 0],
+        scale: [1, 1.09, 1],
+        duration: 300,
+        ease: 'outQuad',
+      });
+    }
+
+    if (nextHits > 0 && nextHits % 8 === 0) {
+      onLaunch3DFireworks?.(3);
+      onNotify('Tiếng trống rộn ràng vừa khai hỏa 3 phát pháo hoa trên Sân Khấu Múa Lân!');
+    }
+  };
+
+  const handleAnswerRiddle = (choiceIdx: number) => {
+    if (riddleOutcome) return;
+    const isCorrect = choiceIdx === activeRiddle.answer;
+    const reward = isCorrect ? 250 : 50;
+    setCoins((prev) => prev + reward);
+    setRiddleOutcome({
+      correct: isCorrect,
+      reward,
+      wish: activeRiddle.wish,
+    });
+    if (isCorrect) {
+      soundscape.playWishCelebration();
+      onNotify(`Trả lời chuẩn! Bạn vừa hái lộc +${reward} Xu Lì Xì SSC!`);
+    } else {
+      soundscape.playChime(0.14, 2);
+      onNotify(`Gần đúng rồi! SSC vẫn lì xì khích lệ +${reward} Xu cho bạn nhé!`);
+    }
+  };
+
+  const handleNextRiddle = () => {
+    setRiddleIdx((prev) => (prev + 1) % TET_RIDDLES.length);
+    setPickedEnvelope(null);
+    setRiddleOutcome(null);
   };
 
   const handleReleaseLantern = () => {
@@ -540,6 +770,24 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
           badge: locationName || 'Chợ Tết Xuân',
           title: 'Sới Xóc Đĩa Xuân SSC',
         };
+      case 'bau-cua':
+        return {
+          icon: <PartyPopper size={15} />,
+          badge: locationName || 'Phố Đêm Bờ Nam',
+          title: 'Sới Bầu Cua Tôm Cá SSC',
+        };
+      case 'drum':
+        return {
+          icon: <Drum size={15} />,
+          badge: locationName || 'Sân Khấu Bờ Nam',
+          title: 'Đánh Trống Hội & Múa Lân',
+        };
+      case 'lixi':
+        return {
+          icon: <Gift size={15} />,
+          badge: locationName || 'Trạm Lì Xì Bờ Nam',
+          title: 'Hái Lộc Lì Xì & Đố Vui Tết',
+        };
       case 'cau-doi':
         return {
           icon: <ScrollText size={15} />,
@@ -623,7 +871,6 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
                     type="button"
                     className="xocdia-free-btn"
                     onClick={handleClaimFreeCoins}
-                    title="Nhận thêm Xu Lì Xì ảo miễn phí để vui xuân"
                   >
                     +500 Xu miễn phí
                   </button>
@@ -706,8 +953,202 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
                 </div>
 
                 <p className="xocdia-note">
-                  Trò chơi dân gian ngày Tết dùng Xu Lì Xì ảo miễn phí, hoàn toàn giải trí vui xuân cùng SSC.
+                  Trò chơi dân gian dùng Xu Lì Xì ảo miễn phí, vui xuân cùng cộng đồng SSC.
                 </p>
+              </div>
+            )}
+
+            {mode === 'bau-cua' && (
+              <div className="baucua-body">
+                <div className="xocdia-wallet-bar">
+                  <div className="xocdia-balance">
+                    <Coins size={16} />
+                    <span>Xu Lì Xì SSC:</span>
+                    <strong>{coins.toLocaleString('vi-VN')} Xu</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="xocdia-free-btn"
+                    onClick={handleClaimFreeCoins}
+                  >
+                    +500 Xu miễn phí
+                  </button>
+                </div>
+
+                <div ref={bcDiceRowRef} className="baucua-dice-stage">
+                  {bcDice.map((dieId, idx) => {
+                    const face = BAU_CUA_FACES.find((f) => f.id === dieId) || BAU_CUA_FACES[0];
+                    return (
+                      <div key={idx} className="baucua-die">
+                        <span className="baucua-die-emoji">{face.emoji}</span>
+                        <strong>{face.label}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className={`xocdia-result-banner ${bcStatus}`}>{bcMsg}</div>
+
+                <div className="baucua-grid" role="group" aria-label="Chọn linh vật Bầu Cua">
+                  {BAU_CUA_FACES.map((face) => (
+                    <button
+                      key={face.id}
+                      type="button"
+                      className={`baucua-cell ${bcPick === face.id ? 'active' : ''}`}
+                      disabled={bcRolling}
+                      onClick={() => setBcPick(face.id)}
+                    >
+                      <span className="bc-emoji">{face.emoji}</span>
+                      <strong>{face.label}</strong>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="xocdia-controls-row">
+                  <div className="xocdia-chips" role="group" aria-label="Mức Xu Lì Xì">
+                    {[50, 100, 200].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className={`xocdia-chip ${bcBet === amt ? 'active' : ''}`}
+                        disabled={bcRolling}
+                        onClick={() => setBcBet(amt)}
+                      >
+                        {amt} Xu
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-ceremonial-primary"
+                    disabled={bcRolling}
+                    onClick={handlePlayBauCua}
+                  >
+                    <PartyPopper size={16} />
+                    <span>{bcRolling ? 'Đang lắc...' : 'Lắc Bầu Cua!'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {mode === 'drum' && (
+              <div className="drum-studio-body">
+                <div className="drum-lion-stage">
+                  <div ref={lionDanceRef} className="drum-lion-emblem" aria-hidden="true">
+                    🦁
+                  </div>
+                  <p className="drum-cheer-text">{drumCheer}</p>
+                  <span className="drum-counter-chip">Nhịp trống hội: {drumHits}</span>
+                </div>
+
+                <div className="drum-pads-row">
+                  <button
+                    type="button"
+                    className="drum-pad primary"
+                    onClick={() => handleDrumBeat('drum')}
+                  >
+                    <Drum size={24} />
+                    <strong>Đánh Trống Hội</strong>
+                    <span>Tùng! Cắc!</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="drum-pad cymbal"
+                    onClick={() => handleDrumBeat('cymbal')}
+                  >
+                    <Sparkles size={24} />
+                    <strong>Gõ Chũm Chọe</strong>
+                    <span>Xèng! Xèng!</span>
+                  </button>
+                </div>
+
+                <p className="xocdia-note">
+                  Mỗi 8 nhịp trống hội sẽ tự động bắn 3 phát pháo hoa 3D ngay trên Sân Khấu Múa Lân!
+                </p>
+              </div>
+            )}
+
+            {mode === 'lixi' && (
+              <div className="lixi-studio-body">
+                <div className="xocdia-wallet-bar">
+                  <div className="xocdia-balance">
+                    <Coins size={16} />
+                    <span>Xu Lì Xì SSC:</span>
+                    <strong>{coins.toLocaleString('vi-VN')} Xu</strong>
+                  </div>
+                  <span className="lixi-reward-tag">Đúng +250 Xu · Thử +50 Xu</span>
+                </div>
+
+                {pickedEnvelope === null ? (
+                  <>
+                    <p className="fw-studio-lead">
+                      Chọn 1 bao lì xì đỏ đang treo trên cây lộc Bờ Nam để mở câu đố vui ngày Tết nhé!
+                    </p>
+                    <div className="lixi-envelopes-grid">
+                      {['Phúc', 'Lộc', 'Thọ', 'An', 'Tài', 'Đạt'].map((word, idx) => (
+                        <button
+                          key={word}
+                          type="button"
+                          className="lixi-envelope-card"
+                          onClick={() => {
+                            setPickedEnvelope(idx);
+                            soundscape.playChime(0.15, 3);
+                          }}
+                        >
+                          <span className="lixi-env-seal">{word}</span>
+                          <small>Bao #{idx + 1}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="lixi-riddle-box">
+                    <p className="lixi-riddle-q">{activeRiddle.q}</p>
+                    <div className="lixi-options-col">
+                      {activeRiddle.options.map((opt, idx) => {
+                        const isPickedCorrect = riddleOutcome && idx === activeRiddle.answer;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            className={`lixi-option-btn ${isPickedCorrect ? 'correct' : ''}`}
+                            disabled={Boolean(riddleOutcome)}
+                            onClick={() => handleAnswerRiddle(idx)}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {riddleOutcome && (
+                      <div
+                        className={`xocdia-result-banner ${riddleOutcome.correct ? 'win' : 'idle'}`}
+                      >
+                        <strong>
+                          {riddleOutcome.correct
+                            ? `Chính xác! +${riddleOutcome.reward} Xu Lì Xì SSC`
+                            : `Lì xì khích lệ +${riddleOutcome.reward} Xu SSC`}
+                        </strong>
+                        <p className="lixi-wish-line">{riddleOutcome.wish}</p>
+                      </div>
+                    )}
+
+                    <div className="fw-actions-row">
+                      <button type="button" className="caudoi-secondary-btn" onClick={onClose}>
+                        Quay lại phố cổ
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ceremonial-primary"
+                        onClick={handleNextRiddle}
+                      >
+                        <Gift size={15} />
+                        <span>Hái bao lì xì khác</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -851,11 +1292,7 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
                 </label>
 
                 <div className="lantern-actions-row">
-                  <button
-                    type="button"
-                    className="caudoi-secondary-btn"
-                    onClick={onClose}
-                  >
+                  <button type="button" className="caudoi-secondary-btn" onClick={onClose}>
                     Quay lại ngắm sông
                   </button>
                   <button
@@ -916,7 +1353,9 @@ export const TetActivitiesModal: React.FC<TetActivitiesModalProps> = ({
                 <div className="koi-footer-row">
                   <div className="koi-stat-pill">
                     <Fish size={15} />
-                    <span>Đã rải thức ăn: <strong>{koiFeedCount} lần</strong></span>
+                    <span>
+                      Đã rải thức ăn: <strong>{koiFeedCount} lần</strong>
+                    </span>
                   </div>
                   <button
                     type="button"
