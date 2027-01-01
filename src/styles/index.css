@@ -3906,36 +3906,72 @@ select:focus-visible {
 }
 
 /* ----------------------------------------------------------------------------
-   Painterly Fine-Art Backdrops Integration (WelcomeGate, OpeningIntro, Exhibition)
+   Anime Twilight & Cel-Framed Visual Polish (blixvip/html-anime + unslop)
    ---------------------------------------------------------------------------- */
+:root {
+  --bg-night: #111330;
+  --bg-lacquer: #1b1636;
+  --surface-glass: rgba(20, 17, 42, 0.78);
+  --surface-elevated: rgba(25, 20, 48, 0.94);
+  --border-gold: rgba(255, 214, 128, 0.34);
+  --border-gold-strong: rgba(255, 224, 146, 0.68);
+  --anime-ink: #120d24;
+}
+
 .app-root.app-unlocked .stage-poetic-caption {
   animation: unlockFadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  background: linear-gradient(145deg, rgba(22, 17, 46, 0.76) 0%, rgba(36, 22, 58, 0.72) 100%);
+  border: 1.5px solid rgba(255, 218, 138, 0.42);
+  box-shadow:
+    3px 4px 0 rgba(14, 10, 30, 0.72),
+    0 12px 28px rgba(10, 8, 28, 0.45);
+}
+
+.top-floating-hud .brand-mark,
+.top-floating-hud .scene-switcher,
+.top-floating-hud .user-signed-pill,
+.bottom-floating-dock .hud-circle-btn,
+.bottom-floating-dock .zoom-pill-group {
+  border-color: rgba(255, 218, 138, 0.32);
+  box-shadow:
+    0 2px 0 rgba(14, 10, 30, 0.78),
+    0 10px 24px rgba(10, 8, 28, 0.38);
+}
+
+.bottom-floating-dock .btn-ceremonial-primary.dock-cta {
+  border: 1.5px solid rgba(255, 234, 176, 0.72);
+  box-shadow:
+    0 3px 0 #160e28,
+    0 10px 26px rgba(235, 76, 66, 0.36);
 }
 
 .welcome-gate-backdrop {
   background:
     linear-gradient(
-      115deg,
-      rgba(9, 11, 20, 0.82) 0%,
-      rgba(12, 11, 18, 0.62) 48%,
-      rgba(10, 12, 20, 0.74) 100%
+      118deg,
+      rgba(14, 16, 44, 0.74) 0%,
+      rgba(26, 20, 56, 0.48) 50%,
+      rgba(20, 16, 48, 0.68) 100%
     ),
     url('/art/welcome-hero.jpg') center center / cover no-repeat;
 }
 
 .welcome-panel {
-  background: linear-gradient(155deg, rgba(18, 13, 18, 0.8) 0%, rgba(12, 10, 16, 0.88) 100%);
-  border: 1px solid rgba(242, 201, 119, 0.28);
+  background: linear-gradient(155deg, rgba(22, 18, 46, 0.82) 0%, rgba(16, 13, 36, 0.9) 100%);
+  border: 1.5px solid rgba(255, 216, 134, 0.42);
+  box-shadow:
+    0 4px 0 rgba(14, 10, 30, 0.85),
+    0 24px 56px rgba(8, 6, 24, 0.6);
   backdrop-filter: blur(14px);
 }
 
 .welcome-doorway {
-  background: linear-gradient(180deg, rgba(164, 36, 30, 0.14) 0%, rgba(14, 10, 15, 0.44) 100%);
+  background: linear-gradient(180deg, rgba(214, 72, 114, 0.14) 0%, rgba(20, 15, 40, 0.48) 100%);
 }
 
 .opening-intro {
   background:
-    radial-gradient(ellipse at 50% 45%, rgba(14, 13, 22, 0.54) 0%, rgba(8, 10, 18, 0.84) 72%, rgba(6, 8, 15, 0.94) 100%),
+    radial-gradient(ellipse at 50% 45%, rgba(22, 18, 50, 0.42) 0%, rgba(14, 13, 38, 0.76) 72%, rgba(10, 10, 28, 0.9) 100%),
     url('/art/welcome-hero.jpg') center center / cover no-repeat;
 }
 
@@ -3943,10 +3979,13 @@ select:focus-visible {
   position: relative;
   overflow: hidden;
   border-radius: 22px;
-  border: 1px solid rgba(242, 224, 192, 0.14);
+  border: 1.5px solid rgba(255, 218, 138, 0.34);
+  box-shadow:
+    0 4px 0 rgba(14, 10, 30, 0.72),
+    0 18px 42px rgba(8, 6, 24, 0.48);
   background:
-    linear-gradient(180deg, rgba(11, 13, 22, 0.72) 0%, rgba(14, 11, 16, 0.9) 100%),
-    url('/art/cay-neu-backdrop.jpg') center 65% / cover no-repeat;
+    linear-gradient(180deg, rgba(18, 17, 46, 0.56) 0%, rgba(18, 15, 38, 0.86) 100%),
+    url('/art/cay-neu-backdrop.jpg') center 58% / cover no-repeat;
 }
 
 /* Keep mobile bottom dock clean and spacious now that 3D OrbitControls handles 2-finger pinch zoom natively */

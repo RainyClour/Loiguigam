@@ -25,7 +25,6 @@ import {
   Sparkles,
   Music,
   Flame,
-  Flower2,
   Plus,
   LogOut,
   Shield,
@@ -593,9 +592,6 @@ export const App: React.FC = () => {
               highlightedWishId={highlightedWishId}
               autoOrbit={autoOrbit}
               onSelectWish={(w) => setSelectedWishId(w.id)}
-              onIncenseLit={() =>
-                showToast('Đã thắp một nén hương trầm cầu bình an đầu năm cùng SSC')
-              }
               onZoomChange={(z) => setZoomLevel(z)}
               onUserOrbitStart={() => setAutoOrbit(false)}
             />
@@ -856,19 +852,6 @@ export const App: React.FC = () => {
                     >
                       <Rotate3d size={16} strokeWidth={1.6} />
                     </button>
-
-                    {scene === 'cay-neu' && (
-                      <button
-                        type="button"
-                        id="btn-light-incense"
-                        className="hud-circle-btn"
-                        onClick={() => canvasRef.current?.lightIncense()}
-                        title="Thắp hương trầm cầu bình an đầu năm"
-                        aria-label="Thắp hương cầu an"
-                      >
-                        <Flower2 size={16} strokeWidth={1.6} />
-                      </button>
-                    )}
 
                     <button
                       type="button"

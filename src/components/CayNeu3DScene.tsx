@@ -5,7 +5,12 @@ import { animate } from 'animejs';
 import { type FireworksIntensity, type SceneMode, type Wish } from '../types';
 import { soundscape } from '../audio';
 import {
+  createAnimeBlossomClusterTexture,
+  createAnimeCloudTexture,
+  createAnimeSparkleTexture,
   createBambooTextures,
+  createCelGradientMap,
+  createCeramicPotTexture,
   createMoonTexture,
   createPennantTexture,
   createPetalTexture,
@@ -22,7 +27,6 @@ export interface CayNeu3DSceneHandle {
   resetView: () => void;
   launchFireworkBurst: (count?: number) => void;
   focusWish: (wishId: string) => void;
-  lightIncense: () => void;
 }
 
 interface CayNeu3DSceneProps {
@@ -32,7 +36,6 @@ interface CayNeu3DSceneProps {
   highlightedWishId: string | null;
   autoOrbit: boolean;
   onSelectWish: (wish: Wish) => void;
-  onIncenseLit?: () => void;
   onZoomChange?: (zoom: number) => void;
   onUserOrbitStart?: () => void;
 }
@@ -70,13 +73,15 @@ interface FireworkBurst3D {
   drag: number;
 }
 
-interface SmokePuff {
-  sprite: THREE.Sprite;
+interface ShootingStar3D {
+  line: THREE.Line;
+  head: THREE.Sprite;
+  origin: THREE.Vector3;
+  dir: THREE.Vector3;
+  speed: number;
+  length: number;
   age: number;
   maxAge: number;
-  vx: number;
-  vy: number;
-  vz: number;
 }
 
 function hashString(input: string): number {
@@ -92,190 +97,389 @@ const DEFAULT_CAM_DISTANCE = 15.2;
 const MIN_CAM_DISTANCE = 4.6;
 const MAX_CAM_DISTANCE = 25;
 
+// Anime closed color script firework highlights (cel-bright festive hues)
 const FIREWORK_COLORS = [
-  0xffd678,
-  0xff7b66,
-  0xffa3be,
-  0x7ee8b7,
-  0xffc14d,
-  0xffe9a8,
+  0xffe27a,
+  0xff758f,
+  0xffa3c8,
+  0x7ef2c2,
+  0xffb84d,
+  0xfff2b8,
 ];
 
-/** Create a stylized 3D potted Vietnamese Tet blossom tree (Hoa Mai, Hoa Đào, or Quất) */
-function buildTetPottedTree(
-  kind: 'mai' | 'dao' | 'quat',
-  blossomColor: number,
-  potColor: number,
-): THREE.Group {
-  const group = new THREE.Group();
-
-  // Ceramic/terracotta pot
-  const potGeo = new THREE.CylinderGeometry(0.62, 0.42, 0.72, 16);
-  const potMat = new THREE.MeshStandardMaterial({
-    color: potColor,
-    roughness: 0.65,
-    metalness: 0.08,
-  });
-  const pot = new THREE.Mesh(potGeo, potMat);
-  pot.position.y = 0.36;
-  pot.castShadow = true;
-  pot.receiveShadow = true;
-  group.add(pot);
-
-  // Decorative gold rim on pot
-  const rimGeo = new THREE.TorusGeometry(0.62, 0.045, 8, 20);
-  const rimMat = new THREE.MeshStandardMaterial({
-    color: 0xd4a54f,
-    roughness: 0.4,
-    metalness: 0.45,
-  });
-  const rim = new THREE.Mesh(rimGeo, rimMat);
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.72;
-  group.add(rim);
-
-  // Soil mound
-  const soil = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.56, 0.56, 0.06, 14),
-    new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.95 }),
-  );
-  soil.position.y = 0.7;
-  group.add(soil);
-
-  // Wood material
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0x3b261b,
-    roughness: 0.88,
-  });
-
-  if (kind === 'quat') {
-    // Lush kumquat canopy + bright tangerine fruits
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.7, 8), woodMat);
-    trunk.position.y = 1.0;
-    group.add(trunk);
-
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x24592c,
-      roughness: 0.72,
-    });
-    const fruitMat = new THREE.MeshStandardMaterial({
-      color: 0xff8c1a,
-      emissive: 0x5c2200,
-      emissiveIntensity: 0.45,
-      roughness: 0.35,
-    });
-
-    const tiers = [
-      { y: 1.35, r: 0.68 },
-      { y: 1.85, r: 0.52 },
-      { y: 2.28, r: 0.32 },
-    ];
-    tiers.forEach((tier, tIdx) => {
-      const cone = new THREE.Mesh(new THREE.DodecahedronGeometry(tier.r, 1), leafMat);
-      cone.position.y = tier.y;
-      cone.scale.y = 0.86;
-      cone.castShadow = true;
-      group.add(cone);
-
-      const fruitCount = 10 - tIdx * 2;
-      for (let i = 0; i < fruitCount; i += 1) {
-        const a = (i / fruitCount) * Math.PI * 2 + tIdx * 0.6;
-        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), fruitMat);
-        fruit.position.set(
-          Math.cos(a) * tier.r * 0.92,
-          tier.y + (Math.sin(i * 2.1) * 0.18),
-          Math.sin(a) * tier.r * 0.92,
-        );
-        group.add(fruit);
-      }
-    });
-  } else {
-    // Gnarled artistic Mai / Đào branches + luminous blossom clusters
-    const curveMain = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.7, 0),
-      new THREE.Vector3(0.18, 1.35, 0.1),
-      new THREE.Vector3(-0.1, 2.05, -0.08),
-      new THREE.Vector3(0.14, 2.7, 0.12),
-    ]);
-    const mainTrunk = new THREE.Mesh(new THREE.TubeGeometry(curveMain, 14, 0.085, 7, false), woodMat);
-    mainTrunk.castShadow = true;
-    group.add(mainTrunk);
-
-    const blossomMat = new THREE.MeshStandardMaterial({
-      color: blossomColor,
-      emissive: blossomColor,
-      emissiveIntensity: 0.42,
-      roughness: 0.5,
-    });
-
-    const branchOffsets = [
-      [0.12, 1.55, 0.08, 0.85, 2.0, 0.45],
-      [-0.04, 1.85, -0.05, -0.9, 2.35, 0.3],
-      [0.05, 2.1, 0.02, 0.35, 2.7, -0.78],
-      [-0.06, 2.35, 0.06, -0.45, 2.95, -0.52],
-      [0.1, 2.55, 0.1, 0.65, 3.05, 0.18],
-    ];
-
-    branchOffsets.forEach(([x0, y0, z0, x1, y1, z1], idx) => {
-      const bCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(x0, y0, z0),
-        new THREE.Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.18, (z0 + z1) * 0.5),
-        new THREE.Vector3(x1, y1, z1),
-      ]);
-      const branch = new THREE.Mesh(new THREE.TubeGeometry(bCurve, 8, 0.04, 6, false), woodMat);
-      group.add(branch);
-
-      // Clusters of blossoms along each branch
-      for (let k = 0; k < 7; k += 1) {
-        const u = 0.38 + (k / 6) * 0.62;
-        const pt = bCurve.getPoint(u);
-        const cluster = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.14 + (k % 3) * 0.035, 0),
-          blossomMat,
-        );
-        cluster.position.set(
-          pt.x + Math.sin(k * 2.4 + idx) * 0.16,
-          pt.y + Math.cos(k * 1.7 + idx) * 0.12,
-          pt.z + Math.cos(k * 2.9 + idx) * 0.16,
-        );
-        group.add(cluster);
-      }
-    });
-  }
-
-  return group;
+/** Attach a crisp anime inverted-hull ink outline to any mesh ("flat paint plus a line") */
+function addInkOutline(
+  mesh: THREE.Mesh,
+  inkMat: THREE.Material,
+  scaleX = 1.045,
+  scaleY = scaleX,
+  scaleZ = scaleX,
+): THREE.Mesh {
+  const outline = new THREE.Mesh(mesh.geometry, inkMat);
+  outline.scale.set(scaleX, scaleY, scaleZ);
+  outline.renderOrder = -1;
+  mesh.add(outline);
+  return outline;
 }
 
-/** Build a traditional hanging Hội An silk lantern with golden caps & tassel */
+/** Build an organically tapering curved 3D branch/trunk geometry for sculptural anime trees */
+function createTaperedBranchGeometry(
+  curve: THREE.CatmullRomCurve3,
+  rStart: number,
+  rEnd: number,
+  tubularSegs = 14,
+  radialSegs = 8,
+): THREE.BufferGeometry {
+  const frames = curve.computeFrenetFrames(tubularSegs, false);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const pt = new THREE.Vector3();
+
+  for (let i = 0; i <= tubularSegs; i += 1) {
+    const t = i / tubularSegs;
+    // Slight organic root flare near the base
+    const flare = i === 0 ? 1.18 : 1.0;
+    const radius = (rStart + (rEnd - rStart) * Math.pow(t, 0.85)) * flare;
+    curve.getPointAt(t, pt);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+
+    for (let j = 0; j <= radialSegs; j += 1) {
+      const v = (j / radialSegs) * Math.PI * 2;
+      const cosV = -Math.cos(v);
+      const sinV = Math.sin(v);
+      const nx = cosV * N.x + sinV * B.x;
+      const ny = cosV * N.y + sinV * B.y;
+      const nz = cosV * N.z + sinV * B.z;
+
+      positions.push(pt.x + radius * nx, pt.y + radius * ny, pt.z + radius * nz);
+      uvs.push(t, j / radialSegs);
+    }
+  }
+
+  const ringStride = radialSegs + 1;
+  for (let i = 0; i < tubularSegs; i += 1) {
+    for (let j = 0; j < radialSegs; j += 1) {
+      const a = i * ringStride + j;
+      const b = (i + 1) * ringStride + j;
+      const c = (i + 1) * ringStride + (j + 1);
+      const d = i * ringStride + (j + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sculptural Makoto Shinkai / Studio Ghibli anime-style Hoa Mai & Hoa Đào tree:
+ * - Sculpted LatheGeometry Vietnamese ceramic planter (men lam / sơn mài) + ink outline
+ * - Tapered gnarled S-curved trunk + sweeping primary boughs + fine curved twigs
+ * - Lush layered hand-painted 5-petal anime blossom cluster cards in 3 cel-lit depth tones
+ */
+function buildAnimeBlossomTree(
+  kind: 'mai' | 'dao',
+  celGradientMap: THREE.DataTexture,
+  inkMat: THREE.Material,
+  potTex: THREE.Texture,
+  blossomTex: THREE.Texture,
+  glowTex: THREE.Texture,
+  variantSeed = 1,
+): { group: THREE.Group; canopyGroup: THREE.Group } {
+  const group = new THREE.Group();
+  const canopyGroup = new THREE.Group();
+  group.add(canopyGroup);
+
+  let seed = (kind === 'mai' ? 733 : 919) * variantSeed;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // 1. Sculpted Classical Vietnamese Ceramic Planter (LatheGeometry)
+  const potProfile = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.46, 0.0),
+    new THREE.Vector2(0.5, 0.1),
+    new THREE.Vector2(0.68, 0.42),
+    new THREE.Vector2(0.72, 0.66),
+    new THREE.Vector2(0.64, 0.78),
+    new THREE.Vector2(0.74, 0.86),
+    new THREE.Vector2(0.67, 0.89),
+    new THREE.Vector2(0.58, 0.82),
+  ];
+  const potGeo = new THREE.LatheGeometry(potProfile, 22);
+  const potMat = new THREE.MeshToonMaterial({
+    map: potTex,
+    gradientMap: celGradientMap,
+  });
+  const pot = new THREE.Mesh(potGeo, potMat);
+  pot.castShadow = true;
+  pot.receiveShadow = true;
+  addInkOutline(pot, inkMat, 1.04, 1.02, 1.04);
+  group.add(pot);
+
+  // Decorative gold lip ring
+  const goldTrimMat = new THREE.MeshToonMaterial({
+    color: 0xf7cf6d,
+    gradientMap: celGradientMap,
+  });
+  const potLip = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.032, 8, 24), goldTrimMat);
+  potLip.rotation.x = Math.PI / 2;
+  potLip.position.y = 0.86;
+  addInkOutline(potLip, inkMat, 1.05);
+  group.add(potLip);
+
+  // Mossy dark soil mound
+  const soil = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.62, 0.1, 18),
+    new THREE.MeshToonMaterial({ color: 0x2d2433, gradientMap: celGradientMap }),
+  );
+  soil.position.y = 0.79;
+  group.add(soil);
+
+  // Small cel-shaded moss cushions at base of trunk
+  const mossMat = new THREE.MeshToonMaterial({
+    color: 0x458f57,
+    gradientMap: celGradientMap,
+  });
+  for (let m = 0; m < 4; m += 1) {
+    const a = (m / 4) * Math.PI * 2 + 0.5;
+    const moss = new THREE.Mesh(new THREE.SphereGeometry(0.18 + (m % 2) * 0.05, 8, 6), mossMat);
+    moss.scale.set(1.25, 0.42, 1.15);
+    moss.position.set(Math.cos(a) * 0.3, 0.83, Math.sin(a) * 0.3);
+    group.add(moss);
+  }
+
+  // 2. Sculpted Tapered Gnarled Bark Trunk + Primary & Secondary Branches
+  const barkMat = new THREE.MeshToonMaterial({
+    color: kind === 'dao' ? 0x4c2d3b : 0x52342c,
+    gradientMap: celGradientMap,
+  });
+
+  const leanSign = kind === 'dao' ? 1 : -1;
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.8, 0),
+    new THREE.Vector3(leanSign * 0.24, 1.48, 0.1),
+    new THREE.Vector3(-leanSign * 0.08, 2.22, -0.06),
+    new THREE.Vector3(leanSign * 0.18, 2.95, 0.08),
+    new THREE.Vector3(leanSign * 0.06, 3.55, -0.02),
+  ]);
+  const trunkMesh = new THREE.Mesh(createTaperedBranchGeometry(trunkCurve, 0.17, 0.062, 18, 9), barkMat);
+  trunkMesh.castShadow = true;
+  addInkOutline(trunkMesh, inkMat, 1.07, 1.01, 1.07);
+  group.add(trunkMesh);
+
+  // 3 cel-lit anime depth tones for overlapping blossom cluster cards
+  const blossomShadowMat = new THREE.MeshBasicMaterial({
+    map: blossomTex,
+    color: kind === 'mai' ? 0xe0aa4c : 0xd18ec2,
+    alphaTest: 0.32,
+    side: THREE.DoubleSide,
+  });
+  const blossomMidMat = new THREE.MeshBasicMaterial({
+    map: blossomTex,
+    color: kind === 'mai' ? 0xffeb9c : 0xffd9ea,
+    alphaTest: 0.32,
+    side: THREE.DoubleSide,
+  });
+  const blossomBrightMat = new THREE.MeshBasicMaterial({
+    map: blossomTex,
+    color: 0xffffff,
+    alphaTest: 0.32,
+    side: THREE.DoubleSide,
+  });
+
+  const cardGeo = new THREE.PlaneGeometry(1, 1);
+
+  /** Places a crossed 2-plane 3D bouquet of painted 5-petal anime blossoms */
+  const addBlossomBouquet = (
+    pos: THREE.Vector3,
+    size: number,
+    tier: 'shadow' | 'mid' | 'bright',
+  ) => {
+    const mat =
+      tier === 'shadow' ? blossomShadowMat : tier === 'mid' ? blossomMidMat : blossomBrightMat;
+    const holder = new THREE.Group();
+    holder.position.copy(pos);
+    holder.rotation.set(
+      (rand() - 0.5) * 0.55,
+      rand() * Math.PI * 2,
+      (rand() - 0.5) * 0.45,
+    );
+
+    const p1 = new THREE.Mesh(cardGeo, mat);
+    p1.scale.set(size, size, 1);
+    holder.add(p1);
+
+    const p2 = new THREE.Mesh(cardGeo, mat);
+    p2.scale.set(size * 0.94, size * 0.94, 1);
+    p2.rotation.y = Math.PI * 0.52;
+    p2.rotation.x = (rand() - 0.5) * 0.35;
+    holder.add(p2);
+
+    canopyGroup.add(holder);
+  };
+
+  // 6 sweeping artistic primary boughs radiating gracefully in 360°
+  const boughSpecs = [
+    { u: 0.34, dir: new THREE.Vector3(leanSign * 1.35, 0.72, 0.55), r0: 0.09, r1: 0.025 },
+    { u: 0.46, dir: new THREE.Vector3(-leanSign * 1.25, 0.78, 0.65), r0: 0.085, r1: 0.024 },
+    { u: 0.56, dir: new THREE.Vector3(leanSign * 0.55, 0.85, -1.25), r0: 0.08, r1: 0.024 },
+    { u: 0.68, dir: new THREE.Vector3(-leanSign * 1.05, 0.88, -0.82), r0: 0.075, r1: 0.022 },
+    { u: 0.78, dir: new THREE.Vector3(leanSign * 1.08, 0.76, -0.25), r0: 0.068, r1: 0.02 },
+    { u: 0.92, dir: new THREE.Vector3(-leanSign * 0.35, 0.78, 0.75), r0: 0.055, r1: 0.018 },
+  ];
+
+  boughSpecs.forEach((spec, bIdx) => {
+    const p0 = trunkCurve.getPointAt(spec.u);
+    const pMid = p0
+      .clone()
+      .addScaledVector(spec.dir, 0.54)
+      .add(new THREE.Vector3(0, 0.22, 0));
+    const pEnd = p0.clone().add(spec.dir);
+    const bCurve = new THREE.CatmullRomCurve3([p0, pMid, pEnd]);
+
+    const bMesh = new THREE.Mesh(
+      createTaperedBranchGeometry(bCurve, spec.r0, spec.r1, 10, 7),
+      barkMat,
+    );
+    bMesh.castShadow = true;
+    addInkOutline(bMesh, inkMat, 1.09, 1.01, 1.09);
+    group.add(bMesh);
+
+    // Fork 2 graceful secondary twigs per bough
+    for (let tw = 0; tw < 2; tw += 1) {
+      const startPt = bCurve.getPointAt(0.48 + tw * 0.26);
+      const sideAngle = (tw === 0 ? 1 : -1) * (0.75 + rand() * 0.35);
+      const twigVec = spec.dir
+        .clone()
+        .multiplyScalar(0.5)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), sideAngle);
+      twigVec.y += 0.26;
+      const twigEnd = startPt.clone().add(twigVec);
+      const twigCurve = new THREE.CatmullRomCurve3([
+        startPt,
+        startPt.clone().lerp(twigEnd, 0.5).add(new THREE.Vector3(0, 0.14, 0)),
+        twigEnd,
+      ]);
+      const twigMesh = new THREE.Mesh(
+        createTaperedBranchGeometry(twigCurve, spec.r1 * 1.15, 0.012, 6, 5),
+        barkMat,
+      );
+      group.add(twigMesh);
+
+      // Blossom bouquets crowning each secondary twig
+      addBlossomBouquet(
+        twigCurve.getPointAt(0.65).add(new THREE.Vector3(0, -0.05, 0)),
+        0.72 + rand() * 0.2,
+        'shadow',
+      );
+      addBlossomBouquet(
+        twigEnd.clone().add(new THREE.Vector3(0, 0.08, 0)),
+        0.86 + rand() * 0.22,
+        tw === 0 ? 'mid' : 'bright',
+      );
+    }
+
+    // Lush 3-tier blossom bouquets along outer half of each main bough
+    const pts = [0.46, 0.72, 0.96];
+    pts.forEach((bu, pIdx) => {
+      const bp = bCurve.getPointAt(bu);
+      // Shadow underside cluster
+      addBlossomBouquet(
+        bp.clone().add(new THREE.Vector3((rand() - 0.5) * 0.18, -0.1, (rand() - 0.5) * 0.18)),
+        0.76 + rand() * 0.22,
+        'shadow',
+      );
+      // Mid vibrant cluster
+      addBlossomBouquet(
+        bp.clone().add(new THREE.Vector3((rand() - 0.5) * 0.24, 0.08, (rand() - 0.5) * 0.24)),
+        0.92 + rand() * 0.24,
+        'mid',
+      );
+      // Top moonlit/rim-lit anime highlight cluster
+      if (pIdx >= 1 || bIdx >= 3) {
+        addBlossomBouquet(
+          bp.clone().add(new THREE.Vector3((rand() - 0.5) * 0.18, 0.24, (rand() - 0.5) * 0.18)),
+          0.84 + rand() * 0.22,
+          'bright',
+        );
+      }
+    });
+  });
+
+  // Crowning apex blossom cloud on top of the main trunk
+  const crownTop = trunkCurve.getPointAt(1.0);
+  addBlossomBouquet(crownTop.clone().add(new THREE.Vector3(0, -0.04, 0)), 1.05, 'mid');
+  addBlossomBouquet(crownTop.clone().add(new THREE.Vector3(0.24, 0.18, 0.16)), 0.96, 'bright');
+  addBlossomBouquet(crownTop.clone().add(new THREE.Vector3(-0.24, 0.22, -0.12)), 0.92, 'bright');
+
+  // Soft anime twilight backlight aura glowing gently through the blossom crown
+  const glowColor = kind === 'mai' ? 0xffd566 : 0xff94c2;
+  const canopyGlowPositions = [
+    new THREE.Vector3(0, 2.85, 0),
+    new THREE.Vector3(0.65, 2.55, 0.35),
+    new THREE.Vector3(-0.65, 2.65, -0.25),
+  ];
+  canopyGlowPositions.forEach((gp, idx) => {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: glowColor,
+        transparent: true,
+        opacity: idx === 0 ? 0.38 : 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    sp.position.copy(gp);
+    const sc = idx === 0 ? 3.4 : 2.3;
+    sp.scale.set(sc, sc, 1);
+    canopyGroup.add(sp);
+  });
+
+  return { group, canopyGroup };
+}
+
+/** Build an anime cel-shaded Hội An silk lantern with crisp ink outline & warm halo */
 function buildHoiAnLantern(
   silkTex: THREE.Texture,
   glowTex: THREE.Texture,
+  celGradientMap: THREE.DataTexture,
+  inkMat: THREE.Material,
   scale = 1,
 ): THREE.Group {
   const g = new THREE.Group();
 
   const body = new THREE.Mesh(
     new THREE.SphereGeometry(0.48 * scale, 18, 14),
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshToonMaterial({
       map: silkTex,
       emissiveMap: silkTex,
-      emissive: new THREE.Color(0xff9b38),
-      emissiveIntensity: 0.92,
-      roughness: 0.45,
+      emissive: new THREE.Color(0xffa042),
+      emissiveIntensity: 0.95,
+      gradientMap: celGradientMap,
     }),
   );
   body.scale.set(1, 1.15, 1);
+  addInkOutline(body, inkMat, 1.055, 1.045, 1.055);
   g.add(body);
 
-  const capMat = new THREE.MeshStandardMaterial({
-    color: 0x2a140f,
-    roughness: 0.5,
-    metalness: 0.25,
+  const capMat = new THREE.MeshToonMaterial({
+    color: 0x241224,
+    gradientMap: celGradientMap,
   });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xeec169,
-    roughness: 0.35,
-    metalness: 0.65,
+  const goldMat = new THREE.MeshToonMaterial({
+    color: 0xf7cf6d,
+    gradientMap: celGradientMap,
   });
 
   const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.24 * scale, 0.12 * scale, 12), capMat);
@@ -294,23 +498,24 @@ function buildHoiAnLantern(
   // Flowing crimson silk tassel
   const tassel = new THREE.Mesh(
     new THREE.ConeGeometry(0.08 * scale, 0.52 * scale, 8),
-    new THREE.MeshStandardMaterial({ color: 0xc92a22, roughness: 0.7 }),
+    new THREE.MeshToonMaterial({ color: 0xe03235, gradientMap: celGradientMap }),
   );
   tassel.position.y = -0.88 * scale;
+  addInkOutline(tassel, inkMat, 1.12, 1.03, 1.12);
   g.add(tassel);
 
-  // Soft additive warm halo sprite
+  // Luminous anime practical light halo sprite
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,
-      color: 0xffba5c,
+      color: 0xffc66b,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
   );
-  halo.scale.set(2.8 * scale, 2.8 * scale, 1);
+  halo.scale.set(3.0 * scale, 3.0 * scale, 1);
   g.add(halo);
 
   return g;
@@ -325,7 +530,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       highlightedWishId,
       autoOrbit,
       onSelectWish,
-      onIncenseLit,
       onZoomChange,
       onUserOrbitStart,
     },
@@ -339,7 +543,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
     const highlightedRef = useRef(highlightedWishId);
     const autoOrbitRef = useRef(autoOrbit);
     const onSelectWishRef = useRef(onSelectWish);
-    const onIncenseLitRef = useRef(onIncenseLit);
     const onZoomChangeRef = useRef(onZoomChange);
     const onUserOrbitStartRef = useRef(onUserOrbitStart);
 
@@ -349,7 +552,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
     highlightedRef.current = highlightedWishId;
     autoOrbitRef.current = autoOrbit;
     onSelectWishRef.current = onSelectWish;
-    onIncenseLitRef.current = onIncenseLit;
     onZoomChangeRef.current = onZoomChange;
     onUserOrbitStartRef.current = onUserOrbitStart;
 
@@ -359,7 +561,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       resetCamera: () => void;
       launchBurst: (count: number) => void;
       focusWish: (wishId: string) => void;
-      lightIncense: () => void;
       rebuildWishes: () => void;
       syncSceneVisibility: () => void;
       syncAutoOrbit: () => void;
@@ -371,7 +572,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       resetView: () => actionsRef.current?.resetCamera(),
       launchFireworkBurst: (count = 3) => actionsRef.current?.launchBurst(count),
       focusWish: (wishId: string) => actionsRef.current?.focusWish(wishId),
-      lightIncense: () => actionsRef.current?.lightIncense(),
     }));
 
     // Rebuild 3D wish slips / sky lanterns cleanly whenever wishes or scene change
@@ -391,7 +591,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       let width = container.clientWidth || window.innerWidth;
       let height = container.clientHeight || window.innerHeight;
 
-      // 1. Renderer setup (ACES Filmic cinematic lighting, crisp DPR cap for 60fps mobile)
+      // 1. Renderer setup (vibrant anime color clarity, crisp DPR cap for 60fps mobile)
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         powerPreference: 'high-performance',
@@ -399,7 +599,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1.65 : 2));
       renderer.setSize(width, height);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.15;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.domElement.className = 'stage-canvas stage-canvas-3d';
@@ -407,14 +607,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
 
-      // 2. Scene, Fog & Camera
+      // 2. Scene, Twilight Anime Fog & Camera
       const threeScene = new THREE.Scene();
-      threeScene.background = new THREE.Color(0x080d1a);
-      threeScene.fog = new THREE.FogExp2(0x0a0f1f, 0.0155);
+      threeScene.background = new THREE.Color(0x141336);
+      threeScene.fog = new THREE.FogExp2(0x281e4a, 0.012);
 
-      const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 180);
+      const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 185);
       const isNarrowInit = width < 700;
-      const defaultPos = new THREE.Vector3(0, isNarrowInit ? 6.4 : 6.0, isNarrowInit ? 17.6 : DEFAULT_CAM_DISTANCE);
+      const defaultPos = new THREE.Vector3(
+        0,
+        isNarrowInit ? 6.4 : 6.0,
+        isNarrowInit ? 17.6 : DEFAULT_CAM_DISTANCE,
+      );
       const defaultTarget = new THREE.Vector3(0, 5.2, 0);
       camera.position.copy(defaultPos);
 
@@ -428,7 +632,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       controls.minDistance = MIN_CAM_DISTANCE;
       controls.maxDistance = MAX_CAM_DISTANCE;
       controls.minPolarAngle = 0.2;
-      controls.maxPolarAngle = Math.PI * 0.485; // Never clip underground
+      controls.maxPolarAngle = Math.PI * 0.485;
       controls.rotateSpeed = 0.72;
       controls.zoomSpeed = 0.95;
       controls.autoRotate = autoOrbitRef.current;
@@ -461,7 +665,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
       };
 
-      // 4. Shared Procedural PBR Textures
+      // 4. Shared Anime Cel Textures & Ink Outline Material
+      const celGradientMap = createCelGradientMap();
+      const animeInkMat = new THREE.MeshBasicMaterial({
+        color: 0x150e26,
+        side: THREE.BackSide,
+      });
       const stoneTex = createStoneCourtyardTextures();
       const bambooTex = createBambooTextures();
       const silkCrimsonTex = createSilkLanternTexture('crimson');
@@ -469,20 +678,21 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const pennantTex = createPennantTexture();
       const moonTex = createMoonTexture();
       const warmGlowTex = createSoftGlowTexture();
-      const smokeTex = createSoftGlowTexture(
-        'rgba(235, 224, 212, 0.42)',
-        'rgba(210, 198, 190, 0.16)',
-        'rgba(210, 198, 190, 0)',
-      );
+      const sparkleTex = createAnimeSparkleTexture();
+      const animeCloudTex = createAnimeCloudTexture();
+      const maiPotTex = createCeramicPotTexture('mai');
+      const daoPotTex = createCeramicPotTexture('dao');
+      const maiClusterTex = createAnimeBlossomClusterTexture('mai');
+      const daoClusterTex = createAnimeBlossomClusterTexture('dao');
       const maiPetalTex = createPetalTexture('mai');
       const daoPetalTex = createPetalTexture('dao');
 
-      // 5. Cinematic Night Lighting
-      const hemiLight = new THREE.HemisphereLight(0x5272ab, 0x3b2319, 0.92);
+      // 5. Makoto Shinkai Twilight Anime Lighting (cool starlight sky + warm golden practical bounce)
+      const hemiLight = new THREE.HemisphereLight(0x9fb8ff, 0x6b3a54, 1.15);
       threeScene.add(hemiLight);
 
-      const moonLight = new THREE.DirectionalLight(0xd9e4ff, 1.05);
-      moonLight.position.set(16, 26, -18);
+      const moonLight = new THREE.DirectionalLight(0xfff1d6, 1.25);
+      moonLight.position.set(18, 28, -16);
       moonLight.castShadow = true;
       moonLight.shadow.mapSize.set(1024, 1024);
       moonLight.shadow.camera.near = 4;
@@ -495,24 +705,30 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       moonLight.shadow.bias = -0.0008;
       threeScene.add(moonLight);
 
-      // Warm ambient bounce from courtyard center
-      const courtyardWarmLight = new THREE.PointLight(0xff9c42, 4.2, 24, 1.5);
-      courtyardWarmLight.position.set(0, 3.2, 0);
+      // Soft pink-violet anime rim light from the opposite horizon
+      const twilightRimLight = new THREE.DirectionalLight(0xff8ec4, 0.55);
+      twilightRimLight.position.set(-16, 10, 18);
+      threeScene.add(twilightRimLight);
+
+      // Warm ambient bounce from courtyard lanterns
+      const courtyardWarmLight = new THREE.PointLight(0xffab4c, 4.8, 26, 1.45);
+      courtyardWarmLight.position.set(0, 3.6, 0);
       threeScene.add(courtyardWarmLight);
 
       // Dynamic firework flash light
-      const fireworkFlashLight = new THREE.PointLight(0xffd275, 0, 48, 1.2);
+      const fireworkFlashLight = new THREE.PointLight(0xffe07a, 0, 52, 1.2);
       fireworkFlashLight.position.set(0, 16, 0);
       threeScene.add(fireworkFlashLight);
 
-      // 6. 360° Nocturnal Sky Dome + Stars + Full Moon + Misty Mountain Ring
+      // 6. 360° Makoto Shinkai Anime Twilight Sky Dome + Painted Clouds + 4-Point Stars + Giant Moon
       const skyMat = new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
         uniforms: {
-          topColor: { value: new THREE.Color(0x060b18) },
-          midColor: { value: new THREE.Color(0x111d38) },
-          horizonColor: { value: new THREE.Color(0x281721) },
+          zenithColor: { value: new THREE.Color(0x0c143c) },
+          midUpperColor: { value: new THREE.Color(0x2a2361) },
+          midLowerColor: { value: new THREE.Color(0x73376e) },
+          horizonColor: { value: new THREE.Color(0xf09370) },
         },
         vertexShader: `
           varying vec3 vWorldPos;
@@ -523,28 +739,55 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         `,
         fragmentShader: `
-          uniform vec3 topColor;
-          uniform vec3 midColor;
+          uniform vec3 zenithColor;
+          uniform vec3 midUpperColor;
+          uniform vec3 midLowerColor;
           uniform vec3 horizonColor;
           varying vec3 vWorldPos;
           void main() {
             float h = normalize(vWorldPos).y;
-            vec3 col = mix(horizonColor, midColor, smoothstep(-0.04, 0.28, h));
-            col = mix(col, topColor, smoothstep(0.26, 0.85, h));
+            vec3 col = mix(horizonColor, midLowerColor, smoothstep(-0.02, 0.16, h));
+            col = mix(col, midUpperColor, smoothstep(0.14, 0.42, h));
+            col = mix(col, zenithColor, smoothstep(0.40, 0.88, h));
             gl_FragColor = vec4(col, 1.0);
           }
         `,
       });
-      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(85, 32, 24), skyMat);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(88, 32, 24), skyMat);
       threeScene.add(skyDome);
 
-      // 520 3D twinkling night stars distributed over upper hemisphere
+      // 360° Ring of Luminous Painted Anime Cumulus Clouds (drifting slowly along twilight horizon)
+      const cloudGroup = new THREE.Group();
+      const cloudSprites: { sprite: THREE.Sprite; angle: number; dist: number; y: number; speed: number }[] = [];
+      for (let i = 0; i < 16; i += 1) {
+        const angle = (i / 16) * Math.PI * 2 + (i % 2) * 0.12;
+        const dist = 54 + (i % 3) * 8;
+        const y = 7.5 + (i % 4) * 3.8;
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: animeCloudTex,
+            color: i % 2 === 0 ? 0xffffff : 0xffe4f0,
+            transparent: true,
+            opacity: 0.86,
+            depthWrite: false,
+            fog: false,
+          }),
+        );
+        const w = 26 + (i % 3) * 7;
+        sp.scale.set(w, w * 0.5, 1);
+        sp.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
+        cloudGroup.add(sp);
+        cloudSprites.push({ sprite: sp, angle, dist, y, speed: 0.004 + (i % 3) * 0.0015 });
+      }
+      threeScene.add(cloudGroup);
+
+      // 520 3D twinkling 4-point anime stars distributed over upper hemisphere
       const starCount = 520;
       const starPos = new Float32Array(starCount * 3);
       for (let i = 0; i < starCount; i += 1) {
         const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(0.12 + Math.random() * 0.88);
-        const r = 68 + Math.random() * 8;
+        const phi = Math.acos(0.16 + Math.random() * 0.84);
+        const r = 70 + Math.random() * 8;
         starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         starPos[i * 3 + 1] = r * Math.cos(phi);
         starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -552,104 +795,202 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
       const starMat = new THREE.PointsMaterial({
-        map: warmGlowTex,
-        color: 0xfff0cc,
-        size: 1.05,
+        map: sparkleTex,
+        color: 0xfff6d6,
+        size: 1.55,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.94,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
       });
       const starField = new THREE.Points(starGeo, starMat);
       threeScene.add(starField);
 
-      // Luminous Full Moon with soft volumetric halo
+      // Giant Luminous Anime Full Moon with crisp cel ring + dreamy outer halo
       const moonGroup = new THREE.Group();
-      moonGroup.position.set(24, 30, -34);
+      moonGroup.position.set(22, 29, -35);
       const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(3.4, 24, 24),
-        new THREE.MeshBasicMaterial({ map: moonTex }),
+        new THREE.SphereGeometry(4.1, 24, 24),
+        new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
       );
       moonGroup.add(moonMesh);
+
       const moonHalo = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: warmGlowTex,
-          color: 0xffe4aa,
+          color: 0xffe8b0,
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.56,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
+          fog: false,
         }),
       );
-      moonHalo.scale.set(22, 22, 1);
+      moonHalo.scale.set(26, 26, 1);
       moonGroup.add(moonHalo);
       threeScene.add(moonGroup);
 
-      // 360° Distant Misty Mountain Ridge Ring
+      // 360° Far Anime Silhouette Mountain Ridges + Warm Practical Village Windows (html-anime-cel)
       const mountainGroup = new THREE.Group();
-      const mountainMat = new THREE.MeshBasicMaterial({
-        color: 0x111726,
+      const farMountainMat = new THREE.MeshBasicMaterial({
+        color: 0x241d46,
+        fog: true,
+      });
+      const nearRidgeMat = new THREE.MeshBasicMaterial({
+        color: 0x1a1536,
         fog: true,
       });
       for (let i = 0; i < 24; i += 1) {
         const angle = (i / 24) * Math.PI * 2;
-        const dist = 46 + (i % 3) * 5;
-        const mHeight = 7 + ((i * 7) % 10);
-        const mRad = 9 + (i % 4) * 2.5;
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(mRad, mHeight, 7), mountainMat);
+        const dist = 48 + (i % 3) * 5;
+        const mHeight = 7.5 + ((i * 7) % 10);
+        const mRad = 10 + (i % 4) * 2.6;
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(mRad, mHeight, 7),
+          i % 2 === 0 ? farMountainMat : nearRidgeMat,
+        );
         cone.position.set(Math.cos(angle) * dist, mHeight * 0.42 - 1.2, Math.sin(angle) * dist);
         cone.rotation.y = angle;
         mountainGroup.add(cone);
       }
+
+      // Few tiny warm practical lights along the distant silhouette (html-anime-cel detail)
+      const distantWinCount = 44;
+      const distantWinPos = new Float32Array(distantWinCount * 3);
+      for (let i = 0; i < distantWinCount; i += 1) {
+        const a = (i / distantWinCount) * Math.PI * 2 + (i % 3) * 0.04;
+        const r = 36 + (i % 4) * 2.5;
+        distantWinPos[i * 3] = Math.cos(a) * r;
+        distantWinPos[i * 3 + 1] = 0.55 + (i % 3) * 0.48;
+        distantWinPos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const distantWinGeo = new THREE.BufferGeometry();
+      distantWinGeo.setAttribute('position', new THREE.BufferAttribute(distantWinPos, 3));
+      mountainGroup.add(
+        new THREE.Points(
+          distantWinGeo,
+          new THREE.PointsMaterial({
+            map: warmGlowTex,
+            color: 0xffc466,
+            size: 0.95,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        ),
+      );
       threeScene.add(mountainGroup);
 
+      // Anime Shooting Stars Pool (Makoto Shinkai twilight meteor streaks)
+      const shootingStars: ShootingStar3D[] = [];
+      let nextShootingStarAt = performance.now() + 2600;
+      const spawnShootingStar = () => {
+        const a = Math.random() * Math.PI * 2;
+        const r = 56;
+        const startY = 24 + Math.random() * 18;
+        const origin = new THREE.Vector3(Math.cos(a) * r, startY, Math.sin(a) * r);
+        const tangent = new THREE.Vector3(-Math.sin(a), -0.35 - Math.random() * 0.25, Math.cos(a)).normalize();
+
+        const posArr = new Float32Array(6);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        const line = new THREE.Line(
+          geo,
+          new THREE.LineBasicMaterial({
+            color: 0xfff5d6,
+            transparent: true,
+            opacity: 0.95,
+            fog: false,
+          }),
+        );
+        threeScene.add(line);
+
+        const head = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: sparkleTex,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 1,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false,
+          }),
+        );
+        head.scale.set(2.2, 2.2, 1);
+        head.position.copy(origin);
+        threeScene.add(head);
+
+        shootingStars.push({
+          line,
+          head,
+          origin,
+          dir: tangent,
+          speed: 32 + Math.random() * 16,
+          length: 7.5 + Math.random() * 4.5,
+          age: 0,
+          maxAge: 1.05 + Math.random() * 0.45,
+        });
+      };
+
       // =========================================================================
-      // SCENE 1 GROUP: 360° VIETNAMESE TET COURTYARD + CÂY NÊU
+      // SCENE 1 GROUP: ANIME 360° VIETNAMESE TET COURTYARD + CÂY NÊU
       // =========================================================================
       const cayNeuWorld = new THREE.Group();
       threeScene.add(cayNeuWorld);
 
-      // Stone-paved circular Vietnamese courtyard
-      const groundMat = new THREE.MeshStandardMaterial({
+      // Anime cel-painted circular Vietnamese stone courtyard
+      const groundMat = new THREE.MeshToonMaterial({
         map: stoneTex.map,
         bumpMap: stoneTex.bumpMap,
-        bumpScale: 0.08,
-        roughness: 0.82,
-        metalness: 0.05,
+        bumpScale: 0.05,
+        gradientMap: celGradientMap,
       });
       const ground = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.4, 48), groundMat);
       ground.position.y = -0.2;
       ground.receiveShadow = true;
       cayNeuWorld.add(ground);
 
-      // Ceremonial gold-inlaid courtyard compass circle around Cây Nêu
-      const inlayRing = new THREE.Mesh(
-        new THREE.RingGeometry(4.2, 4.34, 48),
+      // Ceremonial glowing anime gold compass rings inlaid around Cây Nêu
+      const inlayRingOuter = new THREE.Mesh(
+        new THREE.RingGeometry(4.25, 4.4, 56),
         new THREE.MeshBasicMaterial({
-          color: 0xd9ae5f,
+          color: 0xffd778,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.35,
+          opacity: 0.48,
         }),
       );
-      inlayRing.rotation.x = -Math.PI / 2;
-      inlayRing.position.y = 0.015;
-      cayNeuWorld.add(inlayRing);
+      inlayRingOuter.rotation.x = -Math.PI / 2;
+      inlayRingOuter.position.y = 0.016;
+      cayNeuWorld.add(inlayRingOuter);
 
-      // Surrounding Octagonal Carved Stone Balustrade + 4 Pagoda Corner Lantern Pillars
-      const stoneTrimMat = new THREE.MeshStandardMaterial({
-        color: 0x625a52,
-        roughness: 0.85,
-        metalness: 0.05,
+      const inlayRingInner = new THREE.Mesh(
+        new THREE.RingGeometry(2.55, 2.63, 48),
+        new THREE.MeshBasicMaterial({
+          color: 0xffb86b,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.34,
+        }),
+      );
+      inlayRingInner.rotation.x = -Math.PI / 2;
+      inlayRingInner.position.y = 0.016;
+      cayNeuWorld.add(inlayRingInner);
+
+      // Cel-shaded Octagonal Carved Stone Balustrade + 4 Lacquered Pagoda Lantern Columns
+      const stoneTrimMat = new THREE.MeshToonMaterial({
+        color: 0x776d8f,
+        gradientMap: celGradientMap,
       });
-      const lacquerWoodMat = new THREE.MeshStandardMaterial({
-        color: 0x5c1814,
-        roughness: 0.48,
-        metalness: 0.14,
+      const lacquerWoodMat = new THREE.MeshToonMaterial({
+        color: 0x8f222a,
+        gradientMap: celGradientMap,
       });
-      const darkRoofMat = new THREE.MeshStandardMaterial({
-        color: 0x261a19,
-        roughness: 0.72,
+      const darkRoofMat = new THREE.MeshToonMaterial({
+        color: 0x332645,
+        gradientMap: celGradientMap,
       });
 
       const courtyardRadius = 11.2;
@@ -664,18 +1005,20 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const x1 = Math.cos(a1) * courtyardRadius;
         const z1 = Math.sin(a1) * courtyardRadius;
 
-        // Carved stone pillar at each vertex
+        // Carved stone pillar with anime ink outline
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 0.55), stoneTrimMat);
         post.position.set(x0, 0.675, z0);
         post.castShadow = true;
         post.receiveShadow = true;
+        addInkOutline(post, animeInkMat, 1.06, 1.03, 1.06);
         cayNeuWorld.add(post);
 
         const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), stoneTrimMat);
         cap.position.set(x0, 1.48, z0);
+        addInkOutline(cap, animeInkMat, 1.08);
         cayNeuWorld.add(cap);
 
-        // Leave front & back entrance steps open (sides 1 and 5); build stone balustrade on others
+        // Leave front & back entrance open (sides 1 and 5)
         if (i !== 1 && i !== 5) {
           const midX = (x0 + x1) * 0.5;
           const midZ = (z0 + z1) * 0.5;
@@ -686,33 +1029,40 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           wall.position.set(midX, 0.46, midZ);
           wall.rotation.y = segAngle;
           wall.receiveShadow = true;
+          addInkOutline(wall, animeInkMat, 1.12, 1.04, 1.01);
           cayNeuWorld.add(wall);
 
           const rail = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, segLen - 0.4), stoneTrimMat);
           rail.position.set(midX, 0.98, midZ);
           rail.rotation.y = segAngle;
+          addInkOutline(rail, animeInkMat, 1.08, 1.2, 1.01);
           cayNeuWorld.add(rail);
         }
 
-        // 4 Tall Lacquered Wooden Courtyard Lantern Columns at alternating corners
+        // 4 Tall Lacquered Pagoda Lantern Columns at alternating corners
         if (i % 2 === 0) {
           const colGroup = new THREE.Group();
           colGroup.position.set(x0 * 0.94, 0, z0 * 0.94);
           colGroup.lookAt(0, 0, 0);
 
-          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.9, 12), lacquerWoodMat);
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.22, 4.9, 12),
+            lacquerWoodMat,
+          );
           pillar.position.y = 2.45;
           pillar.castShadow = true;
+          addInkOutline(pillar, animeInkMat, 1.12, 1.005, 1.12);
           colGroup.add(pillar);
 
-          // Small curved roof eave bracket projecting inward
           const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.25), lacquerWoodMat);
           arm.position.set(0, 4.65, 0.55);
+          addInkOutline(arm, animeInkMat, 1.16, 1.16, 1.03);
           colGroup.add(arm);
 
-          const miniRoof = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.45, 4), darkRoofMat);
-          miniRoof.position.set(0, 5.1, 0);
+          const miniRoof = new THREE.Mesh(new THREE.ConeGeometry(0.84, 0.5, 4), darkRoofMat);
+          miniRoof.position.set(0, 5.12, 0);
           miniRoof.rotation.y = Math.PI / 4;
+          addInkOutline(miniRoof, animeInkMat, 1.06, 1.06, 1.06);
           colGroup.add(miniRoof);
 
           const lanternPivot = new THREE.Group();
@@ -720,14 +1070,16 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const lanternObj = buildHoiAnLantern(
             i % 4 === 0 ? silkCrimsonTex : silkAmberTex,
             warmGlowTex,
-            0.78,
+            celGradientMap,
+            animeInkMat,
+            0.8,
           );
           lanternObj.position.y = -0.58;
           lanternPivot.add(lanternObj);
           colGroup.add(lanternPivot);
           perimeterLanterns.push({ group: lanternPivot, phase: i * 1.4 });
 
-          const cornerLight = new THREE.PointLight(0xff9b42, 3.2, 13, 1.6);
+          const cornerLight = new THREE.PointLight(0xffa84c, 3.6, 14, 1.5);
           cornerLight.position.set(0, 4.0, 1.05);
           colGroup.add(cornerLight);
 
@@ -735,175 +1087,115 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         }
       }
 
-      // Stepped Octagonal Carved Stone Altar Base for Cây Nêu (planted solidly at y = 0)
+      // Stepped Octagonal Carved Stone Altar Base for Cây Nêu (no incense burner!)
       const baseStep1 = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.3, 0.34, 8), stoneTrimMat);
       baseStep1.position.y = 0.17;
       baseStep1.receiveShadow = true;
       baseStep1.castShadow = true;
+      addInkOutline(baseStep1, animeInkMat, 1.025, 1.05, 1.025);
       cayNeuWorld.add(baseStep1);
 
       const baseStep2 = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.55, 0.34, 8), stoneTrimMat);
       baseStep2.position.y = 0.51;
       baseStep2.receiveShadow = true;
       baseStep2.castShadow = true;
+      addInkOutline(baseStep2, animeInkMat, 1.03, 1.05, 1.03);
       cayNeuWorld.add(baseStep2);
 
       const bronzeCollar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42, 0.58, 0.42, 16),
-        new THREE.MeshStandardMaterial({ color: 0x8f6930, roughness: 0.38, metalness: 0.62 }),
+        new THREE.MeshToonMaterial({ color: 0xdba54b, gradientMap: celGradientMap }),
       );
       bronzeCollar.position.y = 0.84;
+      addInkOutline(bronzeCollar, animeInkMat, 1.06, 1.04, 1.06);
       cayNeuWorld.add(bronzeCollar);
 
-      // 4 Traditional Potted Tet Trees flanking the Cây Nêu courtyard
-      const maiTree = buildTetPottedTree('mai', 0xffd23f, 0x8c3f26);
-      maiTree.position.set(3.8, 0, -2.4);
-      cayNeuWorld.add(maiTree);
+      // =========================================================================
+      // SCULPTURAL ANIME HOA ĐÀO & HOA MAI TREES (Front Showcase + Rear Frame)
+      // =========================================================================
+      const animatedCanopies: { group: THREE.Group; phase: number }[] = [];
 
-      const daoTree = buildTetPottedTree('dao', 0xff94b4, 0x2f5e56);
-      daoTree.position.set(-3.8, 0, -2.4);
-      cayNeuWorld.add(daoTree);
-
-      const quatLeft = buildTetPottedTree('quat', 0xff8c1a, 0x7c341f);
-      quatLeft.position.set(-3.5, 0, 3.1);
-      quatLeft.scale.setScalar(0.86);
-      cayNeuWorld.add(quatLeft);
-
-      const quatRight = buildTetPottedTree('quat', 0xff8c1a, 0x7c341f);
-      quatRight.position.set(3.5, 0, 3.1);
-      quatRight.scale.setScalar(0.86);
-      cayNeuWorld.add(quatRight);
-
-      // Interactive 3D Bronze Incense Burner (Lư Hương Đồng Cầu An) at front of pedestal
-      const incenseGroup = new THREE.Group();
-      incenseGroup.position.set(0, 0, 2.85);
-      cayNeuWorld.add(incenseGroup);
-
-      const bronzeMat = new THREE.MeshStandardMaterial({
-        color: 0x7a572a,
-        roughness: 0.38,
-        metalness: 0.72,
-      });
-      const burnerPedestal = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.55, 0.66, 0.42, 8),
-        stoneTrimMat,
+      // Front-Left: Grand Anime Hoa Đào (Pink Peach Blossom in Men Lam Blue-White Porcelain Pot)
+      const frontDao = buildAnimeBlossomTree(
+        'dao',
+        celGradientMap,
+        animeInkMat,
+        daoPotTex,
+        daoClusterTex,
+        warmGlowTex,
+        1,
       );
-      burnerPedestal.position.y = 0.21;
-      burnerPedestal.receiveShadow = true;
-      incenseGroup.add(burnerPedestal);
+      frontDao.group.position.set(-3.95, 0, 3.15);
+      frontDao.group.rotation.y = 0.45;
+      frontDao.group.scale.setScalar(1.08);
+      cayNeuWorld.add(frontDao.group);
+      animatedCanopies.push({ group: frontDao.canopyGroup, phase: 0.2 });
 
-      const burnerBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.32, 0.5, 16), bronzeMat);
-      burnerBowl.position.y = 0.72;
-      burnerBowl.castShadow = true;
-      incenseGroup.add(burnerBowl);
-
-      const burnerRim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 8, 20), bronzeMat);
-      burnerRim.rotation.x = Math.PI / 2;
-      burnerRim.position.y = 0.96;
-      incenseGroup.add(burnerRim);
-
-      // Ash bed
-      const ashBed = new THREE.Mesh(
-        new THREE.CircleGeometry(0.42, 16),
-        new THREE.MeshStandardMaterial({ color: 0x423a34, roughness: 0.95 }),
+      // Front-Right: Grand Anime Hoa Mai (Golden Apricot Blossom in Crimson-Gold Sơn Mài Pot)
+      const frontMai = buildAnimeBlossomTree(
+        'mai',
+        celGradientMap,
+        animeInkMat,
+        maiPotTex,
+        maiClusterTex,
+        warmGlowTex,
+        2,
       );
-      ashBed.rotation.x = -Math.PI / 2;
-      ashBed.position.y = 0.94;
-      incenseGroup.add(ashBed);
+      frontMai.group.position.set(3.95, 0, 3.15);
+      frontMai.group.rotation.y = -0.45;
+      frontMai.group.scale.setScalar(1.08);
+      cayNeuWorld.add(frontMai.group);
+      animatedCanopies.push({ group: frontMai.canopyGroup, phase: 1.7 });
 
-      // Clickable invisible hitbox for lighting incense by tapping the burner
-      const incenseHitMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 0.75, 1.4, 10),
-        new THREE.MeshBasicMaterial({ visible: false }),
+      // Rear-Left: Complementary Anime Hoa Mai framing 360° back view
+      const rearMai = buildAnimeBlossomTree(
+        'mai',
+        celGradientMap,
+        animeInkMat,
+        maiPotTex,
+        maiClusterTex,
+        warmGlowTex,
+        3,
       );
-      incenseHitMesh.position.y = 0.85;
-      incenseHitMesh.userData = { isIncenseBurner: true };
-      incenseGroup.add(incenseHitMesh);
+      rearMai.group.position.set(-5.25, 0, -3.5);
+      rearMai.group.rotation.y = 2.35;
+      rearMai.group.scale.setScalar(0.95);
+      cayNeuWorld.add(rearMai.group);
+      animatedCanopies.push({ group: rearMai.canopyGroup, phase: 3.1 });
 
-      const incenseSticksGroup = new THREE.Group();
-      incenseSticksGroup.position.y = 0.94;
-      incenseGroup.add(incenseSticksGroup);
-
-      const incenseEmbers: THREE.Mesh[] = [];
-      const addIncenseStick = (angleOffset = 0, radialOffset = 0.08) => {
-        if (incenseEmbers.length >= 15) return;
-        const stickGroup = new THREE.Group();
-        const stick = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.011, 0.013, 0.62, 6),
-          new THREE.MeshStandardMaterial({ color: 0x8f4328, roughness: 0.85 }),
-        );
-        stick.position.y = 0.31;
-        stickGroup.add(stick);
-
-        const ember = new THREE.Mesh(
-          new THREE.SphereGeometry(0.022, 6, 6),
-          new THREE.MeshBasicMaterial({ color: 0xff6b2b }),
-        );
-        ember.position.y = 0.62;
-        stickGroup.add(ember);
-        incenseEmbers.push(ember);
-
-        stickGroup.position.set(
-          Math.cos(angleOffset) * radialOffset,
-          0,
-          Math.sin(angleOffset) * radialOffset,
-        );
-        stickGroup.rotation.z = (Math.random() - 0.5) * 0.14;
-        stickGroup.rotation.x = (Math.random() - 0.5) * 0.14;
-        incenseSticksGroup.add(stickGroup);
-      };
-
-      // Pre-place 3 serene starter incense sticks
-      addIncenseStick(0, 0.03);
-      addIncenseStick(2.1, 0.09);
-      addIncenseStick(4.2, 0.09);
-
-      // Gentle incense smoke puff pool
-      const smokePuffs: SmokePuff[] = [];
-      const spawnSmokePuff = (intense = false) => {
-        const mat = new THREE.SpriteMaterial({
-          map: smokeTex,
-          transparent: true,
-          opacity: intense ? 0.52 : 0.28,
-          depthWrite: false,
-        });
-        const sp = new THREE.Sprite(mat);
-        sp.position.set(
-          (Math.random() - 0.5) * 0.16,
-          1.56,
-          2.85 + (Math.random() - 0.5) * 0.16,
-        );
-        const s = intense ? 0.38 : 0.26;
-        sp.scale.set(s, s, 1);
-        cayNeuWorld.add(sp);
-        smokePuffs.push({
-          sprite: sp,
-          age: 0,
-          maxAge: 2.6 + Math.random() * 1.4,
-          vx: (Math.random() - 0.5) * 0.14,
-          vy: 0.55 + Math.random() * 0.32,
-          vz: (Math.random() - 0.5) * 0.14,
-        });
-      };
+      // Rear-Right: Complementary Anime Hoa Đào framing 360° back view
+      const rearDao = buildAnimeBlossomTree(
+        'dao',
+        celGradientMap,
+        animeInkMat,
+        daoPotTex,
+        daoClusterTex,
+        warmGlowTex,
+        4,
+      );
+      rearDao.group.position.set(5.25, 0, -3.5);
+      rearDao.group.rotation.y = -2.35;
+      rearDao.group.scale.setScalar(0.95);
+      cayNeuWorld.add(rearDao.group);
+      animatedCanopies.push({ group: rearDao.canopyGroup, phase: 4.4 });
 
       // =========================================================================
-      // HERO 3D CÂY NÊU (Curved Supple Bamboo Culm + Wind Flex + Crown + Ring + Lantern)
+      // HERO 3D CÂY NÊU (Anime Cel-Shaded Curved Supple Bamboo + Wind Flex + Crown + Lantern)
       // =========================================================================
       const cayNeuPivot = new THREE.Group();
       cayNeuPivot.position.set(0, 0.65, 0);
       cayNeuWorld.add(cayNeuPivot);
 
       const POLE_HEIGHT = 10.7;
-      const bambooMat = new THREE.MeshStandardMaterial({
+      const bambooMat = new THREE.MeshToonMaterial({
         map: bambooTex.map,
         bumpMap: bambooTex.bumpMap,
-        bumpScale: 0.04,
-        roughness: 0.42,
-        metalness: 0.06,
+        bumpScale: 0.03,
+        gradientMap: celGradientMap,
       });
-      const nodeRingMat = new THREE.MeshStandardMaterial({
-        color: 0xd9ba72,
-        roughness: 0.5,
+      const nodeRingMat = new THREE.MeshToonMaterial({
+        color: 0xf6db86,
+        gradientMap: celGradientMap,
       });
 
       // Natural botanical bamboo curve + lively multi-harmonic spring wind gusts
@@ -936,23 +1228,25 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         );
         seg.castShadow = true;
         seg.receiveShadow = true;
+        addInkOutline(seg, animeInkMat, 1.12, 1.005, 1.12);
         cayNeuPivot.add(seg);
         poleSegmentMeshes.push(seg);
 
         // Bamboo node torus (đốt tre)
         const node = new THREE.Mesh(
-          new THREE.TorusGeometry(rTop * 1.05, 0.022, 6, 14),
+          new THREE.TorusGeometry(rTop * 1.06, 0.024, 6, 14),
           nodeRingMat,
         );
+        addInkOutline(node, animeInkMat, 1.08);
         cayNeuPivot.add(node);
         poleNodeMeshes.push(node);
       }
 
-      // Blessing golden aura wave ring (glides smoothly up the curved trunk on incense ritual)
+      // Golden anime aura wave ring (sweeps smoothly up the curved trunk on celebrations!)
       const blessingWaveRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.65, 0.055, 8, 28),
         new THREE.MeshBasicMaterial({
-          color: 0xffe08a,
+          color: 0xffe48a,
           transparent: true,
           opacity: 0,
           blending: THREE.AdditiveBlending,
@@ -963,34 +1257,34 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       blessingWaveRing.position.y = 0.4;
       cayNeuPivot.add(blessingWaveRing);
 
-      // 360° Lush 3D Bamboo Crown Fronds (follows curved swaying bamboo top)
+      // 360° Lush 3D Anime Bamboo Crown Fronds (follows curved swaying bamboo top)
       const crownGroup = new THREE.Group();
       cayNeuPivot.add(crownGroup);
 
-      const leafBladeMat = new THREE.MeshStandardMaterial({
-        color: 0x3b7a45,
-        emissive: 0x102814,
-        emissiveIntensity: 0.35,
-        roughness: 0.55,
+      const leafBladeMat = new THREE.MeshToonMaterial({
+        color: 0x4bbf6d,
+        emissive: 0x164226,
+        emissiveIntensity: 0.32,
+        gradientMap: celGradientMap,
         side: THREE.DoubleSide,
       });
 
       const bladeShape = new THREE.Shape();
       bladeShape.moveTo(0, 0);
-      bladeShape.quadraticCurveTo(0.22, 0.55, 0, 1.38);
-      bladeShape.quadraticCurveTo(-0.22, 0.55, 0, 0);
+      bladeShape.quadraticCurveTo(0.24, 0.56, 0, 1.44);
+      bladeShape.quadraticCurveTo(-0.24, 0.56, 0, 0);
       const bladeGeo = new THREE.ShapeGeometry(bladeShape, 6);
 
       const crownLeaves: { mesh: THREE.Mesh; baseRotX: number; phase: number }[] = [];
-      for (let i = 0; i < 24; i += 1) {
-        const a = (i / 24) * Math.PI * 2;
+      for (let i = 0; i < 26; i += 1) {
+        const a = (i / 26) * Math.PI * 2;
         const tier = i % 3;
         const leaf = new THREE.Mesh(bladeGeo, leafBladeMat);
         leaf.position.set(Math.cos(a) * 0.14, -tier * 0.42, Math.sin(a) * 0.14);
         leaf.rotation.y = -a + Math.PI / 2;
         const baseRotX = 0.65 + tier * 0.28 + (i % 2) * 0.14;
         leaf.rotation.x = baseRotX;
-        const sc = 0.8 + (i % 4) * 0.18;
+        const sc = 0.85 + (i % 4) * 0.18;
         leaf.scale.set(sc * 0.85, sc, sc);
         crownGroup.add(leaf);
         crownLeaves.push({ mesh: leaf, baseRotX, phase: i * 0.85 });
@@ -1003,16 +1297,17 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuPivot.add(ringGroup);
 
       const bambooRing = new THREE.Mesh(
-        new THREE.TorusGeometry(ringRadius, 0.045, 8, 36),
+        new THREE.TorusGeometry(ringRadius, 0.048, 8, 36),
         nodeRingMat,
       );
       bambooRing.rotation.x = Math.PI / 2;
+      addInkOutline(bambooRing, animeInkMat, 1.035, 1.035, 1.18);
       ringGroup.add(bambooRing);
 
       // 4 cross spokes supporting the bamboo ring
       for (let i = 0; i < 4; i += 1) {
         const spoke = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.018, 0.018, ringRadius * 2, 6),
+          new THREE.CylinderGeometry(0.02, 0.02, ringRadius * 2, 6),
           nodeRingMat,
         );
         spoke.rotation.z = Math.PI / 2;
@@ -1021,11 +1316,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       }
 
       // 6 Hanging Terracotta Khánh Wind Chimes around the bamboo ring
-      const clayMat = new THREE.MeshStandardMaterial({
-        color: 0xc9653c,
-        roughness: 0.72,
+      const clayMat = new THREE.MeshToonMaterial({
+        color: 0xe0744a,
+        gradientMap: celGradientMap,
       });
-      const cordMat = new THREE.MeshBasicMaterial({ color: 0xe8be6e });
+      const cordMat = new THREE.MeshBasicMaterial({ color: 0xf6cf78 });
       const chimesList: { pivot: THREE.Group; phase: number }[] = [];
 
       for (let i = 0; i < 6; i += 1) {
@@ -1039,11 +1334,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
         const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.24, 6), clayMat);
         bell.position.y = -0.6;
+        addInkOutline(bell, animeInkMat, 1.12, 1.06, 1.12);
         chimePivot.add(bell);
 
         const tassel = new THREE.Mesh(
-          new THREE.ConeGeometry(0.035, 0.34, 6),
-          new THREE.MeshStandardMaterial({ color: 0xd4362a, roughness: 0.7 }),
+          new THREE.ConeGeometry(0.036, 0.34, 6),
+          new THREE.MeshToonMaterial({ color: 0xe33b32, gradientMap: celGradientMap }),
         );
         tassel.position.y = -0.88;
         chimePivot.add(tassel);
@@ -1053,12 +1349,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       }
 
       // 3D Fluttering Ceremonial Crimson Silk Pennant attached beneath the curved bamboo ring
-      const pennantGeo = new THREE.PlaneGeometry(0.72, 2.35, 4, 16);
-      const pennantMat = new THREE.MeshStandardMaterial({
+      const pennantGeo = new THREE.PlaneGeometry(0.74, 2.38, 4, 16);
+      const pennantMat = new THREE.MeshToonMaterial({
         map: pennantTex,
-        emissive: 0x3b0b08,
-        emissiveIntensity: 0.35,
-        roughness: 0.6,
+        emissive: 0x450d12,
+        emissiveIntensity: 0.38,
+        gradientMap: celGradientMap,
         side: THREE.DoubleSide,
       });
       const pennantMesh = new THREE.Mesh(pennantGeo, pennantMat);
@@ -1074,17 +1370,23 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuPivot.add(pinnaclePivot);
 
       const pinnacleCord = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6),
+        new THREE.CylinderGeometry(0.014, 0.014, 0.42, 6),
         cordMat,
       );
       pinnacleCord.position.y = -0.21;
       pinnaclePivot.add(pinnacleCord);
 
-      const pinnacleLantern = buildHoiAnLantern(silkCrimsonTex, warmGlowTex, 1.12);
+      const pinnacleLantern = buildHoiAnLantern(
+        silkCrimsonTex,
+        warmGlowTex,
+        celGradientMap,
+        animeInkMat,
+        1.14,
+      );
       pinnacleLantern.position.y = -0.92;
       pinnaclePivot.add(pinnacleLantern);
 
-      const pinnacleLight = new THREE.PointLight(0xffaa44, 7.5, 22, 1.35);
+      const pinnacleLight = new THREE.PointLight(0xffb44c, 8.2, 24, 1.35);
       pinnacleLight.position.set(0, -0.92, 0);
       pinnaclePivot.add(pinnacleLight);
 
@@ -1110,9 +1412,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const garlandEntries: GarlandEntry[] = [];
       const garlandLineMat = new THREE.LineBasicMaterial({
-        color: 0xeec474,
+        color: 0xffd77d,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.62,
       });
 
       GARLAND_TIERS.forEach((tier, tIdx) => {
@@ -1132,15 +1434,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           for (let k = 1; k <= 4; k += 1) {
             const bulb = new THREE.Sprite(
               new THREE.SpriteMaterial({
-                map: warmGlowTex,
-                color: 0xffe49e,
+                map: sparkleTex,
+                color: 0xffeb9e,
                 transparent: true,
-                opacity: 0.78,
+                opacity: 0.88,
                 blending: THREE.AdditiveBlending,
                 depthWrite: false,
               }),
             );
-            bulb.scale.set(0.42, 0.42, 1);
+            bulb.scale.set(0.48, 0.48, 1);
             cayNeuPivot.add(bulb);
             bulbs.push(bulb);
           }
@@ -1166,6 +1468,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const tmpQuat = new THREE.Quaternion();
       const tmpMid = new THREE.Vector3();
       const tmpCurvePt = new THREE.Vector3();
+      const tmpScaleVec = new THREE.Vector3();
       const torusFlatQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 
       const updateBambooFlex = (t: number) => {
@@ -1196,7 +1499,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         crownGroup.position.copy(tmpP0);
         crownGroup.quaternion.setFromUnitVectors(UP_AXIS, tmpDir);
         crownLeaves.forEach((cl) => {
-          cl.mesh.rotation.x = cl.baseRotX + Math.sin(t * 2.6 + cl.phase) * 0.09;
+          cl.mesh.rotation.x = cl.baseRotX + Math.sin(t * 2.6 + cl.phase) * 0.095;
         });
 
         // 3. Woven bamboo ring + chimes + crimson pennant ride the arched pole smoothly
@@ -1211,7 +1514,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         pinnaclePivot.rotation.z = -Math.sin(t * 1.15 - 0.35) * 0.14;
         pinnaclePivot.rotation.x = Math.cos(t * 0.86 + 0.1) * 0.09;
 
-        // 5. Update 360° golden silk garland cables & fairy light bulbs dynamically
+        // 5. Update 360° golden silk garland cables & anime star bulbs dynamically
         const gustLift = Math.sin(t * 1.15) * 0.24;
         const gustSide = Math.cos(t * 0.86) * 0.18;
 
@@ -1253,25 +1556,42 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       cayNeuPivot.add(wishSlipsGroup);
 
       // =========================================================================
-      // SCENE 2 GROUP: 360° MOONLIT HỘI AN RIVER + FLOATING 3D SKY LANTERNS
+      // SCENE 2 GROUP: ANIME 360° MOONLIT HỘI AN RIVER + FLOATING 3D SKY LANTERNS
       // =========================================================================
       const lanternWorld = new THREE.Group();
       lanternWorld.visible = false;
       threeScene.add(lanternWorld);
 
-      // Shimmering dark reflective river water
-      const waterMat = new THREE.MeshStandardMaterial({
-        color: 0x0b1224,
-        roughness: 0.22,
-        metalness: 0.72,
+      // Shimmering twilight-indigo anime reflective river water
+      const waterMat = new THREE.MeshToonMaterial({
+        color: 0x1d234f,
+        gradientMap: celGradientMap,
       });
       const waterPlane = new THREE.Mesh(new THREE.CircleGeometry(58, 48), waterMat);
       waterPlane.rotation.x = -Math.PI / 2;
       waterPlane.position.y = 0;
       lanternWorld.add(waterPlane);
 
+      // Stylized anime concentric moonlit ripples on the water
+      const waterRipples: THREE.Mesh[] = [];
+      for (let r = 0; r < 5; r += 1) {
+        const rip = new THREE.Mesh(
+          new THREE.RingGeometry(4 + r * 4.5, 4.16 + r * 4.5, 48),
+          new THREE.MeshBasicMaterial({
+            color: r % 2 === 0 ? 0xffd584 : 0xc6b8ff,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.22,
+          }),
+        );
+        rip.rotation.x = -Math.PI / 2;
+        rip.position.y = 0.02;
+        lanternWorld.add(rip);
+        waterRipples.push(rip);
+      }
+
       // Warm riverside village horizon lantern glow dots in 360°
-      const townLightCount = 90;
+      const townLightCount = 96;
       const townPositions = new Float32Array(townLightCount * 3);
       for (let i = 0; i < townLightCount; i += 1) {
         const a = (i / townLightCount) * Math.PI * 2 + Math.random() * 0.05;
@@ -1286,10 +1606,10 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         townGeo,
         new THREE.PointsMaterial({
           map: warmGlowTex,
-          color: 0xffb854,
-          size: 1.5,
+          color: 0xffc462,
+          size: 1.65,
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.8,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
@@ -1297,14 +1617,20 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       lanternWorld.add(townLights);
 
       // Distant ambient background sky lanterns ascending in 360°
-      const ambientSkyLanterns: { sprite: THREE.Sprite; speed: number; phase: number; radius: number; angle: number }[] = [];
-      for (let i = 0; i < 42; i += 1) {
+      const ambientSkyLanterns: {
+        sprite: THREE.Sprite;
+        speed: number;
+        phase: number;
+        radius: number;
+        angle: number;
+      }[] = [];
+      for (let i = 0; i < 44; i += 1) {
         const sp = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: warmGlowTex,
-            color: i % 2 === 0 ? 0xffc66b : 0xff8d4f,
+            color: i % 2 === 0 ? 0xffcf70 : 0xff9459,
             transparent: true,
-            opacity: 0.62,
+            opacity: 0.68,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
           }),
@@ -1312,7 +1638,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const angle = Math.random() * Math.PI * 2;
         const radius = 14 + Math.random() * 20;
         sp.position.set(Math.cos(angle) * radius, 1 + Math.random() * 20, Math.sin(angle) * radius);
-        const sc = 0.8 + Math.random() * 1.0;
+        const sc = 0.85 + Math.random() * 1.05;
         sp.scale.set(sc, sc * 1.25, 1);
         lanternWorld.add(sp);
         ambientSkyLanterns.push({
@@ -1329,7 +1655,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       lanternWorld.add(wishLanternsGroup);
 
       // =========================================================================
-      // SHARED 3D ATMOSPHERE: PETALS, FIREFLIES & 3D FIREWORKS
+      // SHARED ANIME 3D ATMOSPHERE: PETALS, STAR FIREFLIES & ANIME 3D FIREWORKS
       // =========================================================================
       const buildPetalSwarm = (tex: THREE.Texture, count: number) => {
         const positions = new Float32Array(count * 3);
@@ -1338,15 +1664,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           positions[i * 3] = (Math.random() - 0.5) * 28;
           positions[i * 3 + 1] = Math.random() * 16;
           positions[i * 3 + 2] = (Math.random() - 0.5) * 28;
-          speeds[i] = 0.4 + Math.random() * 0.55;
+          speeds[i] = 0.38 + Math.random() * 0.52;
         }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({
           map: tex,
-          size: 0.34,
+          size: 0.4,
           transparent: true,
-          opacity: 0.82,
+          opacity: 0.9,
           depthWrite: false,
         });
         const pts = new THREE.Points(geo, mat);
@@ -1354,11 +1680,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         return { pts, speeds };
       };
 
-      const maiSwarm = buildPetalSwarm(maiPetalTex, 55);
-      const daoSwarm = buildPetalSwarm(daoPetalTex, 55);
+      const maiSwarm = buildPetalSwarm(maiPetalTex, 68);
+      const daoSwarm = buildPetalSwarm(daoPetalTex, 68);
 
-      // 3D Golden Fireflies (đom đóm)
-      const ffCount = 48;
+      // 3D Anime Golden Sparkle Fireflies (đom đóm lấp lánh)
+      const ffCount = 54;
       const ffPos = new Float32Array(ffCount * 3);
       const ffSeeds = new Float32Array(ffCount);
       for (let i = 0; i < ffCount; i += 1) {
@@ -1374,18 +1700,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       const ffPoints = new THREE.Points(
         ffGeo,
         new THREE.PointsMaterial({
-          map: warmGlowTex,
-          color: 0xffe494,
-          size: 0.48,
+          map: sparkleTex,
+          color: 0xffeb9c,
+          size: 0.58,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.92,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
       );
       threeScene.add(ffPoints);
 
-      // 3D Fireworks System
+      // Anime 3D Fireworks System (4-point star sparkles + expanding flat cel shockwave ring)
       const rockets: FireworkRocket3D[] = [];
       const bursts: FireworkBurst3D[] = [];
 
@@ -1400,21 +1726,25 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const color = new THREE.Color(colorHex);
         const sprite = new THREE.Sprite(
           new THREE.SpriteMaterial({
-            map: warmGlowTex,
+            map: sparkleTex,
             color,
             transparent: true,
-            opacity: 0.95,
+            opacity: 0.98,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
           }),
         );
         sprite.position.set(tx, 1.5, tz);
-        sprite.scale.set(0.65, 0.65, 1);
+        sprite.scale.set(0.85, 0.85, 1);
         threeScene.add(sprite);
 
         rockets.push({
           pos: sprite.position,
-          vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 12.5 + Math.random() * 4.5, (Math.random() - 0.5) * 0.8),
+          vel: new THREE.Vector3(
+            (Math.random() - 0.5) * 0.8,
+            12.5 + Math.random() * 4.5,
+            (Math.random() - 0.5) * 0.8,
+          ),
           targetY: ty,
           color,
           mesh: sprite,
@@ -1423,7 +1753,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
       const explode3DFirework = (origin: THREE.Vector3, color: THREE.Color) => {
         const isWillow = Math.random() > 0.5;
-        const count = isWillow ? 95 : 80;
+        const count = isWillow ? 96 : 84;
         const positions = new Float32Array(count * 3);
         const velocities = new Float32Array(count * 3);
 
@@ -1432,12 +1762,11 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           positions[i * 3 + 1] = origin.y;
           positions[i * 3 + 2] = origin.z;
 
-          // Uniform 3D spherical distribution
           const u = Math.random();
           const v = Math.random();
           const theta = u * 2 * Math.PI;
           const phi = Math.acos(2 * v - 1);
-          const speed = (isWillow ? 3.2 : 4.4) + Math.random() * 3.8;
+          const speed = (isWillow ? 3.4 : 4.6) + Math.random() * 3.8;
           velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
           velocities[i * 3 + 1] = Math.cos(phi) * speed;
           velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
@@ -1446,9 +1775,9 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({
-          map: warmGlowTex,
+          map: sparkleTex,
           color,
-          size: isWillow ? 0.68 : 0.78,
+          size: isWillow ? 0.82 : 0.96,
           transparent: true,
           opacity: 1,
           blending: THREE.AdditiveBlending,
@@ -1466,11 +1795,75 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           drag: isWillow ? 0.965 : 0.972,
         });
 
-        // Dynamic sky flash illuminating the 3D courtyard & Cây Nêu!
+        // Crisp anime flat cel-ring shockwave flash animated via Anime.js!
+        const ringGeo = new THREE.RingGeometry(0.42, 0.56, 32);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const shockRing = new THREE.Mesh(ringGeo, ringMat);
+        shockRing.position.copy(origin);
+        shockRing.lookAt(camera.position);
+        threeScene.add(shockRing);
+
+        const shockState = { scale: 0.5, opacity: 0.92 };
+        animate(shockState, {
+          scale: 7.5,
+          opacity: 0,
+          duration: 540,
+          ease: 'outQuart',
+          onUpdate: () => {
+            shockRing.scale.setScalar(shockState.scale);
+            ringMat.opacity = shockState.opacity;
+          },
+          onComplete: () => {
+            threeScene.remove(shockRing);
+            ringGeo.dispose();
+            ringMat.dispose();
+          },
+        });
+
+        // Dynamic sky flash illuminating the anime 3D courtyard & trees
         fireworkFlashLight.color.copy(color);
         fireworkFlashLight.position.copy(origin);
         fireworkFlashLight.intensity = 18;
         soundscape.playFireworkBloom();
+      };
+
+      // Golden anime aura pulse sweeping up the curved Cây Nêu trunk on celebratory bursts
+      const triggerTreeAuraWave = () => {
+        if (!cayNeuWorld.visible) return;
+        const waveMat = blessingWaveRing.material as THREE.MeshBasicMaterial;
+        const wavePt = new THREE.Vector3();
+        const waveNext = new THREE.Vector3();
+        const waveDir = new THREE.Vector3();
+        const waveQuat = new THREE.Quaternion();
+        const waveObj = { u: 0.03, scale: 0.85, opacity: 0.92 };
+        animate(waveObj, {
+          u: 1.0,
+          scale: 2.35,
+          opacity: 0,
+          duration: 1380,
+          ease: 'outCubic',
+          onUpdate: () => {
+            const nowT = clock.elapsedTime;
+            getPolePoint(waveObj.u, nowT, wavePt);
+            getPolePoint(Math.min(1, waveObj.u + 0.03), nowT, waveNext);
+            waveDir.subVectors(waveNext, wavePt);
+            if (waveDir.lengthSq() > 1e-6) {
+              waveDir.normalize();
+              waveQuat.setFromUnitVectors(UP_AXIS, waveDir).multiply(torusFlatQuat);
+              blessingWaveRing.quaternion.copy(waveQuat);
+            }
+            blessingWaveRing.position.copy(wavePt);
+            blessingWaveRing.scale.setScalar(waveObj.scale);
+            waveMat.opacity = waveObj.opacity;
+          },
+        });
       };
 
       // =========================================================================
@@ -1516,17 +1909,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
 
             const cardTex = createWishCardTexture(wish);
             const cardGeo = new THREE.BoxGeometry(cardW, cardH, 0.022);
-            const edgeMat = new THREE.MeshStandardMaterial({
-              color: 0xd9ad5c,
-              roughness: 0.4,
-              metalness: 0.35,
+            const edgeMat = new THREE.MeshToonMaterial({
+              color: 0xf4c869,
+              gradientMap: celGradientMap,
             });
-            const faceMat = new THREE.MeshStandardMaterial({
+            const faceMat = new THREE.MeshToonMaterial({
               map: cardTex,
-              roughness: 0.58,
-              metalness: 0.05,
-              emissive: new THREE.Color(0x2e1810),
-              emissiveIntensity: wish.pinned ? 0.42 : 0.2,
+              gradientMap: celGradientMap,
+              emissive: new THREE.Color(0x3a1e24),
+              emissiveIntensity: wish.pinned ? 0.46 : 0.24,
             });
             const cardMesh = new THREE.Mesh(cardGeo, [
               edgeMat,
@@ -1542,13 +1933,15 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             pivot.add(cardMesh);
 
             // Mini crimson tassel at bottom of wish card
-            const tasselGeo = new THREE.ConeGeometry(0.032, 0.26, 6);
-            const tasselMat = new THREE.MeshStandardMaterial({ color: 0xd13328, roughness: 0.7 });
+            const tasselGeo = new THREE.ConeGeometry(0.034, 0.26, 6);
+            const tasselMat = new THREE.MeshToonMaterial({
+              color: 0xe33b32,
+              gradientMap: celGradientMap,
+            });
             const tassel = new THREE.Mesh(tasselGeo, tasselMat);
             tassel.position.y = -cordLen - cardH - 0.13;
             pivot.add(tassel);
 
-            // Face radially outward from the Cây Nêu so walking 360° shows every card cleanly
             const radialYaw = Math.atan2(attachPt.x, attachPt.z);
             pivot.rotation.y = radialYaw;
 
@@ -1570,7 +1963,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             });
           });
         } else {
-          // Scene 2: 360° Interactive Floating 3D Sky Lanterns
+          // Scene 2: 360° Interactive Floating 3D Anime Sky Lanterns
           list.forEach((wish, idx) => {
             const seed = hashString(wish.id);
             const seed2 = hashString(`${wish.id}_r`);
@@ -1579,53 +1972,50 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             const startY = 1.8 + ((idx * 1.9 + seed * 10) % 12.5);
 
             const pivot = new THREE.Group();
-            const basePos = new THREE.Vector3(Math.cos(angle) * radius, startY, Math.sin(angle) * radius);
+            const basePos = new THREE.Vector3(
+              Math.cos(angle) * radius,
+              startY,
+              Math.sin(angle) * radius,
+            );
             pivot.position.copy(basePos);
 
-            const lanternTex = createSkyLanternTexture(wish);
-            const bodyGeo = new THREE.CylinderGeometry(0.56, 0.38, 1.18, 16, 1, true);
-            const bodyMat = new THREE.MeshStandardMaterial({
-              map: lanternTex,
-              emissiveMap: lanternTex,
+            const scale = wish.pinned ? 1.18 : 0.92 + seed * 0.24;
+            const lTex = createSkyLanternTexture(wish);
+            const bodyGeo = new THREE.CylinderGeometry(0.62, 0.4, 1.24, 16, 1, false);
+            const bodyMat = new THREE.MeshToonMaterial({
+              map: lTex,
+              emissiveMap: lTex,
               emissive: new THREE.Color(0xffb44d),
-              emissiveIntensity: 0.85,
-              roughness: 0.5,
-              side: THREE.DoubleSide,
+              emissiveIntensity: 0.92,
+              gradientMap: celGradientMap,
             });
             const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
             bodyMesh.userData = { wishId: wish.id };
+            addInkOutline(bodyMesh, animeInkMat, 1.05, 1.03, 1.05);
             pivot.add(bodyMesh);
 
-            // Top closed cap
-            const topGeo = new THREE.CircleGeometry(0.56, 16);
-            const topMat = new THREE.MeshStandardMaterial({
-              color: 0xc23526,
-              emissive: 0x6b180e,
-              emissiveIntensity: 0.6,
-              side: THREE.DoubleSide,
+            const rimGeo = new THREE.TorusGeometry(0.4, 0.025, 6, 16);
+            const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+            const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+            rimMesh.rotation.x = Math.PI / 2;
+            rimMesh.position.y = -0.6;
+            pivot.add(rimMesh);
+
+            const haloMat = new THREE.SpriteMaterial({
+              map: warmGlowTex,
+              color: 0xffc86b,
+              transparent: true,
+              opacity: 0.65,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
             });
-            const topMesh = new THREE.Mesh(topGeo, topMat);
-            topMesh.rotation.x = -Math.PI / 2;
-            topMesh.position.y = 0.59;
-            pivot.add(topMesh);
+            const halo = new THREE.Sprite(haloMat);
+            halo.scale.set(2.9, 2.9, 1);
+            pivot.add(halo);
 
-            // Warm glowing flame core inside bottom opening
-            const flameSprite = new THREE.Sprite(
-              new THREE.SpriteMaterial({
-                map: warmGlowTex,
-                color: 0xffe49e,
-                transparent: true,
-                opacity: 0.92,
-                blending: THREE.AdditiveBlending,
-                depthWrite: false,
-              }),
-            );
-            flameSprite.position.y = -0.45;
-            flameSprite.scale.set(1.9, 1.9, 1);
-            pivot.add(flameSprite);
-
-            const baseScale = 0.92 + seed * 0.28;
-            pivot.scale.setScalar(baseScale);
+            pivot.scale.setScalar(scale);
+            const rotY = Math.atan2(basePos.x, basePos.z);
+            pivot.rotation.y = rotY;
             wishLanternsGroup.add(pivot);
 
             wishNodes.push({
@@ -1634,12 +2024,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
               hitMesh: bodyMesh,
               basePos,
               seed,
-              baseRotY: angle,
+              baseRotY: rotY,
               isLantern: true,
-              driftSpeed: 0.32 + seed * 0.34,
+              driftSpeed: 0.42 + seed * 0.35,
               driftOffset: seed2 * 14,
-              baseScale,
-              disposeList: [bodyGeo, bodyMat, lanternTex, topGeo, topMat, flameSprite.material],
+              baseScale: scale,
+              disposeList: [bodyGeo, bodyMat, lTex, rimGeo, rimMat, haloMat],
             });
           });
         }
@@ -1652,7 +2042,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       };
 
       // =========================================================================
-      // IMPERATIVE ACTIONS (Anime.js 3D Camera Flights + Incense Ritual)
+      // IMPERATIVE ACTIONS (Anime.js 3D Camera Flights + Firework Celebrations)
       // =========================================================================
       const flyCameraTo = (destPos: THREE.Vector3, destTarget: THREE.Vector3, duration = 760) => {
         stopCameraFlight();
@@ -1695,13 +2085,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         },
         resetCamera: () => {
           const narrow = width < 700;
-          const pos = new THREE.Vector3(0, narrow ? 6.4 : 6.0, narrow ? 17.6 : DEFAULT_CAM_DISTANCE);
+          const pos = new THREE.Vector3(
+            0,
+            narrow ? 6.4 : 6.0,
+            narrow ? 17.6 : DEFAULT_CAM_DISTANCE,
+          );
           const target = new THREE.Vector3(0, 5.2, 0);
           flyCameraTo(pos, target, 680);
         },
         launchBurst: (count = 3) => {
+          triggerTreeAuraWave();
           for (let i = 0; i < count; i += 1) {
-            window.setTimeout(() => spawn3DFirework(), i * 240);
+            window.setTimeout(() => spawn3DFirework(), i * 220);
           }
         },
         focusWish: (wishId: string) => {
@@ -1709,7 +2104,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           if (!entry) return;
           const worldCenter = new THREE.Vector3();
           entry.hitMesh.getWorldPosition(worldCenter);
-          // Position camera gracefully 4.8 units outside the wish card facing inward
           const outward = new THREE.Vector3(worldCenter.x, 0, worldCenter.z);
           if (outward.lengthSq() < 0.01) outward.set(0, 0, 1);
           outward.normalize();
@@ -1719,43 +2113,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             .add(new THREE.Vector3(0, 0.35, 0));
           destPos.y = Math.max(2.0, destPos.y);
           flyCameraTo(destPos, worldCenter, 820);
-        },
-        lightIncense: () => {
-          const count = incenseEmbers.length;
-          addIncenseStick(count * 1.15, 0.05 + (count % 3) * 0.07);
-          for (let i = 0; i < 6; i += 1) {
-            window.setTimeout(() => spawnSmokePuff(true), i * 110);
-          }
-          soundscape.playWishCelebration();
-          // Golden blessing wave sweeping smoothly up the curved Cây Nêu trunk via Anime.js!
-          const waveMat = blessingWaveRing.material as THREE.MeshBasicMaterial;
-          const wavePt = new THREE.Vector3();
-          const waveNext = new THREE.Vector3();
-          const waveDir = new THREE.Vector3();
-          const waveQuat = new THREE.Quaternion();
-          const waveObj = { u: 0.03, scale: 0.85, opacity: 0.92 };
-          animate(waveObj, {
-            u: 1.0,
-            scale: 2.35,
-            opacity: 0,
-            duration: 1450,
-            ease: 'outCubic',
-            onUpdate: () => {
-              const nowT = clock.elapsedTime;
-              getPolePoint(waveObj.u, nowT, wavePt);
-              getPolePoint(Math.min(1, waveObj.u + 0.03), nowT, waveNext);
-              waveDir.subVectors(waveNext, wavePt);
-              if (waveDir.lengthSq() > 1e-6) {
-                waveDir.normalize();
-                waveQuat.setFromUnitVectors(UP_AXIS, waveDir).multiply(torusFlatQuat);
-                blessingWaveRing.quaternion.copy(waveQuat);
-              }
-              blessingWaveRing.position.copy(wavePt);
-              blessingWaveRing.scale.setScalar(waveObj.scale);
-              waveMat.opacity = waveObj.opacity;
-            },
-          });
-          onIncenseLitRef.current?.();
         },
         rebuildWishes,
         syncSceneVisibility,
@@ -1768,7 +2125,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       rebuildWishes();
 
       // =========================================================================
-      // RAYCASTING: Hover Highlight + Tap to Read Wish / Light Incense / Firework
+      // RAYCASTING: Hover Highlight + Tap to Read Wish / Launch Sky Firework
       // =========================================================================
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
@@ -1783,13 +2140,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       };
 
-      const getInteractiveTargets = (): THREE.Object3D[] => {
-        const targets: THREE.Object3D[] = wishNodes.map((n) => n.hitMesh);
-        if (sceneModeRef.current === 'cay-neu') {
-          targets.push(incenseHitMesh);
-        }
-        return targets;
-      };
+      const getInteractiveTargets = (): THREE.Object3D[] => wishNodes.map((n) => n.hitMesh);
 
       const onPointerDown = (e: PointerEvent) => {
         activePointerIds.add(e.pointerId);
@@ -1829,10 +2180,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         const hits = raycaster.intersectObjects(getInteractiveTargets(), false);
         if (hits.length > 0) {
           const ud = hits[0].object.userData;
-          if (ud.isIncenseBurner) {
-            actionsRef.current?.lightIncense();
-            return;
-          }
           if (ud.wishId) {
             const match = wishNodes.find((n) => n.wish.id === ud.wishId);
             if (match) {
@@ -1843,7 +2190,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         }
 
-        // Tapping upper night sky launches a 3D firework in that exact 3D direction!
+        // Tapping upper anime sky launches a 3D firework right there!
         if (pointerNDC.y > -0.1) {
           const skyPoint = new THREE.Vector3();
           raycaster.ray.at(20, skyPoint);
@@ -1871,7 +2218,6 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
       // =========================================================================
       const clock = new THREE.Clock();
       let lastAutoFirework = performance.now();
-      let lastSmokeAt = 0;
       let animId = 0;
 
       const animateLoop = () => {
@@ -1882,16 +2228,63 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         controls.update();
         emitZoomLevel();
 
-        // Supple curved bamboo wind flex on Cây Nêu, perimeter lanterns, wind chimes & fluttering pennant
+        // Drift backlit anime cumulus clouds gently around the twilight sky
+        cloudSprites.forEach((c) => {
+          c.angle += c.speed * dt;
+          c.sprite.position.set(Math.cos(c.angle) * c.dist, c.y, Math.sin(c.angle) * c.dist);
+        });
+
+        // Subtle anime star twinkle
+        starMat.opacity = 0.84 + Math.sin(t * 2.2) * 0.12;
+
+        // Occasional Makoto Shinkai shooting star streaks
+        const nowMs = performance.now();
+        if (nowMs >= nextShootingStarAt) {
+          nextShootingStarAt = nowMs + 4200 + Math.random() * 4800;
+          spawnShootingStar();
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i -= 1) {
+          const st = shootingStars[i];
+          st.age += dt;
+          if (st.age >= st.maxAge) {
+            threeScene.remove(st.line);
+            threeScene.remove(st.head);
+            st.line.geometry.dispose();
+            (st.line.material as THREE.Material).dispose();
+            st.head.material.dispose();
+            shootingStars.splice(i, 1);
+            continue;
+          }
+          const prog = st.age / st.maxAge;
+          const headPos = st.origin.clone().addScaledVector(st.dir, st.speed * st.age);
+          const tailLen = st.length * Math.sin(prog * Math.PI);
+          const tailPos = headPos.clone().addScaledVector(st.dir, -tailLen);
+          const attr = st.line.geometry.attributes.position as THREE.BufferAttribute;
+          attr.setXYZ(0, tailPos.x, tailPos.y, tailPos.z);
+          attr.setXYZ(1, headPos.x, headPos.y, headPos.z);
+          attr.needsUpdate = true;
+          st.head.position.copy(headPos);
+          const alpha = Math.sin(prog * Math.PI);
+          (st.line.material as THREE.LineBasicMaterial).opacity = alpha * 0.92;
+          st.head.material.opacity = alpha;
+        }
+
+        // Supple curved bamboo wind flex + anime Hoa Mai & Hoa Đào breeze rustle
         if (cayNeuWorld.visible) {
           updateBambooFlex(t);
 
-          pinnacleLight.intensity = 7.2 + Math.sin(t * 6.5) * 0.45;
-          courtyardWarmLight.intensity = 4.0 + Math.sin(t * 4.2 + 1) * 0.25;
+          pinnacleLight.intensity = 8.0 + Math.sin(t * 6.2) * 0.5;
+          courtyardWarmLight.intensity = 4.6 + Math.sin(t * 4.0 + 1) * 0.3;
 
           perimeterLanterns.forEach((pl) => {
             pl.group.rotation.z = Math.sin(t * 1.35 + pl.phase) * 0.075;
             pl.group.rotation.x = Math.cos(t * 1.1 + pl.phase) * 0.048;
+          });
+
+          // Gentle anime wind breath on Hoa Mai & Hoa Đào blossom canopies
+          animatedCanopies.forEach((ac) => {
+            ac.group.rotation.z = Math.sin(t * 1.25 + ac.phase) * 0.028;
+            ac.group.rotation.x = Math.cos(t * 0.95 + ac.phase) * 0.018;
           });
 
           chimesList.forEach((ch) => {
@@ -1903,44 +2296,26 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const posAttr = pennantGeo.attributes.position;
           for (let i = 0; i < posAttr.count; i += 1) {
             const py = posAttr.getY(i);
-            const distFromTop = Math.max(0, 1.175 - py);
+            const distFromTop = Math.max(0, 1.19 - py);
             const wave =
               (Math.sin(t * 3.1 - distFromTop * 2.7) * 0.095 + Math.sin(t * 1.15) * 0.03) *
               distFromTop;
             posAttr.setZ(i, pennantBaseZ[i] + wave);
           }
           posAttr.needsUpdate = true;
-
-          // Continuous serene incense smoke wisps rising from bronze burner
-          if (t - lastSmokeAt > 0.36) {
-            lastSmokeAt = t;
-            spawnSmokePuff(false);
-          }
-          for (let i = smokePuffs.length - 1; i >= 0; i -= 1) {
-            const puff = smokePuffs[i];
-            puff.age += dt;
-            if (puff.age >= puff.maxAge) {
-              cayNeuWorld.remove(puff.sprite);
-              puff.sprite.material.dispose();
-              smokePuffs.splice(i, 1);
-              continue;
-            }
-            const prog = puff.age / puff.maxAge;
-            puff.sprite.position.x += (puff.vx + Math.sin(t * 1.4 + i) * 0.08) * dt;
-            puff.sprite.position.y += puff.vy * dt;
-            puff.sprite.position.z += puff.vz * dt;
-            const sc = 0.25 + prog * 1.15;
-            puff.sprite.scale.set(sc, sc, 1);
-            puff.sprite.material.opacity = (1 - prog) * 0.34;
-          }
         }
 
-        // Animate Scene 2 Ambient Sky Lanterns
+        // Animate Scene 2 Ambient Sky Lanterns & Moonlit Water Ripples
         if (lanternWorld.visible) {
           ambientSkyLanterns.forEach((al) => {
             al.sprite.position.y += al.speed * dt;
             if (al.sprite.position.y > 22) al.sprite.position.y = 0.8;
-            al.sprite.position.x = Math.cos(al.angle) * al.radius + Math.sin(t * 0.5 + al.phase) * 0.6;
+            al.sprite.position.x =
+              Math.cos(al.angle) * al.radius + Math.sin(t * 0.5 + al.phase) * 0.6;
+          });
+          waterRipples.forEach((rip, rIdx) => {
+            const pulse = 1 + Math.sin(t * 1.1 + rIdx * 0.9) * 0.045;
+            rip.scale.set(pulse, pulse, 1);
           });
         }
 
@@ -1950,7 +2325,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           const isHovered = hoveredWishId === entry.wish.id;
           const isHighlighted = highlightedRef.current === entry.wish.id;
           const targetScale = entry.baseScale * (isHovered || isHighlighted ? 1.16 : 1.0);
-          entry.pivot.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.14);
+          tmpScaleVec.set(targetScale, targetScale, targetScale);
+          entry.pivot.scale.lerp(tmpScaleVec, 0.14);
 
           if (!entry.isLantern) {
             if (entry.garlandIdx !== undefined && entry.garlandU !== undefined) {
@@ -1962,7 +2338,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
             entry.pivot.rotation.x =
               Math.cos(t * 1.3 + entry.seed * 9) * (isHovered ? 0.015 : 0.06);
           } else {
-            const cycle = ((t * entry.driftSpeed + entry.driftOffset) % 13.5);
+            const cycle = (t * entry.driftSpeed + entry.driftOffset) % 13.5;
             entry.pivot.position.y = 1.4 + cycle;
             entry.pivot.position.x = entry.basePos.x + Math.sin(t * 0.7 + entry.seed * 10) * 0.45;
             entry.pivot.position.z = entry.basePos.z + Math.cos(t * 0.6 + entry.seed * 8) * 0.45;
@@ -1971,13 +2347,16 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         });
 
-        // Animate 3D drifting Hoa Mai & Hoa Đào petals
-        const updatePetalSwarm = (swarm: { pts: THREE.Points; speeds: Float32Array }, driftX: number) => {
+        // Animate 3D drifting anime Hoa Mai & Hoa Đào petals
+        const updatePetalSwarm = (
+          swarm: { pts: THREE.Points; speeds: Float32Array },
+          driftX: number,
+        ) => {
           const attr = swarm.pts.geometry.attributes.position as THREE.BufferAttribute;
           for (let i = 0; i < swarm.speeds.length; i += 1) {
             let y = attr.getY(i) - swarm.speeds[i] * dt;
-            let x = attr.getX(i) + (driftX + Math.sin(t * 0.9 + i) * 0.25) * dt;
-            let z = attr.getZ(i) + Math.cos(t * 0.7 + i) * 0.18 * dt;
+            let x = attr.getX(i) + (driftX + Math.sin(t * 0.9 + i) * 0.28) * dt;
+            let z = attr.getZ(i) + Math.cos(t * 0.7 + i) * 0.2 * dt;
             if (y < 0.15) {
               y = 14 + Math.random() * 4;
               x = (Math.random() - 0.5) * 26;
@@ -1987,19 +2366,18 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
           attr.needsUpdate = true;
         };
-        updatePetalSwarm(maiSwarm, 0.22);
-        updatePetalSwarm(daoSwarm, -0.18);
+        updatePetalSwarm(maiSwarm, 0.26);
+        updatePetalSwarm(daoSwarm, -0.22);
 
-        // Animate 3D fireflies
+        // Animate 3D anime fireflies
         const ffAttr = ffPoints.geometry.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < ffCount; i += 1) {
-          const y = ffAttr.getY(i) + Math.sin(t * 1.2 + ffSeeds[i]) * 0.008;
+          const y = ffAttr.getY(i) + Math.sin(t * 1.3 + ffSeeds[i]) * 0.01;
           ffAttr.setY(i, Math.max(0.5, y));
         }
         ffAttr.needsUpdate = true;
 
         // Periodic ambient 3D fireworks
-        const nowMs = performance.now();
         const fwInterval =
           intensityRef.current === 'grand'
             ? 1450
@@ -2091,6 +2469,7 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           }
         });
         [
+          celGradientMap,
           stoneTex.map,
           stoneTex.bumpMap,
           bambooTex.map,
@@ -2100,7 +2479,12 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
           pennantTex,
           moonTex,
           warmGlowTex,
-          smokeTex,
+          sparkleTex,
+          animeCloudTex,
+          maiPotTex,
+          daoPotTex,
+          maiClusterTex,
+          daoClusterTex,
           maiPetalTex,
           daoPetalTex,
         ].forEach((tex) => tex.dispose());
@@ -2115,8 +2499,8 @@ export const CayNeu3DScene = forwardRef<CayNeu3DSceneHandle, CayNeu3DSceneProps>
         className="stage-3d-container"
         aria-label={
           scene === 'cay-neu'
-            ? 'Không gian 3D WebGL Cây Nêu Ước Nguyện xoay 360 độ'
-            : 'Không gian 3D WebGL Đèn Lồng Khát Vọng xoay 360 độ'
+            ? 'Không gian 3D Anime Cây Nêu Ước Nguyện xoay 360 độ'
+            : 'Không gian 3D Anime Đèn Lồng Khát Vọng xoay 360 độ'
         }
       />
     );
