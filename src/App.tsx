@@ -59,7 +59,7 @@ import {
   isAuthInProgress,
   OperationType,
   signInWithGoogle,
-  signInWithGoogleRedirect,
+  signInWithQuickName,
   signOutUser,
 } from './firebase';
 import {
@@ -141,7 +141,8 @@ export const App: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authFallbackUrl, setAuthFallbackUrl] = useState<string | null>(null);
   const [authBannerMsg, setAuthBannerMsg] = useState<string | null>(null);
-  const [authCanRedirect, setAuthCanRedirect] = useState(false);
+  const [authSuggestQuick, setAuthSuggestQuick] = useState(false);
+  const pendingQuickNameRef = useRef<string | null>(null);
 
   // Realtime Firestore state
   const [wishes, setWishes] = useState<Wish[]>([]);
@@ -466,11 +467,11 @@ export const App: React.FC = () => {
         setAuthReady(true);
         setIntroActive(false);
         setAuthBannerMsg(null);
-        setAuthCanRedirect(false);
+        setAuthSuggestQuick(false);
         showToast(`Chào ${outcome.user.displayName || 'bạn'}, bạn đã đăng nhập.`);
       } else if (outcome.errorMessage) {
         setAuthBannerMsg(outcome.errorMessage);
-        setAuthCanRedirect(true);
+        setAuthSuggestQuick(true);
       }
     });
 
@@ -491,7 +492,13 @@ export const App: React.FC = () => {
 
       clearAuthInProgress();
       setAuthBannerMsg(null);
-      setAuthCanRedirect(false);
+      setAuthSuggestQuick(false);
+
+      const resolvedName = (
+        currentUser.displayName ||
+        pendingQuickNameRef.current ||
+        'Thành viên SSC'
+      ).slice(0, 80);
 
       // Sync user profile doc for fast returning login & account storage
       const userRef = doc(db, 'users', currentUser.uid);
@@ -500,7 +507,7 @@ export const App: React.FC = () => {
         if (!existing.exists()) {
           await setDoc(userRef, {
             uid: currentUser.uid,
-            displayName: (currentUser.displayName || 'Thành viên SSC').slice(0, 80),
+            displayName: resolvedName,
             nickname: '',
             email: (currentUser.email || '').slice(0, 160),
             photoURL: (currentUser.photoURL || '').slice(0, 500),
@@ -509,8 +516,14 @@ export const App: React.FC = () => {
             lastLoginAt: serverTimestamp(),
           });
         } else {
+          const nextName = (
+            currentUser.displayName ||
+            pendingQuickNameRef.current ||
+            existing.data().displayName ||
+            'Thành viên SSC'
+          ).slice(0, 80);
           await updateDoc(userRef, {
-            displayName: (currentUser.displayName || existing.data().displayName || 'Thành viên SSC').slice(0, 80),
+            displayName: nextName,
             photoURL: (currentUser.photoURL || existing.data().photoURL || '').slice(0, 500),
             lastLoginAt: serverTimestamp(),
           });
@@ -526,7 +539,7 @@ export const App: React.FC = () => {
             const d = snap.data();
             setProfile({
               uid: snap.id,
-              displayName: String(d.displayName || currentUser.displayName || 'Thành viên SSC'),
+              displayName: String(d.displayName || resolvedName),
               nickname: d.nickname ? String(d.nickname) : '',
               email: d.email ? String(d.email) : currentUser.email || '',
               photoURL: d.photoURL ? String(d.photoURL) : currentUser.photoURL || '',
@@ -584,14 +597,14 @@ export const App: React.FC = () => {
       setIntroActive(false);
       setAuthBannerMsg(null);
       setAuthFallbackUrl(null);
-      setAuthCanRedirect(false);
+      setAuthSuggestQuick(false);
       showToast(`Chào ${outcome.user.displayName || 'bạn'}, bạn đã đăng nhập.`);
       return outcome.user;
     }
     if (outcome.needsExternalBrowser && outcome.standaloneUrl) {
       setAuthFallbackUrl(outcome.standaloneUrl);
     }
-    setAuthCanRedirect(Boolean(outcome.canUseRedirect));
+    setAuthSuggestQuick(Boolean(outcome.suggestQuickLogin));
     if (outcome.errorMessage) {
       setAuthBannerMsg(outcome.errorMessage);
     }
@@ -608,17 +621,60 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleSignInRedirectClick = async () => {
+  const handleQuickSignIn = async (rawName: string) => {
+    const cleanName = rawName.trim().replace(/\s+/g, ' ').slice(0, 60);
     setAuthBannerMsg(null);
-    try {
-      await signInWithGoogleRedirect();
-    } catch {
-      clearAuthInProgress();
-      setAuthBannerMsg('Không thể chuyển trang đăng nhập Google lúc này. Bạn thử lại nhé.');
+    pendingQuickNameRef.current = cleanName || null;
+
+    const outcome = await signInWithQuickName(cleanName);
+    if (outcome.user) {
+      const uid = outcome.user.uid;
+      try {
+        const userRef = doc(db, 'users', uid);
+        const existing = await getDoc(userRef);
+        if (!existing.exists()) {
+          await setDoc(userRef, {
+            uid,
+            displayName: cleanName,
+            nickname: '',
+            email: '',
+            photoURL: '',
+            role: 'member',
+            createdAt: serverTimestamp(),
+            lastLoginAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(userRef, {
+            displayName: cleanName,
+            lastLoginAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.error('Quick profile sync warning:', err);
+      }
+
+      setUser(outcome.user);
+      setAuthReady(true);
+      setIntroActive(false);
+      setAuthBannerMsg(null);
+      setAuthFallbackUrl(null);
+      setAuthSuggestQuick(false);
+      showToast(`Chào ${cleanName}, bạn đã bước vào không gian xuân!`);
+      soundscape.playChime(0.18, 3);
+      window.setTimeout(() => {
+        canvasRef.current?.launchFireworkBurst(2);
+      }, 360);
+      return;
+    }
+
+    pendingQuickNameRef.current = null;
+    if (outcome.errorMessage) {
+      setAuthBannerMsg(outcome.errorMessage);
     }
   };
 
   const handleSignOutClick = async () => {
+    pendingQuickNameRef.current = null;
     await signOutUser();
     setUser(null);
     setAdminOpen(false);
@@ -1426,9 +1482,9 @@ export const App: React.FC = () => {
           wishCount={wishes.length}
           authBannerMsg={authBannerMsg}
           authFallbackUrl={authFallbackUrl}
-          canUseRedirect={authCanRedirect}
+          suggestQuickLogin={authSuggestQuick}
           onSignIn={handleSignInClick}
-          onSignInRedirect={handleSignInRedirectClick}
+          onQuickSignIn={handleQuickSignIn}
         />
       )}
 
